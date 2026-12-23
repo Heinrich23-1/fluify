@@ -2,6 +2,12 @@
 
 Fluify muestra estas notas después de actualizarse. Cada versión va con su número, y cada cambio en una línea con su título en negrita.
 
+## 0.5.1
+
+- **Elegí dónde está Soloist:** al configurar, el botón Elegir carpeta te deja marcarlo si Fluify no lo encuentra.
+- **Lo encuentra mejor:** busca también en el escritorio, en Descargas aunque esté en otro disco, y con el archivo renombrado.
+- **Actualizaciones sin configurar:** Fluify busca versiones nuevas desde la primera pantalla, antes de conectar tu cuenta.
+
 ## 0.5.0
 
 - **La fila a la vista:** un panel a la derecha muestra todo lo que sigue. Se abre y se cierra con su botón o con Ctrl + J.

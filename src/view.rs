@@ -1810,19 +1810,23 @@ pub fn setup(app: &App, ui: &mut U) {
             box_field(app, ui, Field::ClientId, rect(x + 40., y + 32., room - 40., 46.), "32 letras y números");
         }
         2 => {
-            let text = if app.archive && app.renewing {
-                "Ya encontré la versión nueva en tu carpeta Descargas."
+            let chosen = app.chosen_player.as_ref().map(|p| format!("Encontré Soloist en {}", p.display()));
+            let text = if let Some(chosen) = &chosen {
+                chosen
+            } else if app.archive && app.renewing {
+                "Ya encontré la versión nueva en tu PC."
             } else if app.renewing {
-                "Bajá Soloist para Windows y dejalo en tu carpeta Descargas."
+                "Bajá Soloist para Windows, o elegí la carpeta donde está."
             } else if app.archive {
-                "Ya encontré Soloist en tu carpeta Descargas."
+                "Ya encontré Soloist en tu PC."
             } else if player::installed() {
                 "Soloist ya está instalado. Si venció, bajá la versión nueva."
             } else {
-                "Bajá Soloist para Windows y dejalo en tu carpeta Descargas."
+                "Bajá Soloist para Windows, o elegí la carpeta donde está."
             };
             step(ui, x, y, if app.archive { 0 } else { 1 }, text, room);
-            pill(ui, x + 40., y + 32., 42., "Ir a la descarga", Some(OUTSIDE), false, Act::Web(player::DOWNLOAD_PAGE.into()));
+            let next = pill(ui, x + 40., y + 32., 42., "Ir a la descarga", Some(OUTSIDE), false, Act::Web(player::DOWNLOAD_PAGE.into()));
+            pill(ui, x + 50. + next, y + 32., 42., "Elegir carpeta", None, false, Act::FindPlayer);
             y += 96.;
             if app.renewing {
                 step(ui, x, y, 2, "Tocá Continuar. Tu clave y tu cuenta siguen siendo las mismas.", room);
@@ -1869,6 +1873,25 @@ pub fn setup(app: &App, ui: &mut U) {
             pill(ui, at, low, 50., "Más tarde", None, false, Act::Later);
         }
     }
+    version(app, ui, x + room, low + 25.);
+}
+
+/// La versión de Fluify, también antes de configurarlo: tocarla busca otra o instala la que hay.
+fn version(app: &App, ui: &mut U, right: f32, y: f32) {
+    let th = ui.theme;
+    let (text, act) = match &app.update {
+        Some((release, _)) => (format!("Instalar la versión {}", release.version), Act::UpdateNow),
+        None if app.checking => (app.update_note.clone(), Act::Nothing),
+        None if app.update_note.is_empty() => ("Buscar actualizaciones".into(), Act::UpdateLook),
+        None => (app.update_note.clone(), Act::UpdateLook),
+    };
+    let key = id("versión en la configuración");
+    let wide = ui.measure(&text, m(13.));
+    let hot = ui.hit(key, rect(right - wide - 26., y - 16., wide + 32., 32.), act);
+    let on = ui.ease(key, f32::from(u8::from(hot && !app.checking)), 16.);
+    let c = blend(if app.update.is_some() { th.g } else { th.mu }, th.tx, on);
+    ui.icon(RENEW, right - wide - 15., y, 16., 1.8, c);
+    ui.label(right, y, &text, m(13.), c, ANY, Align::Right);
 }
 
 pub fn step(ui: &mut U, x: f32, y: f32, number: u32, text: &str, room: f32) {

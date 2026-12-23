@@ -16,6 +16,7 @@ pub const DEVICE: &str = "Fluify";
 pub const DOWNLOAD_PAGE: &str =
     "https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates";
 const ARCHIVE: &str = "soloist_release_windows_x86_64";
+const PROGRAM: &str = "soloist.exe";
 const EXPIRED: i32 = 10;
 /// Cada cuánto se alternan leer y escribir en el WebSocket.
 const TURN: Duration = Duration::from_millis(60);
@@ -546,28 +547,45 @@ fn session(
 
 /// Un Soloist en Descargas más nuevo que el instalado.
 pub fn find_newer() -> Option<PathBuf> {
-    let changed = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok();
     let since = changed(&program());
     find_download().filter(|p| changed(p) > since)
 }
 
-/// El Soloist más nuevo en Descargas, si está: el zip, o la carpeta si ya se descomprimió.
+/// El Soloist más nuevo en Descargas o en el escritorio: el zip, o la carpeta si ya se descomprimió.
 pub fn find_download() -> Option<PathBuf> {
-    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
-    newest(&PathBuf::from(home).join("Downloads"))
+    crate::sys::usual_folders().iter().filter_map(|f| newest(f)).max_by_key(|p| changed(p))
 }
 
+/// Busca Soloist en la carpeta que eligió quien usa la app, suelto o todavía en su zip.
+pub fn find_in(folder: &Path) -> Option<PathBuf> {
+    holder(folder, 3).or_else(|| newest(folder))
+}
+
+fn changed(path: &Path) -> Option<SystemTime> {
+    fs::metadata(path).and_then(|m| m.modified()).ok()
+}
+
+/// El navegador o quien lo guarda pueden cambiarle el nombre: alcanza con que diga Soloist y lo contenga.
 fn newest(folder: &Path) -> Option<PathBuf> {
     fs::read_dir(folder)
         .ok()?
         .flatten()
         .filter(|e| {
             let name = e.file_name().to_string_lossy().to_ascii_lowercase();
-            name.starts_with(ARCHIVE)
-                && (name.ends_with(".zip") || e.path().is_dir() && holder(&e.path(), 2).is_some())
+            let path = e.path();
+            name.contains("soloist") && if path.is_dir() { holder(&path, 2).is_some() } else { name == PROGRAM || name.ends_with(".zip") && packed(&path) }
         })
-        .max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok())
-        .map(|e| e.path())
+        .map(|e| if e.path().is_dir() || e.file_name().to_string_lossy().to_ascii_lowercase().ends_with(".zip") { e.path() } else { folder.to_owned() })
+        .max_by_key(|p| changed(p))
+}
+
+/// El zip trae Soloist para Windows. Uno dañado también vale: al instalarlo se avisa.
+fn packed(path: &Path) -> bool {
+    let Ok(file) = File::open(path) else { return false };
+    let Ok(zip) = zip::ZipArchive::new(file) else {
+        return path.file_name().is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().starts_with(ARCHIVE));
+    };
+    zip.file_names().any(|n| n.rsplit(['/', '\\']).next().is_some_and(|n| n.eq_ignore_ascii_case(PROGRAM)))
 }
 
 pub fn install(archive: &Path) -> Result<(), String> {
@@ -584,9 +602,14 @@ fn unpack(archive: &Path, folder: &Path) -> Result<(), String> {
     fs::create_dir_all(&fresh).map_err(|e| fail(&e))?;
     if archive.is_dir() {
         let source = holder(archive, 2).ok_or("Esa carpeta no contiene soloist.exe.")?;
-        for e in fs::read_dir(source).map_err(|e| fail(&e))?.flatten() {
-            if e.path().is_file() {
+        let whole = own_folder(&source);
+        let named = source.file_name().is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().contains("soloist"));
+        for e in fs::read_dir(&source).map_err(|e| fail(&e))?.flatten() {
+            let name = e.file_name().to_string_lossy().to_ascii_lowercase();
+            if e.path().is_file() && (whole || name == PROGRAM || name.ends_with(".dll")) {
                 fs::copy(e.path(), fresh.join(e.file_name())).map_err(|e| fail(&e))?;
+            } else if e.path().is_dir() && whole && named {
+                copy_all(&e.path(), &fresh.join(e.file_name())).map_err(|e| fail(&e))?;
             }
         }
     } else {
@@ -604,6 +627,21 @@ fn unpack(archive: &Path, folder: &Path) -> Result<(), String> {
     fs::rename(&root, &target).map_err(|e| fail(&e))?;
     let _ = fs::remove_dir_all(&fresh);
     Ok(())
+}
+
+fn copy_all(from: &Path, to: &Path) -> io::Result<()> {
+    fs::create_dir_all(to)?;
+    for e in fs::read_dir(from)?.flatten() {
+        let goal = to.join(e.file_name());
+        if e.path().is_dir() { copy_all(&e.path(), &goal)? } else { fs::copy(e.path(), goal).map(drop)? }
+    }
+    Ok(())
+}
+
+/// Es una carpeta solo de Soloist. Si está suelto entre otras cosas, no hay que copiar todo lo demás.
+fn own_folder(folder: &Path) -> bool {
+    let sizes: Vec<u64> = fs::read_dir(folder).into_iter().flatten().flatten().filter_map(|e| e.metadata().ok()).filter(|m| m.is_file()).map(|m| m.len()).collect();
+    sizes.len() <= 40 && sizes.iter().sum::<u64>() < 300 * 1024 * 1024
 }
 
 /// La carpeta que contiene soloist.exe: el zip puede traerlo dentro de otra.
@@ -686,17 +724,47 @@ mod tests {
     }
 
     #[test]
+    fn encuentra_soloist_donde_se_lo_elija() {
+        let base = std::env::temp_dir().join(format!("fluify-elegida-{}", std::process::id()));
+        fs::create_dir_all(base.join("juegos/otra")).unwrap();
+        // Un zip de otro sistema, o que solo se llama parecido, no sirve.
+        let pack = |name: &str, inside: &str| {
+            let mut zip = zip::ZipWriter::new(File::create(base.join(name)).unwrap());
+            zip.start_file(inside, zip::write::SimpleFileOptions::default()).unwrap();
+            zip.write_all(b"v4").unwrap();
+            zip.finish().unwrap();
+        };
+        pack("soloist_release_linux_x86_64.zip", "soloist/soloist");
+        assert_eq!(find_in(&base), None);
+        pack("mi soloist.zip", "Soloist.exe");
+        assert_eq!(find_in(&base), Some(base.join("mi soloist.zip")));
+        // Suelto entre muchas otras cosas, copia solo lo suyo.
+        fs::write(base.join("soloist.exe"), b"v5").unwrap();
+        for i in 0..50 {
+            fs::write(base.join(format!("foto {i}.jpg")), b"no").unwrap();
+        }
+        assert_eq!(find_in(&base), Some(base.clone()));
+        let target = base.join("instalado");
+        unpack(&base, &target).unwrap();
+        assert_eq!(fs::read_dir(target.join("programa")).unwrap().count(), 1);
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
     fn instala_desde_una_carpeta_ya_descomprimida() {
         let base = std::env::temp_dir().join(format!("fluify-carpeta-{}", std::process::id()));
         let source = base.join("soloist_release_windows_x86_64");
         fs::create_dir_all(&source).unwrap();
         assert_eq!(newest(&base), None);
         fs::write(source.join("soloist.exe"), b"v3").unwrap();
+        fs::create_dir_all(source.join("datos")).unwrap();
+        fs::write(source.join("datos/algo.bin"), b"x").unwrap();
         assert_eq!(newest(&base), Some(source.clone()));
 
         let target = base.join("instalado");
         unpack(&source, &target).unwrap();
         assert_eq!(fs::read(target.join("programa/soloist.exe")).unwrap(), b"v3");
+        assert!(target.join("programa/datos/algo.bin").exists());
         // La descarga queda como estaba.
         assert!(source.join("soloist.exe").exists());
         fs::remove_dir_all(&base).unwrap();

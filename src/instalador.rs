@@ -304,14 +304,14 @@ fn shortcut(link: &Path, program: &Path) -> Result<()> {
 }
 
 /// Cuadro de Windows para elegir una carpeta. `None` si se cancela.
-fn choose_folder(owner: HWND, start: &Path) -> Option<PathBuf> {
+pub fn choose_folder(owner: HWND, start: &Path, title: &str) -> Option<PathBuf> {
     // SAFETY: COM se abre y se cierra en este hilo, y Windows reserva la cadena, que se copia y se libera.
     unsafe {
         let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let chosen = (|| {
             let ask: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
             ask.SetOptions(ask.GetOptions()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM)?;
-            ask.SetTitle(w!("¿Dónde instalar Fluify?"))?;
+            ask.SetTitle(&HSTRING::from(title))?;
             if let Some(near) = start.ancestors().skip(1).find(|p| p.exists())
                 && let Ok(item) = SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from(near), None)
             {
@@ -489,7 +489,7 @@ pub fn run(task: Task) -> Result<()> {
             // Fuera de `with`: mientras el cuadro está abierto siguen llegando mensajes.
             if with(|win| std::mem::take(&mut win.choosing)) == Some(true) {
                 let start = with(|win| win.options.folder.clone()).unwrap_or_default();
-                if let Some(chosen) = choose_folder(window, &start) {
+                if let Some(chosen) = choose_folder(window, &start, "¿Dónde instalar Fluify?") {
                     with(|win| {
                         win.options.folder = inside(&chosen);
                         win.free = sys::free_space(&win.options.folder);

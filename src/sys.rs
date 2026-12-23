@@ -8,7 +8,7 @@ mod imp {
     use std::os::windows::ffi::OsStringExt;
     use std::os::windows::io::AsRawHandle;
     use std::path::{Path, PathBuf};
-    use windows_sys::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
+    use windows_sys::Win32::System::Com::{CoTaskMemFree, COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
     use windows_sys::Win32::UI::Controls::Dialogs::{
         GetOpenFileNameW, OFN_EXPLORER, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR, OPENFILENAMEW,
     };
@@ -52,7 +52,7 @@ mod imp {
     use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
     use windows_sys::Win32::System::Threading::QueryFullProcessImageNameW;
     use windows_sys::Win32::System::Time::{GetTimeZoneInformation, TIME_ZONE_INFORMATION};
-    use windows_sys::Win32::UI::Shell::{QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState, ShellExecuteW};
+    use windows_sys::Win32::UI::Shell::{FOLDERID_Desktop, FOLDERID_Downloads, SHGetKnownFolderPath, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState, ShellExecuteW};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         FindWindowW, GetForegroundWindow, GetMessageW, GetWindowRect, GetWindowThreadProcessId, MSG, SW_SHOWNORMAL, ASFW_ANY, AllowSetForegroundWindow, PostMessageW,
         WM_HOTKEY,
@@ -140,6 +140,33 @@ mod imp {
         }
         let end = path.iter().position(|c| *c == 0)?;
         Some(std::ffi::OsString::from_wide(&path[..end]).into())
+    }
+
+    /// Descargas y el escritorio, también si se movieron a otro disco o a OneDrive.
+    pub fn usual_folders() -> Vec<PathBuf> {
+        let known = |which| {
+            // SAFETY: Windows reserva la cadena, que se copia y se libera.
+            unsafe {
+                let mut text = null_mut();
+                let ok = SHGetKnownFolderPath(which, 0, null_mut(), &mut text) == 0;
+                let path = (ok && !text.is_null()).then(|| {
+                    let long = (0..).take_while(|i| *text.add(*i) != 0).count();
+                    PathBuf::from(std::ffi::OsString::from_wide(std::slice::from_raw_parts(text, long)))
+                });
+                CoTaskMemFree(text.cast());
+                path
+            }
+        };
+        let mut all: Vec<PathBuf> = [known(&FOLDERID_Downloads), known(&FOLDERID_Desktop)].into_iter().flatten().collect();
+        all.extend(std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join("Downloads")));
+        all.dedup();
+        all
+    }
+
+    /// La ventana de Fluify, para que los cuadros de Windows salgan encima.
+    pub fn main_window() -> *mut core::ffi::c_void {
+        // SAFETY: la cadena vive toda la llamada.
+        unsafe { FindWindowW(wide(super::CLASS).as_ptr(), null()) }
     }
 
     /// Abre un enlace en el navegador.
@@ -492,6 +519,10 @@ mod imp {
 mod imp {
     pub fn choose_image() -> Option<std::path::PathBuf> {
         None
+    }
+
+    pub fn usual_folders() -> Vec<std::path::PathBuf> {
+        std::env::var_os("HOME").map(|home| std::path::PathBuf::from(home).join("Downloads")).into_iter().collect()
     }
 
     use std::process::{Child, Command};

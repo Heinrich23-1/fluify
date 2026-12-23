@@ -23,7 +23,7 @@ Spotify permite [un solo Client ID en modo de desarrollo por persona](https://de
 
 Soloist es el reproductor oficial de Spotify, sin ventana. Fluify le dice qué tocar.
 
-1. Bajá Soloist para Windows desde la [página de descargas de Spotify](https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates) y dejá el `.zip` en tu carpeta Descargas. No hace falta descomprimirlo: Fluify lo encuentra y lo instala.
+1. Bajá Soloist para Windows desde la [página de descargas de Spotify](https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates) y dejá el `.zip` en tu carpeta Descargas. No hace falta descomprimirlo: Fluify lo encuentra y lo instala. Si lo guardaste en otro lado, tocá **Elegir carpeta** y marcá la que lo contiene.
 2. Creá tu [clave de Soloist](https://developer.spotify.com/dashboard/soloist) en el panel de Spotify.
 3. Pegala en Fluify y tocá **Continuar**.
 

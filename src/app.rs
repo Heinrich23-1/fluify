@@ -17,6 +17,7 @@ use crate::ui::THEMES;
 use crate::ultimo::Last;
 use crate::{hora, login, sys};
 use std::cell::Cell;
+use std::path::PathBuf;
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
@@ -137,6 +138,10 @@ pub enum Act {
     /// Cierra el aviso de abajo.
     Hush,
     UpdateNow,
+    /// Buscar ahora una versión nueva de Fluify.
+    UpdateLook,
+    /// Elegir a mano dónde está Soloist.
+    FindPlayer,
     UpdateAuto,
     Changes,
     ChangesClose,
@@ -428,6 +433,10 @@ pub struct App {
     pub logging_in: bool,
     pub installing: bool,
     pub archive: bool,
+    /// Soloist en la carpeta que se eligió a mano.
+    pub chosen_player: Option<PathBuf>,
+    /// Se está preguntando si hay otra versión de Fluify.
+    pub checking: bool,
     pub copied: bool,
     pub step: u8,
     pub memory: String,
@@ -470,6 +479,7 @@ pub struct App {
     pub update: Option<(Release, std::path::PathBuf)>,
     pub update_note: String,
     checked: Option<Instant>,
+    failed_check: bool,
     /// Se está por cerrar para instalar la versión nueva.
     pub updating: Option<Instant>,
     pub changes: Option<crate::cambios::Open>,
@@ -629,6 +639,8 @@ impl App {
             logging_in: false,
             installing: false,
             archive: false,
+            chosen_player: None,
+            checking: false,
             copied: false,
             step: 0,
             memory: String::new(),
@@ -658,6 +670,7 @@ impl App {
             update: None,
             update_note: String::new(),
             checked: None,
+            failed_check: false,
             updating: None,
             changes: None,
             shelf: false,
@@ -1055,6 +1068,8 @@ impl App {
                 if self.expiring().is_some() { self.hushed.0 = true } else { self.hushed.1 = true }
             }
             Act::UpdateNow => self.update_now(),
+            Act::UpdateLook => self.look_updates(),
+            Act::FindPlayer => self.pick_player(),
             Act::Shelf | Act::LineLift(_) | Act::LineDrop(_) | Act::LineRemove(_) | Act::Undo => self.act_line(act),
             Act::Changes => self.show_changes(),
             Act::ChangesClose => self.close_changes(),
@@ -1199,11 +1214,11 @@ impl App {
         }
         let archive = self.found_player();
         if self.renewing && archive.is_none() {
-            self.setup_problem = "Todavía no encuentro una versión más nueva en tu carpeta Descargas.".into();
+            self.setup_problem = "Todavía no encuentro una versión más nueva en Descargas. Si está en otro lado, tocá Elegir carpeta.".into();
             return;
         }
         if archive.is_none() && !player::installed() {
-            self.setup_problem = "Todavía no encuentro el archivo de Soloist en tu carpeta Descargas.".into();
+            self.setup_problem = "Todavía no encuentro Soloist en Descargas. Si está en otro lado, tocá Elegir carpeta.".into();
             return;
         }
         self.account.soloist_key = key;
@@ -1227,7 +1242,7 @@ impl App {
                 app.installing = false;
                 match result {
                     Ok(()) => {
-                        (app.renewing, app.expires) = (false, None);
+                        (app.renewing, app.expires, app.chosen_player) = (false, None, None);
                         app.start_player();
                     }
                     Err(e) => app.setup_problem = e,
@@ -1619,19 +1634,64 @@ impl App {
     }
 
     /// El Soloist que se puede instalar. Al renovar no sirve uno viejo.
-    fn found_player(&self) -> Option<std::path::PathBuf> {
+    fn found_player(&self) -> Option<PathBuf> {
+        if let Some(chosen) = self.chosen_player.as_ref().filter(|p| p.exists()) {
+            return Some(chosen.clone());
+        }
         if self.renewing { player::find_newer() } else { player::find_download() }
+    }
+
+    /// Pide la carpeta donde está Soloist y busca adentro.
+    fn pick_player(&mut self) {
+        if self.installing || std::mem::replace(&mut self.choosing, true) {
+            return;
+        }
+        std::thread::spawn(|| {
+            let owner = windows::Win32::Foundation::HWND(sys::main_window());
+            let near = sys::usual_folders().into_iter().next().unwrap_or_default().join("soloist");
+            let folder = crate::instalador::choose_folder(owner, &near, "¿En qué carpeta está Soloist?");
+            let found = folder.map(|f| player::find_in(&f));
+            post(move |app| {
+                app.choosing = false;
+                match found {
+                    Some(Some(path)) => {
+                        app.setup_problem.clear();
+                        (app.chosen_player, app.archive) = (Some(path), true);
+                    }
+                    Some(None) => app.setup_problem = "En esa carpeta no está Soloist. Elegí la que tiene soloist.exe, o el zip que bajaste de Spotify.".into(),
+                    None => {}
+                }
+            });
+        });
     }
 
     // ---------- Versiones nuevas de Fluify ----------
 
+    /// Lo pidió quien usa la app: vale aunque se haya buscado recién.
+    fn look_updates(&mut self) {
+        if !self.checking {
+            self.checked = None;
+            self.ask_updates();
+        }
+    }
+
     /// Pregunta al abrir, y después cada doce horas si sigue abierto.
     fn watch_updates(&mut self) {
-        let due = self.checked.is_none_or(|c| c.elapsed() > Duration::from_secs(12 * 3600));
-        if self.account.update_off || self.update.is_some() || !due {
+        // Sin internet se prueba de nuevo enseguida.
+        let every = Duration::from_secs(if self.failed_check { 300 } else { 12 * 3600 });
+        let due = self.checked.is_none_or(|c| c.elapsed() > every);
+        if !self.account.update_off && due {
+            self.ask_updates();
+        }
+    }
+
+    fn ask_updates(&mut self) {
+        if self.update.is_some() || self.checking {
             return;
         }
-        self.checked = Some(Instant::now());
+        (self.checked, self.checking) = (Some(Instant::now()), true);
+        self.failed_check = false;
+        self.update_note = "Buscando una versión nueva…".into();
         // Hilo propio: bajar el instalador puede tardar.
         std::thread::spawn(|| {
             let found = actualizar::check();
@@ -1641,6 +1701,8 @@ impl App {
             }
             let ready = found.map(|r| r.map(|r| (actualizar::download(&r), r)));
             post(move |app| {
+                app.checking = false;
+                app.failed_check = !matches!(ready, Ok(None) | Ok(Some((Some(_), _))));
                 app.update_note = match &ready {
                     Ok(None) => format!("Tenés la última, la {}", actualizar::CURRENT),
                     Ok(Some((Some(_), r))) => format!("La {} está lista para instalar", r.version),
@@ -1671,7 +1733,16 @@ impl App {
         }
         let Some((release, _)) = &self.update else { return };
         let early = self.born.elapsed() < Duration::from_secs(60) && self.history.is_empty() && self.finder.is_none();
-        if calm && self.updating.is_none() && !self.now.playing && self.away.is_none() && self.focus.is_none()
+        // En la configuración, mientras no se haya empezado a completar.
+        let same = |field: Field, kept: &str| self.inputs[&field].text == kept;
+        let fresh = !self.logging_in && !self.installing && !self.choosing && self.chosen_player.is_none()
+            && match self.step {
+                1 => same(Field::ClientId, &self.account.client_id),
+                2 => same(Field::Key, &self.account.soloist_key),
+                _ => false,
+            };
+        let free = calm && self.focus.is_none() || fresh && !self.renewing;
+        if free && self.updating.is_none() && !self.now.playing && self.away.is_none()
             && (early || self.tray) && self.big.is_none() && !self.game.on && !self.mini
             && release.version != self.account.tried && crate::instalador::installed_copy()
         {

@@ -207,7 +207,7 @@ Everyone uses their own account, Client ID and Soloist key. Do not share or publ
 
 1. Download the file ending in `-instalador.exe` from [Releases](https://github.com/Heinrich23-1/fluify/releases), open it and choose **Instalar** (install). Use **Cambiar** (change) first to pick another folder or drive. It installs only for your user and needs no administrator rights. The program is not signed, so Windows may warn you about an unknown publisher.
 2. In the Spotify dashboard, create an app, select **Web API** and add this Redirect URI: `http://127.0.0.1:8989/login`. Paste its **Client ID** into Fluify and choose **Iniciar sesión** (log in). You do not need the Client Secret.
-3. [Download Soloist for Windows](https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates) and leave the `.zip` in your Downloads folder. Create a [Soloist key](https://developer.spotify.com/dashboard/soloist), paste it into Fluify and choose **Continuar** (continue).
+3. [Download Soloist for Windows](https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates) and leave the `.zip` in your Downloads folder, or use **Elegir carpeta** (choose folder) if it is somewhere else. Create a [Soloist key](https://developer.spotify.com/dashboard/soloist), paste it into Fluify and choose **Continuar** (continue).
 4. Open Spotify on your phone or PC, on the same network and with the same account. Play a song, open the devices menu and choose **Fluify**. You only do this once.
 
 Each Soloist version expires after 90 days. To update it, download the new one and go to **Apariencia > Ajustes > Reproductor**.

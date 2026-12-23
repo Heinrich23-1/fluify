@@ -1,6 +1,6 @@
 [package]
 name = "fluify"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2024"
 description = "Reproductor liviano para tu cuenta de Spotify"
 license = "MIT"
