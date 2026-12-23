@@ -8,6 +8,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::SystemTime;
 
+/// Comienzo de una imagen armada con cuatro portadas, separadas por barras.
+pub const QUILT: &str = "cuatro:";
+
 /// Tope de la carpeta de carátulas, que se recorta al abrir la app.
 const DISK_LIMIT: u64 = 80 * 1024 * 1024;
 
@@ -133,7 +136,7 @@ pub fn folder() -> PathBuf {
     crate::store::bulky_dir().join("caratulas")
 }
 
-fn name(url: &str) -> String {
+pub fn name(url: &str) -> String {
     // FNV-1a: solo hace falta un nombre de archivo estable.
     let hash = url.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
@@ -158,6 +161,14 @@ fn load(folder: &Path, url: &str, size: u32) -> Option<RgbImage> {
 }
 
 fn fetch(folder: &Path, url: &str) -> Option<RgbImage> {
+    if let Some(parts) = url.strip_prefix(QUILT) {
+        let mut all = RgbImage::new(600, 600);
+        for (i, part) in parts.split('|').take(4).enumerate() {
+            let piece = fill(&fetch(folder, part)?, 300);
+            image::imageops::replace(&mut all, &piece, (i as i64 % 2) * 300, (i as i64 / 2) * 300);
+        }
+        return Some(all);
+    }
     if let Some(path) = crate::musica::cover_file(url) {
         return decode(&fs::read(path).ok()?);
     }

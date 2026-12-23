@@ -75,7 +75,6 @@ pub fn draw(app: &mut App, ui: &mut U) {
         let text = if liked { tr("Quitar de Me gusta") } else { tr("Guardar en Me gusta") };
         rows.push((HEART, if liked { 0. } else { 1.8 }, text.into(), done(Act::Like(track.uri.clone()))));
     }
-    rows.push((TAG, 1.8, tr("Etiquetas").into(), done(Act::TagMenu(track.clone()))));
     if let Some((uri, name)) = &track.artist {
         let tile = Tile { uri: uri.clone(), name: name.clone(), note: tr("Artista").into(), cover: track.cover.clone(), ..Tile::default() };
         rows.push((PERSON, 1.8, tr("Ir al artista").into(), done(Act::Open(tile))));

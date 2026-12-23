@@ -8,7 +8,7 @@ use crate::gpu::Gpu;
 use crate::ui::{Frame, Slide, THEMES, Ui, curve};
 use crate::{juego, medidor, mini, sys, view};
 use std::cell::RefCell;
-use std::sync::atomic::{AtomicIsize, AtomicU8, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU8, AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::*;
@@ -35,6 +35,13 @@ const BAR: u8 = 2;
 /// Mensaje que manda Windows cuando la barra de tareas se vuelve a crear.
 static TASKBAR: AtomicU32 = AtomicU32::new(0);
 
+/// Ocupa toda la pantalla.
+static WHOLE: AtomicBool = AtomicBool::new(false);
+
+fn whole() -> bool {
+    WHOLE.load(Ordering::Relaxed)
+}
+
 fn shape() -> u8 {
     SHAPE.load(Ordering::Relaxed)
 }
@@ -58,6 +65,8 @@ struct Win {
     zoom: f32,
     /// Cómo estaba la ventana antes del modo juego.
     before: Option<WINDOWPLACEMENT>,
+    /// Cómo estaba antes de la pantalla completa.
+    framed: Option<WINDOWPLACEMENT>,
     /// Dónde quedaron el mini reproductor y la barra la última vez.
     spots: [Option<(i32, i32)>; 2],
     hidden: bool,
@@ -129,6 +138,9 @@ impl Win {
         }
         for loaded in self.app.covers.drain(..) {
             self.ui.covers.arrived(loaded, &mut self.ui.uploads);
+        }
+        for url in std::mem::take(&mut self.ui.covers.lost) {
+            self.app.lost_cover(url);
         }
         let cover = self.app.now.item.as_ref().map_or("", |i| i.cover.as_str());
         let cover = if cover.is_empty() { self.app.library.recent.first().map_or("", |t| t.cover.as_str()) } else { cover };
@@ -229,6 +241,7 @@ impl Win {
             Slide::Seek if last => self.app.seek(across),
             Slide::Seek => {}
             Slide::Volume => self.app.volume(across, last),
+            Slide::Fade => self.app.fade_to(across, last),
             Slide::Glass => self.app.adjust(false, across, last),
             Slide::Size => {
                 self.app.adjust(true, across, last);
@@ -316,11 +329,8 @@ impl Win {
         let a = &self.app;
         let typing = a.menu.as_ref().is_some_and(|m| m.lists);
         let menu = (a.menu.is_some() || a.list_menu.is_some()) && self.ui.under() == crate::ui::id("fuera menu");
-        let tags = a.tagging.is_some() && self.ui.under() == crate::ui::id("fuera");
         if menu && (second || !typing) {
             self.app.act(Act::MenuClose);
-        } else if tags && second {
-            self.app.act(Act::TagClose);
         } else {
             return;
         }
@@ -352,8 +362,16 @@ impl Win {
         if self.settle() {
             return true;
         }
-        // La barra espaciadora no corta el modo ambiente.
-        if key != VK_SPACE && self.app.wake() {
+        // Estas dos y la barra espaciadora no cortan el modo ambiente.
+        if key == VK_F11 && !self.app.mini && !self.app.game.on {
+            self.app.act(Act::Full);
+            return true;
+        }
+        if ctrl && key == VK_M {
+            self.app.toggle_mute();
+            return true;
+        }
+        if !matches!(key, VK_SPACE | VK_CONTROL | VK_SHIFT) && self.app.wake() {
             return true;
         }
         if ctrl && key == VK_K {
@@ -384,7 +402,7 @@ impl Win {
                         VK_SPACE => self.app.toggle(),
                         VK_RIGHT if ctrl => self.app.skip(true),
                         VK_LEFT if ctrl => self.app.skip(false),
-                        VK_BACK => self.app.act(Act::Back),
+                        VK_BACK => self.app.retreat(),
                         VK_A if ctrl => self.app.pick_all(),
                         VK_Z if ctrl && !matches!(self.app.undo, Some(crate::fila::Undo::Again { .. })) => self.app.act(Act::Undo),
                         VK_J if ctrl => self.app.act(Act::Shelf),
@@ -646,7 +664,7 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
             let by = (w.0 >> 16 & 0xffff) as i16 as f32 / 120.;
             win.dirty |= win.app.wake();
             let a = &mut win.app;
-            let stage = a.account.layout == 2 && a.step == 0 && a.big.is_none() && a.finder.is_none() && a.looks.is_none() && !a.mini;
+            let stage = a.account.layout == 2 && a.step == 0 && !a.covered() && !a.mini;
             // En Escenario, bajar primero achica lo de arriba, y subir del todo lo agranda.
             if stage && (by < 0. && !a.low || by > 0. && a.low && !win.ui.can_rise()) {
                 a.low = by < 0.;
@@ -656,9 +674,30 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
             }
             true
         }),
-        WM_XBUTTONUP => with(|win| {
-            win.app.act(Act::Back);
+        // Los botones laterales del mouse. Se usan al apretar, como en los navegadores.
+        WM_XBUTTONDOWN | WM_XBUTTONDBLCLK => with(|win| {
             win.dirty = true;
+            if win.app.wake() || win.app.skip_intro() || win.settle() || win.ui.dragging || win.ui.slide.is_some() {
+                return true;
+            }
+            if w.0 >> 16 & 0xffff == usize::from(XBUTTON2) {
+                win.app.advance();
+            } else {
+                win.app.retreat();
+            }
+            true
+        }),
+        WM_XBUTTONUP => Some(true),
+        // Algunos teclados y mouses mandan esto en vez de los botones.
+        WM_APPCOMMAND if matches!(l.0 >> 16 & 0xfff, 1 | 2) => with(|win| {
+            win.dirty = true;
+            if l.0 >> 16 & 0xfff == 2 { win.app.advance() } else { win.app.retreat() }
+            true
+        }),
+        // Alt + ← y Alt + →.
+        WM_SYSKEYDOWN if matches!(VIRTUAL_KEY(w.0 as u16), VK_LEFT | VK_RIGHT) => with(|win| {
+            win.dirty = true;
+            if VIRTUAL_KEY(w.0 as u16) == VK_RIGHT { win.app.advance() } else { win.app.retreat() }
             true
         }),
         // Donde no hay botones, la barra y el mini reproductor se pueden arrastrar.
@@ -671,6 +710,9 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
                 let _ = GetClientRect(window, &mut client);
                 IsZoomed(window).as_bool()
             };
+            if whole() {
+                return LRESULT(HTCLIENT as isize);
+            }
             if shape() == FULL {
                 let edge = with(|win| (win.zoom * 6.) as i32).unwrap_or(6);
                 if !zoomed && let Some(side) = border(at, client, edge) {
@@ -690,6 +732,9 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
                     let was = std::mem::replace(&mut win.ui.inside, true);
                     let place = if win.ui.hovered() == view::MAXIMIZE_KEY {
                         HTMAXBUTTON
+                    } else if view::on_rail(&win.app, &win.ui, to.0) {
+                        // Si contara como barra de la ventana, la lateral se cerraría al ir al logo.
+                        HTCLIENT
                     } else if win.ui.cursor() == 0 && win.ui.slide.is_none() {
                         HTCAPTION
                     } else {
@@ -825,6 +870,10 @@ fn border(at: POINT, client: RECT, edge: i32) -> Option<u32> {
 /// Hace lo que pide un botón de la ventana. Fuera de `with`: manda mensajes.
 fn command(window: HWND) {
     let Some(Some(what)) = with(|win| win.app.window.take()) else { return };
+    if what == 1 && whole() {
+        with(|win| win.app.full = false);
+        return;
+    }
     // SAFETY: ventana propia, en su hilo.
     unsafe {
         let _ = match what {
@@ -911,6 +960,39 @@ fn icon(window: HWND, on: bool) -> bool {
         }
         Shell_NotifyIconW(if on { NIM_ADD } else { NIM_DELETE }, &data).as_bool()
     }
+}
+
+/// Entra o sale de la pantalla completa. También va fuera de `with`. El mini reproductor y el
+/// modo juego salen de ella, y al terminar se vuelve.
+fn fill_screen(window: HWND) {
+    let on = with(|win| win.app.full && !win.app.mini && !win.app.game.on);
+    // SAFETY: ventana propia, estructuras completas, en el hilo que la creó.
+    unsafe {
+        if on.is_none_or(|on| on == whole()) || IsIconic(window).as_bool() || !IsWindowVisible(window).as_bool() {
+            return;
+        }
+        if on == Some(true) {
+            let mut framed = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+            let _ = GetWindowPlacement(window, &mut framed);
+            with(|win| win.framed = Some(framed));
+            let mut screen = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+            let _ = GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &mut screen);
+            let r = screen.rcMonitor;
+            WHOLE.store(true, Ordering::Relaxed);
+            SetWindowLongPtrW(window, GWL_STYLE, (WS_POPUP | WS_VISIBLE | WS_MINIMIZEBOX).0 as isize);
+            corners(window, DWMWCP_DONOTROUND);
+            let _ = SetWindowPos(window, Some(HWND_TOP), r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        } else {
+            WHOLE.store(false, Ordering::Relaxed);
+            SetWindowLongPtrW(window, GWL_STYLE, (WS_OVERLAPPEDWINDOW | WS_VISIBLE).0 as isize);
+            corners(window, DWMWCP_DEFAULT);
+            if let Some(framed) = with(|win| win.framed.take()).flatten() {
+                let _ = SetWindowPlacement(window, &framed);
+            }
+            let _ = SetWindowPos(window, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        }
+    }
+    with(|win| win.dirty = true);
 }
 
 /// Pasa entre la ventana, el mini reproductor y la barra del modo juego. Va fuera de
@@ -1065,6 +1147,7 @@ pub fn run(quiet: bool) -> Result<()> {
             taps: (0, Instant::now(), (0., 0.)),
             zoom: GetDpiForWindow(window) as f32 / 96.,
             before: None,
+            framed: None,
             spots: [None; 2],
             hidden: false,
             icon: false,
@@ -1110,6 +1193,7 @@ pub fn run(quiet: bool) -> Result<()> {
                 let _ = DestroyWindow(window);
                 continue;
             }
+            fill_screen(window);
             switch(window);
             let hidden = IsIconic(window).as_bool() || !IsWindowVisible(window).as_bool();
             let wait = with(|win| {

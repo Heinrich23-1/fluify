@@ -50,10 +50,8 @@ Biografía	Biografia
 Blanco	Bianco
 Bloques	Blocchi
 Borrando el programa	Eliminazione del programma
-Borrar esta etiqueta	Elimina questa etichetta
 Borrar lista	Elimina playlist
 Borrar lo escrito	Cancella il testo
-Borrar también mi cuenta y mis etiquetas	Elimina anche il mio account e le mie etichette
 Buscando a quiénes sigues…	Cerco chi segui…
 Buscando dispositivos…	Cerco dispositivi…
 Buscando las canciones de {}…	Cerco i brani di {}…
@@ -85,10 +83,7 @@ Cerrar	Chiudi
 Cerrar la fila	Chiudi la coda
 Cerrar sesión	Esci dall'account
 Clave de Soloist	Chiave di Soloist
-Con cualquiera de ellas	Con una qualsiasi
 Con el instalador, las próximas llegan solas.	Con il programma di installazione, le prossime arrivano da sole.
-Con todas a la vez	Con tutte insieme
-Con {}	Con {}
 Conecta tu cuenta de Spotify	Collega il tuo account Spotify
 Configurar el reproductor	Configura il lettore
 Configurarlo	Configura
@@ -99,7 +94,6 @@ Copiada	Copiato
 Copiando el programa	Copia del programma
 Copiar	Copia
 Copiar enlace	Copia link
-Corta	Breve
 Crea una clave de Soloist en tu panel de Spotify.	Crea una chiave di Soloist nella tua dashboard di Spotify.
 Creando los accesos directos	Creazione dei collegamenti
 Crear lista	Crea playlist
@@ -109,8 +103,6 @@ Cuando salga una versión nueva, se actualiza sola.	Quando esce una nuova versio
 Dar permiso	Dai il permesso
 Dejar de elegir	Annulla selezione
 Dejar de fijar	Non fissare più
-Dejar la barra abierta	Tieni aperta la barra
-Dejar la barra angosta	Tieni stretta la barra
 Derecha	Destra
 Descarga Soloist para Windows, o elige la carpeta donde está.	Scarica Soloist per Windows, o scegli la cartella in cui si trova.
 Descarga la versión nueva de Soloist desde Spotify. Mientras tanto, la música sigue sonando.	Scarica la nuova versione di Soloist da Spotify. Intanto la musica continua.
@@ -174,8 +166,6 @@ Estadísticas	Statistiche
 Este mes	Questo mese
 Está sonando tu música: Spotify no permite mezclar sus canciones en esa fila.	Sta suonando la tua musica: Spotify non permette di mischiare i suoi brani in quella coda.
 Está todo listo para sonar.	È tutto pronto per suonare.
-Etiquetas	Etichette
-Etiquetas de la canción	Etichette del brano
 Falta configurar el reproductor	Il lettore è da configurare
 Falta pegar la clave.	Manca la chiave.
 Falta un permiso de Spotify	Manca un permesso di Spotify
@@ -217,7 +207,6 @@ Izquierda	Sinistra
 La música viene de Spotify.	La musica viene da Spotify.
 La {} está lista para instalar	La {} è pronta da installare
 La última vez no se pudo instalar. Inténtalo de nuevo.	L'ultima volta non si è potuta installare. Riprova.
-Larga	Lunga
 Las encuentras en Ajustes.	Le trovi in Impostazioni.
 Las {} canciones ya están en {}	I {} brani sono già in {}
 Leyendo archivos: {} de {}	Lettura dei file: {} di {}
@@ -246,8 +235,6 @@ Más opciones	Altre opzioni
 Más tarde	Più tardi
 Música	Musica
 Negro	Nero
-Ninguna	Nessuna
-Ninguna canción cumple con esa combinación.	Nessun brano corrisponde a questa combinazione.
 Ninguna coincide	Nessun risultato
 No encontré nada con ese nombre.	Non ho trovato niente con quel nome.
 No estaban en Me gusta	Non erano tra i Preferiti
@@ -265,7 +252,6 @@ No pude crear el acceso directo del menú Inicio.	Non ho potuto creare il colleg
 No pude guardar esa imagen.	Non ho potuto salvare quell'immagine.
 No pude guardar tu cuenta: {}	Non ho potuto salvare il tuo account: {}
 No pude guardar tu música: {}	Non ho potuto salvare la tua musica: {}
-No pude guardar tus etiquetas: {}	Non ho potuto salvare le tue etichette: {}
 No pude instalar Soloist: {}	Non ho potuto installare Soloist: {}
 No pude ver cuánto lugar queda en ese disco	Non riesco a vedere lo spazio libero su quel disco
 No queda lugar en ese disco. Elige otro.	Quel disco è pieno. Scegline un altro.
@@ -279,7 +265,6 @@ No sigue nada. Arrastra canciones hasta aquí.	Niente in coda. Trascina qui dei 
 No suena nada	Niente in riproduzione
 Nombre de la lista	Nome della playlist
 Novedades	Novità
-Nueva etiqueta y Enter	Nuova etichetta e Invio
 Nueva lista	Nuova playlist
 Ocultar	Nascondi
 Oculto junto al reloj	Nascosto accanto all'orologio
@@ -291,7 +276,6 @@ Para mostrar las novedades de los artistas que sigues, Spotify pide un permiso q
 Para mostrar lo que más escuchas y los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	Per mostrare quello che ascolti di più e gli artisti che segui, Spotify chiede un permesso che prima Fluify non usava.
 Para mostrar lo que más escuchas, Spotify pide un permiso que Fluify antes no usaba. Toca el botón, acepta en el navegador y vuelve.	Per mostrare quello che ascolti di più, Spotify chiede un permesso che prima Fluify non usava. Premi il pulsante, accetta nel browser e torna qui.
 Para que aparezca otro, abre Spotify ahí con tu cuenta.	Per farne apparire un altro, apri lì Spotify con il tuo account.
-Pasa el mouse por una canción, toca el ícono de etiqueta y pon un nombre, por ejemplo gym o noche.	Passa il mouse su un brano, premi l'icona dell'etichetta e scrivi un nome, per esempio palestra o notte.
 Pasando la música a {}	Passo la musica a {}
 Pasaron cinco minutos sin respuesta de Spotify. Inténtalo de nuevo.	Sono passati cinque minuti senza risposta da Spotify. Riprova.
 Pausar	Pausa
@@ -345,7 +329,6 @@ Sigue sonando	In riproduzione
 Siguen el volumen real de la canción	Seguono il volume reale del brano
 Siguiente	Successivo
 Siguiente (Ctrl + →)	Successivo (Ctrl + →)
-Sin {}	Senza {}
 Solo los íconos.	Solo le icone.
 Solo si lo abres tú	Solo se lo apri tu
 Soloist es el reproductor oficial de Spotify, sin ventana. Hay que descargarlo una vez y renovarlo cada 90 días.	Soloist è il lettore ufficiale di Spotify, senza finestra. Si scarica una volta e si rinnova ogni 90 giorni.
@@ -371,14 +354,11 @@ Terminando	Ultimi ritocchi
 Tienes la versión {}	Hai la versione {}
 Tienes la última, la {}	Hai l'ultima, la {}
 Toca Continuar. Tu clave y tu cuenta siguen siendo las mismas.	Premi Continua. La chiave e l'account restano gli stessi.
-Toca otra vez para borrarla	Premi di nuovo per eliminarla
-Toca una etiqueta para ver solo sus canciones. Tócala otra vez para esconderlas.	Premi un'etichetta per vedere solo i suoi brani. Premila di nuovo per nasconderli.
 Todavía no encuentro Soloist en Descargas. Si está en otro lugar, toca Elegir carpeta.	Non trovo ancora Soloist in Download. Se è altrove, premi Scegli cartella.
 Todavía no encuentro una versión más nueva en Descargas. Si está en otro lugar, toca Elegir carpeta.	Non trovo ancora una versione più recente in Download. Se è altrove, premi Scegli cartella.
 Todavía no escuchaste nada. Busca una canción arriba.	Non hai ancora ascoltato niente. Cerca un brano in alto.
 Todavía no marcaste ninguna canción. Toca el corazón de una y aparece aquí.	Non hai ancora salvato nessun brano. Premi il cuore di un brano e apparirà qui.
 Traer la música	Porta qui la musica
-Transición entre canciones	Transizione tra i brani
 Transparencia del vidrio	Trasparenza del vetro
 Trayendo la música a esta PC	Porto la musica su questo PC
 Tu biblioteca	La tua libreria
@@ -393,7 +373,6 @@ Tu perfil de Spotify	Il tuo profilo Spotify
 Tus listas	Le tue playlist
 Tus listas y tu música siguen en Spotify.	Le tue playlist e la tua musica restano su Spotify.
 Un año	Un anno
-Una baja al terminar y la otra sube. Spotify no permite que se superpongan.	Uno sfuma alla fine e l'altro sale. Spotify non permette di sovrapporli.
 Una canción	Un brano
 Una canción quedó en Me gusta	Un brano è nei Preferiti
 Una canción salió de Me gusta	Un brano tolto dai Preferiti
@@ -488,3 +467,26 @@ un día	un giorno
 Riel	Binario
 Sonido al abrir	Suono all'avvio
 Acompaña la animación del logo	Accompagna l'animazione del logo
+Borrar también mi cuenta y mis datos	Elimina anche il mio account e i miei dati
+Borrar todo	Cancella tutto
+Buscando su biografía…	Cerco la biografia…
+Crossfade	Crossfade
+Leer menos	Leggi meno
+Leer más	Leggi tutto
+Lo que buscaste antes	Ricerche recenti
+Quitar del historial	Rimuovi dalla cronologia
+Salir de pantalla completa (F11)	Esci da schermo intero (F11)
+Silenciar (Ctrl + M)	Disattiva audio (Ctrl + M)
+Una canción baja y la otra sube. Spotify no permite que se superpongan.	Un brano sfuma e l'altro sale. Spotify non permette di sovrapporli.
+Volver a oír (Ctrl + M)	Riattiva audio (Ctrl + M)
+Wikipedia no tiene una biografía de este artista.	Wikipedia non ha una biografia di questo artista.
+{} s	{} s
+Tu sesión venció. Inicia sesión otra vez.	La sessione è scaduta. Accedi di nuovo.
+Spotify pidió esperar un poco. Inténtalo de nuevo en un rato.	Spotify chiede di aspettare un po'. Riprova tra poco.
+Spotify limita los pedidos de cada cuenta, y los tuyos se terminaron por ahora. Vuelven {}.	Spotify limita le richieste di ogni account, e le tue sono finite per ora. Tornano {}.
+Spotify no encontró eso.	Spotify non l'ha trovato.
+No pude conectarme con Spotify. Revisa tu internet.	Impossibile connettersi a Spotify. Controlla internet.
+a las {}	alle {}
+mañana a las {}	domani alle {}
+el {}/{} a las {}	il {}/{} alle {}
+Faltan {} artistas por mirar. Fluify va de a 30, para no gastar los pedidos que da Spotify: sigue la próxima vez que entres.	Mancano {} artisti. Fluify va di 30 in 30, per non consumare le richieste concesse da Spotify: continua la prossima volta che entri.

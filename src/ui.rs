@@ -147,6 +147,8 @@ impl Slot {
 pub struct Covers {
     loader: Loader,
     slots: [Vec<Slot>; 3],
+    /// Las que no se pudieron bajar, para que la app busque con qué reemplazarlas.
+    pub lost: Vec<String>,
     /// Lugares de cada tamaño, y a cuántos hay que llegar porque no alcanzan.
     room: [u32; 3],
     wanted: [u32; 3],
@@ -161,6 +163,7 @@ impl Covers {
         Self {
             loader,
             slots: Default::default(),
+            lost: Vec::new(),
             room: std::array::from_fn(tier_slots),
             wanted: std::array::from_fn(tier_slots),
             waiting: false,
@@ -258,6 +261,7 @@ impl Covers {
                 self.slots[tier][i].ready = Some(Instant::now());
             } else {
                 self.slots[tier][i].failed = true;
+                self.lost.push(r.url);
             }
         }
     }
@@ -414,6 +418,8 @@ pub enum Slide {
     /// Transparencia del vidrio y tamaño de la interfaz.
     Glass,
     Size,
+    /// Segundos del crossfade.
+    Fade,
     Scroll(u64),
 }
 
@@ -822,6 +828,13 @@ impl<A: Clone> Ui<A> {
         }
     }
 
+    /// La lista vuelve al comienzo de una vez, sin pasar por todo lo del medio.
+    pub fn at_top(&mut self, id: u64) {
+        if let Some(s) = self.scrolls.get_mut(&id) {
+            (s.at, s.goal) = (0., 0.);
+        }
+    }
+
     /// Hay una lista bajo el mouse que todavía puede subir.
     pub fn can_rise(&self) -> bool {
         self.scroll_here().is_some_and(|key| self.scrolls[&key].goal > 0.)
@@ -855,6 +868,14 @@ impl<A: Clone> Ui<A> {
 
     pub fn ease(&mut self, id: u64, goal: f32, speed: f32) -> f32 {
         self.ease_from(id, goal, goal, speed)
+    }
+
+    /// Como `ease`, pero si quedó lejos arranca desde cerca: no cruza toda la pantalla.
+    pub fn ease_near(&mut self, id: u64, goal: f32, speed: f32, most: f32) -> f32 {
+        if let Some(a) = self.anims.get_mut(&id) {
+            a.0 = a.0.clamp(goal - most, goal + most);
+        }
+        self.ease(id, goal, speed)
     }
 
     /// Avance de 0 a 1 de algo que empezó en `since`.
@@ -1315,6 +1336,11 @@ impl<A: Clone> Ui<A> {
         self.hot == id
     }
 
+    /// Se está moviendo esa barra, aunque el mouse se haya ido de encima.
+    pub fn sliding(&self, id: u64) -> bool {
+        self.slide.is_some() && self.pressed == id
+    }
+
     /// Está encima de `r`, sin un panel que lo tape.
     pub fn over(&self, r: Rect) -> bool {
         self.within(r) && self.roam.is_none() && !self.panels.iter().any(|i| *i > self.hits.len())
@@ -1361,6 +1387,11 @@ impl<A: Clone> Ui<A> {
     /// Alto de lo que tenía la lista en el cuadro anterior.
     pub fn tall(&self, id: u64) -> f32 {
         self.scrolls.get(&id).map_or(0., |s| if s.most > 0. { s.most + s.area.h } else { 0. })
+    }
+
+    /// Cuánto se bajó en esta lista. `None` si entra entera.
+    pub fn went_down(&self, id: u64) -> Option<f32> {
+        self.scrolls.get(&id).filter(|s| s.most > 0.).map(|s| s.goal)
     }
 
     /// Falta poco para llegar al final de la lista.

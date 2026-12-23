@@ -2,6 +2,23 @@
 
 Fluify muestra estas notas después de actualizarse. Cada versión va con su número, y cada cambio en una línea con su título en negrita.
 
+## 0.6.2
+
+- **Artistas aunque Spotify ponga un límite:** su página muestra lo que se pueda y dice a qué hora vuelve el resto.
+- **Menos pedidos a Spotify:** lo que ya viste de un artista queda guardado un día, y Novedades mira de a 30 artistas.
+
+## 0.6.1
+
+- **Crossfade:** elige de 1 a 12 segundos en Sonido. Una canción baja de a poco y la siguiente sube.
+- **Biografía de los artistas:** en su página, traída de Wikipedia.
+- **Historial del buscador:** al abrirlo ves lo último que buscaste, y puedes borrarlo.
+- **Silencio y pantalla completa:** Ctrl + M o un clic en el parlante silencian, y F11 llena la pantalla.
+- **Atrás y adelante:** con los botones laterales del mouse o Alt + ← y →.
+- **Volumen a la vista:** el porcentaje aparece mientras mueves la barra.
+- **Barra lateral:** abierta, angosta o automática se elige con el ícono junto al logo.
+- **Sin etiquetas:** se quitó esa sección.
+- **Arreglado:** la animación al saltar lejos en la fila, listas sin portada, los textos que se movían en el modo ambiente y los botones apretados del reproductor.
+
 ## 0.6.0
 
 - **Un comienzo nuevo:** el logo se llena, suena y da paso a la interfaz. La ventana para vincular ya no aparece si no hace falta. El sonido se apaga en Sonido.

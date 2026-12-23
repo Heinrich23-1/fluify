@@ -8,11 +8,6 @@ use windows::Win32::Media::Audio::ISimpleAudioVolume;
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 use windows::core::Interface;
 
-/// Lo que dura la bajada, según lo elegido.
-pub fn long(blend: u8) -> Option<f32> {
-    [Some(2.), Some(5.), None][usize::from(blend.min(2))]
-}
-
 /// Cuándo termina lo que suena, y cuándo empezó si viene de otra.
 #[derive(Clone, Copy, PartialEq)]
 pub struct Plan {

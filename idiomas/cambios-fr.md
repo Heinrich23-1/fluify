@@ -1,5 +1,22 @@
 # Quoi de neuf dans Fluify
 
+## 0.6.2
+
+- **Les artistes même quand Spotify impose une limite:** leur page montre ce qu'elle peut et dit quand le reste revient.
+- **Moins de requêtes à Spotify:** ce que vous avez vu d'un artiste est gardé un jour, et Nouveautés vérifie 30 artistes à la fois.
+
+## 0.6.1
+
+- **Crossfade:** choisissez de 1 à 12 secondes dans Son. Un titre baisse peu à peu et le suivant monte.
+- **Biographie des artistes:** sur leur page, tirée de Wikipédia.
+- **Historique de recherche:** en ouvrant la recherche, vous voyez vos dernières recherches, et pouvez les effacer.
+- **Muet et plein écran:** Ctrl + M ou un clic sur le haut-parleur coupe le son, et F11 remplit l'écran.
+- **Retour et avance:** avec les boutons latéraux de la souris ou Alt + ← et →.
+- **Volume visible:** le pourcentage s'affiche pendant que vous bougez la barre.
+- **Barre latérale:** ouverte, étroite ou automatique, au choix avec l'icône à côté du logo.
+- **Plus d'étiquettes:** cette section a été retirée.
+- **Corrigé:** l'animation en sautant loin dans la file, les playlists sans pochette, les textes qui bougeaient en mode ambiance et les boutons serrés du lecteur.
+
 ## 0.6.0
 
 - **Un nouveau départ:** le logo se remplit, sonne et laisse place à l'interface. La fenêtre d'association n'apparaît plus sans raison. Le son se coupe dans Son.

@@ -50,10 +50,8 @@ Biografía	Biography
 Blanco	White
 Bloques	Blocks
 Borrando el programa	Deleting the program
-Borrar esta etiqueta	Delete this tag
 Borrar lista	Delete playlist
 Borrar lo escrito	Clear text
-Borrar también mi cuenta y mis etiquetas	Also delete my account and my tags
 Buscando a quiénes sigues…	Finding who you follow…
 Buscando dispositivos…	Looking for devices…
 Buscando las canciones de {}…	Getting the songs from {}…
@@ -85,10 +83,7 @@ Cerrar	Close
 Cerrar la fila	Close the queue
 Cerrar sesión	Log out
 Clave de Soloist	Soloist key
-Con cualquiera de ellas	With any of them
 Con el instalador, las próximas llegan solas.	With the installer, the next ones arrive on their own.
-Con todas a la vez	With all at once
-Con {}	With {}
 Conecta tu cuenta de Spotify	Connect your Spotify account
 Configurar el reproductor	Set up the player
 Configurarlo	Set it up
@@ -99,7 +94,6 @@ Copiada	Copied
 Copiando el programa	Copying the program
 Copiar	Copy
 Copiar enlace	Copy link
-Corta	Short
 Crea una clave de Soloist en tu panel de Spotify.	Create a Soloist key in your Spotify dashboard.
 Creando los accesos directos	Creating the shortcuts
 Crear lista	Create playlist
@@ -109,8 +103,6 @@ Cuando salga una versión nueva, se actualiza sola.	When a new version comes out
 Dar permiso	Give permission
 Dejar de elegir	Clear selection
 Dejar de fijar	Unpin
-Dejar la barra abierta	Keep the sidebar open
-Dejar la barra angosta	Keep the sidebar narrow
 Derecha	Right
 Descarga Soloist para Windows, o elige la carpeta donde está.	Download Soloist for Windows, or choose the folder where it is.
 Descarga la versión nueva de Soloist desde Spotify. Mientras tanto, la música sigue sonando.	Download the new version of Soloist from Spotify. The music keeps playing in the meantime.
@@ -174,8 +166,6 @@ Estadísticas	Stats
 Este mes	This month
 Está sonando tu música: Spotify no permite mezclar sus canciones en esa fila.	Your music is playing: Spotify doesn't allow mixing its songs into that queue.
 Está todo listo para sonar.	Everything is ready to play.
-Etiquetas	Tags
-Etiquetas de la canción	Song tags
 Falta configurar el reproductor	The player isn't set up yet
 Falta pegar la clave.	The key is missing.
 Falta un permiso de Spotify	A Spotify permission is missing
@@ -217,7 +207,6 @@ Izquierda	Left
 La música viene de Spotify.	The music comes from Spotify.
 La {} está lista para instalar	{} is ready to install
 La última vez no se pudo instalar. Inténtalo de nuevo.	It couldn't be installed last time. Try again.
-Larga	Long
 Las encuentras en Ajustes.	You'll find them in Settings.
 Las {} canciones ya están en {}	All {} songs are already in {}
 Leyendo archivos: {} de {}	Reading files: {} of {}
@@ -246,8 +235,6 @@ Más opciones	More options
 Más tarde	Later
 Música	Music
 Negro	Black
-Ninguna	None
-Ninguna canción cumple con esa combinación.	No song matches that combination.
 Ninguna coincide	No matches
 No encontré nada con ese nombre.	I found nothing with that name.
 No estaban en Me gusta	They weren't in Liked Songs
@@ -265,7 +252,6 @@ No pude crear el acceso directo del menú Inicio.	I couldn't create the Start me
 No pude guardar esa imagen.	I couldn't save that picture.
 No pude guardar tu cuenta: {}	I couldn't save your account: {}
 No pude guardar tu música: {}	I couldn't save your music: {}
-No pude guardar tus etiquetas: {}	I couldn't save your tags: {}
 No pude instalar Soloist: {}	I couldn't install Soloist: {}
 No pude ver cuánto lugar queda en ese disco	I couldn't see how much space that drive has
 No queda lugar en ese disco. Elige otro.	That drive is full. Choose another.
@@ -279,7 +265,6 @@ No sigue nada. Arrastra canciones hasta aquí.	Nothing up next. Drag songs here.
 No suena nada	Nothing playing
 Nombre de la lista	Playlist name
 Novedades	New releases
-Nueva etiqueta y Enter	New tag, then Enter
 Nueva lista	New playlist
 Ocultar	Hide
 Oculto junto al reloj	Hidden next to the clock
@@ -291,7 +276,6 @@ Para mostrar las novedades de los artistas que sigues, Spotify pide un permiso q
 Para mostrar lo que más escuchas y los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	To show what you play the most and the artists you follow, Spotify asks for a permission Fluify didn't use before.
 Para mostrar lo que más escuchas, Spotify pide un permiso que Fluify antes no usaba. Toca el botón, acepta en el navegador y vuelve.	To show what you play the most, Spotify asks for a permission Fluify didn't use before. Press the button, accept in the browser and come back.
 Para que aparezca otro, abre Spotify ahí con tu cuenta.	For another one to appear, open Spotify on it with your account.
-Pasa el mouse por una canción, toca el ícono de etiqueta y pon un nombre, por ejemplo gym o noche.	Hover over a song, press the tag icon and give it a name, like gym or night.
 Pasando la música a {}	Moving the music to {}
 Pasaron cinco minutos sin respuesta de Spotify. Inténtalo de nuevo.	Five minutes went by with no answer from Spotify. Try again.
 Pausar	Pause
@@ -345,7 +329,6 @@ Sigue sonando	Now playing
 Siguen el volumen real de la canción	They follow the song's real volume
 Siguiente	Next
 Siguiente (Ctrl + →)	Next (Ctrl + →)
-Sin {}	Without {}
 Solo los íconos.	Only the icons.
 Solo si lo abres tú	Only if you open it
 Soloist es el reproductor oficial de Spotify, sin ventana. Hay que descargarlo una vez y renovarlo cada 90 días.	Soloist is Spotify's official player, without a window. You download it once and renew it every 90 days.
@@ -371,14 +354,11 @@ Terminando	Finishing
 Tienes la versión {}	You have version {}
 Tienes la última, la {}	You have the latest, {}
 Toca Continuar. Tu clave y tu cuenta siguen siendo las mismas.	Press Continue. Your key and your account stay the same.
-Toca otra vez para borrarla	Press again to delete it
-Toca una etiqueta para ver solo sus canciones. Tócala otra vez para esconderlas.	Press a tag to see only its songs. Press it again to hide them.
 Todavía no encuentro Soloist en Descargas. Si está en otro lugar, toca Elegir carpeta.	I can't find Soloist in Downloads yet. If it's somewhere else, press Choose folder.
 Todavía no encuentro una versión más nueva en Descargas. Si está en otro lugar, toca Elegir carpeta.	I can't find a newer version in Downloads yet. If it's somewhere else, press Choose folder.
 Todavía no escuchaste nada. Busca una canción arriba.	You haven't played anything yet. Search for a song above.
 Todavía no marcaste ninguna canción. Toca el corazón de una y aparece aquí.	You haven't liked any song yet. Press a song's heart and it shows up here.
 Traer la música	Bring the music here
-Transición entre canciones	Transition between songs
 Transparencia del vidrio	Glass transparency
 Trayendo la música a esta PC	Bringing the music to this PC
 Tu biblioteca	Your library
@@ -393,7 +373,6 @@ Tu perfil de Spotify	Your Spotify profile
 Tus listas	Your playlists
 Tus listas y tu música siguen en Spotify.	Your playlists and your music are still on Spotify.
 Un año	One year
-Una baja al terminar y la otra sube. Spotify no permite que se superpongan.	One fades out as it ends and the next fades in. Spotify doesn't allow them to overlap.
 Una canción	One song
 Una canción quedó en Me gusta	One song is in Liked Songs
 Una canción salió de Me gusta	One song left Liked Songs
@@ -488,3 +467,26 @@ un día	a day
 Riel	Rail
 Sonido al abrir	Startup sound
 Acompaña la animación del logo	Goes with the logo animation
+Borrar también mi cuenta y mis datos	Also delete my account and my data
+Borrar todo	Clear all
+Buscando su biografía…	Looking for their biography…
+Crossfade	Crossfade
+Leer menos	Read less
+Leer más	Read more
+Lo que buscaste antes	Recent searches
+Quitar del historial	Remove from history
+Salir de pantalla completa (F11)	Exit full screen (F11)
+Silenciar (Ctrl + M)	Mute (Ctrl + M)
+Una canción baja y la otra sube. Spotify no permite que se superpongan.	One song fades out and the next fades in. Spotify doesn't allow them to overlap.
+Volver a oír (Ctrl + M)	Unmute (Ctrl + M)
+Wikipedia no tiene una biografía de este artista.	Wikipedia doesn't have a biography of this artist.
+{} s	{} s
+Tu sesión venció. Inicia sesión otra vez.	Your session expired. Log in again.
+Spotify pidió esperar un poco. Inténtalo de nuevo en un rato.	Spotify asked to wait a bit. Try again in a while.
+Spotify limita los pedidos de cada cuenta, y los tuyos se terminaron por ahora. Vuelven {}.	Spotify limits each account's requests, and yours ran out for now. They come back {}.
+Spotify no encontró eso.	Spotify couldn't find that.
+No pude conectarme con Spotify. Revisa tu internet.	Couldn't connect to Spotify. Check your internet.
+a las {}	at {}
+mañana a las {}	tomorrow at {}
+el {}/{} a las {}	on {}/{} at {}
+Faltan {} artistas por mirar. Fluify va de a 30, para no gastar los pedidos que da Spotify: sigue la próxima vez que entres.	{} artists left to check. Fluify goes 30 at a time, to save the requests Spotify allows: it continues next time you come in.

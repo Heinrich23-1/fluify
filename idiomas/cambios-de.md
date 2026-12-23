@@ -1,5 +1,22 @@
 # Neu in Fluify
 
+## 0.6.2
+
+- **Künstler auch dann, wenn Spotify ein Limit setzt:** Ihre Seite zeigt, was möglich ist, und wann der Rest zurückkommt.
+- **Weniger Anfragen an Spotify:** Was du von einem Künstler gesehen hast, bleibt einen Tag gespeichert, und Neuheiten prüft je 30 Künstler.
+
+## 0.6.1
+
+- **Crossfade:** Wähle unter Ton 1 bis 12 Sekunden. Ein Song wird leiser, der nächste lauter.
+- **Künstlerbiografien:** Auf ihrer Seite, aus Wikipedia.
+- **Suchverlauf:** Beim Öffnen der Suche siehst du, was du zuletzt gesucht hast, und kannst es löschen.
+- **Stumm und Vollbild:** Strg + M oder ein Klick auf den Lautsprecher schaltet stumm, F11 füllt den Bildschirm.
+- **Zurück und vor:** Mit den Seitentasten der Maus oder Alt + ← und →.
+- **Lautstärke im Blick:** Der Prozentwert erscheint, während du den Regler bewegst.
+- **Seitenleiste:** Offen, schmal oder automatisch wählst du mit dem Symbol neben dem Logo.
+- **Keine Tags mehr:** Dieser Bereich wurde entfernt.
+- **Behoben:** die Animation beim Springen weit nach unten in der Warteschlange, Playlists ohne Cover, wandernde Texte im Ambiente-Modus und zu enge Player-Knöpfe.
+
 ## 0.6.0
 
 - **Ein neuer Start:** Das Logo füllt sich, erklingt und öffnet die Oberfläche. Das Verbindungsfenster erscheint nur noch, wenn es nötig ist. Den Klang schaltest du unter Ton aus.

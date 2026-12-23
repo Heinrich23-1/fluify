@@ -2,7 +2,6 @@
 
 use crate::api::{self, Source, Tile, Track};
 use crate::app::{Act, App, Ask, CLOSING, Field, List, clock};
-use crate::etiquetas::Pick;
 use crate::{hora, login, medidor};
 use crate::player::{self, Item, Phase, Repeat};
 use crate::text::{Style, Weight, style};
@@ -27,11 +26,13 @@ pub const DOWN: &str = "M5 9l7 7 7-7";
 pub const SLIDERS: &str = "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5";
 pub const GROW: &str = "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7";
 pub const ADD: &str = "M4 7h11M4 12h7M4 17h7M17 12v8M13 16h8";
+pub const SILENT: &str = "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5";
+pub const FADES: &str = "M3 6c7 0 11 12 18 12M3 18c7 0 11-12 18-12";
+pub const PAST: &str = "M12 7.500V12l3 2M4.500 9A8 8 0 1 1 4 12M4 5v4h4";
 pub const SOUND: &str = "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11";
 pub const OUTSIDE: &str = "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6";
 pub const CHECK: &str = "M5 12.500l4.500 4.500L19 7.500";
 
-pub const TAG: &str = "M4 4h7.500l8.500 8.500-7.500 7.500L4 11.500zM8.300 8.300h.01";
 pub const CHART: &str = "M5 20v-8M12 20V4M19 20v-5";
 pub const PAD: &str = "M7.500 7h9a5 5 0 0 1 4.900 4l.9 4.600a2.300 2.300 0 0 1-4 2L16 15H8l-2.300 2.600a2.300 2.300 0 0 1-4-2L2.600 11A5 5 0 0 1 7.500 7zM8 9.500v3M6.500 11h3M16 11h.01";
 
@@ -109,9 +110,7 @@ pub fn draw(app: &mut App, ui: &mut U) {
         banner(app, ui);
         crate::arrastre::draw(app, ui);
         crate::dispositivos::picker(app, ui);
-        if app.tagging.is_some() {
-            tagging(app, ui);
-        }
+        rail_menu(app, ui);
         crate::menu::draw(app, ui);
         crate::menu::ask(app, ui);
         crate::menu::permission(app, ui);
@@ -248,7 +247,7 @@ pub fn track_bar(ui: &mut U, area: Rect, at: f32, slide: Slide, thick: f32, knob
         let x = area.x + (area.w * at).clamp(0., area.w);
         ui.fill(rect(x - dot, area.y + area.h / 2. - dot, dot * 2., dot * 2.), dot, ui.theme.g);
     }
-    if hot && slide == Slide::Volume {
+    if slide == Slide::Volume && (hot || ui.sliding(name)) {
         ui.tip = Some(((area.x + area.w * at.clamp(0., 1.), area.y + area.h / 2. - 13.), format!("{} %", (at * 100.).round())));
     }
 }
@@ -259,6 +258,7 @@ pub fn slide_name(s: Slide) -> u64 {
         Slide::Volume => 2,
         Slide::Glass => 3,
         Slide::Size => 4,
+        Slide::Fade => 5,
         Slide::Scroll(i) => i,
     }
 }
@@ -315,7 +315,8 @@ pub fn horizon(app: &App, ui: &mut U, area: Rect, each: f32, on: f32, paint: imp
 }
 
 pub fn volume(app: &App, ui: &mut U, right: f32, y: f32, w: f32) {
-    ui.icon(SOUND, right - w - 22., y, 20., 1.8, ui.theme.t2);
+    let (icon, c) = if app.now.volume == 0 { (SILENT, ui.theme.mu) } else { (SOUND, ui.theme.t2) };
+    button(ui, right - w - 22., y, 34., icon, 20., 1.8, c, None, Act::Mute);
     track_bar(ui, rect(right - w, y - 12., w, 24.), f32::from(app.now.volume) / 100., Slide::Volume, 5., true);
 }
 
@@ -357,17 +358,11 @@ pub fn heart(app: &App, ui: &mut U, x: f32, y: f32, size: f32, icon: f32, uri: &
     });
 }
 
-/// Abre el menú de etiquetas. Queda en verde si la canción ya tiene alguna.
-pub fn tag_button(app: &App, ui: &mut U, x: f32, y: f32, size: f32, icon: f32, t: Track, quiet: Color) {
-    let c = if app.tags.tagged(&t.uri) { ui.theme.g } else { quiet };
-    button(ui, x, y, size, TAG, icon, 1.8, c, None, Act::TagMenu(t));
-}
-
 /// Artista y álbum, y dónde suena si no es en esta PC.
 pub fn who(app: &App, item: &Item) -> String {
     let mut text = item.artists.clone();
     if !item.album.is_empty() {
-        text = format!("{}, {}", text, item.album);
+        text = format!("{} · {}", text, item.album);
     }
     match &app.away {
         Some(a) => tf!("En {}: {}", a.device.name, text),
@@ -438,7 +433,7 @@ fn line(app: &App, ui: &mut U, area: Rect, (list, i, name): (List, usize, u64), 
     let end = area.right() - 12.;
     // En una fila angosta alcanza con el clic derecho.
     let dots = area.w > 560.;
-    let (left, right) = (area.x + 118., end - if dots { 246. } else { 204. });
+    let (left, right) = (area.x + 118., end - if dots { 200. } else { 158. });
     let room = if wide { (right - left) * 0.58 } else { right - left };
     let c = if now { th.g } else { th.tx };
     ui.write(left, y - 10., &t.name, m(16.), c, room - 14.);
@@ -451,12 +446,9 @@ fn line(app: &App, ui: &mut U, area: Rect, (list, i, name): (List, usize, u64), 
         ui.group(on, (0., 0.), 1., (0., 0.), |ui| {
             button(ui, end - 122., y, 44., ADD, 19., 1.8, th.tx, None, Act::Enqueue(t.clone()));
             if dots {
-                button(ui, end - 212., y, 44., DOTS, 20., 2.8, th.tx, None, Act::Menu(t.clone(), list == List::View));
+                button(ui, end - 166., y, 44., DOTS, 20., 2.8, th.tx, None, Act::Menu(t.clone(), list == List::View));
             }
         });
-    }
-    if hot || app.tags.tagged(&t.uri) {
-        tag_button(app, ui, end - 168., y, 44., 19., t.clone(), th.tx);
     }
     if hot || app.liked(&t.uri) {
         heart(app, ui, end - 74., y, 44., 19., &t.uri, th.mu);
@@ -497,6 +489,11 @@ pub fn riel(app: &mut App, ui: &mut U) {
     rail(app, ui);
 }
 
+/// Esa columna es de la barra lateral.
+pub fn on_rail(app: &App, ui: &U, x: f32) -> bool {
+    app.account.layout == 0 && app.step == 0 && app.big.is_none() && x < mix(RAIL, RAIL_OPEN, ui.peek(id("riel")))
+}
+
 /// La barra quedó abierta, y hay lugar para eso.
 fn rail_fixed(app: &App, ui: &U) -> bool {
     app.account.rail == 1 && ui.w >= 1240.
@@ -521,7 +518,7 @@ pub fn middle(app: &mut App, ui: &mut U, area: Rect) {
         end = app.view.next.is_some() && !app.view.loading;
         total
     });
-    if end && ui.near_end(key) {
+    if end && more_wanted(app, ui, key) {
         app.fetch();
     }
 
@@ -816,7 +813,7 @@ pub fn count(app: &App) -> String {
         (_, 1) => tr("1 canción").to_owned(),
         _ => tf!("{} canciones", count),
     };
-    if note.is_empty() { songs } else { format!("{}, {}", note, songs) }
+    if note.is_empty() { songs } else { format!("{} · {}", note, songs) }
 }
 
 pub fn is_artist(app: &App) -> bool {
@@ -827,7 +824,6 @@ pub fn is_artist(app: &App) -> bool {
 pub fn emblem(app: &App) -> Option<(&'static str, f32)> {
     match app.view.place.source {
         Some(Source::Liked) => Some((HEART, 0.)),
-        Some(Source::Tags) => Some((TAG, 1.6)),
         Some(Source::Stats(_)) => Some((CHART, 2.6)),
         Some(Source::News) => Some((SPARK, 1.6)),
         Some(Source::Own) => Some((NOTE, 1.4)),
@@ -858,44 +854,6 @@ pub fn warning<A>(ui: &Ui<A>) -> Color {
     if ui.theme.light { rgb(0xa8321f) } else { rgb(0xff9b85) }
 }
 
-/// Las etiquetas para combinar.
-pub fn tag_row(app: &App, ui: &mut U, x: f32, top: f32, w: f32) -> f32 {
-    let th = ui.theme;
-    if app.tags.all.is_empty() {
-        return top;
-    }
-    let (mut at, mut y) = (x, top);
-    for (i, tag) in app.tags.all.iter().enumerate() {
-        let (text, mark) = match tag.pick {
-            Pick::Off => (format!("{}  {}", tag.name, tag.tracks.len()), None),
-            Pick::With => (tf!("Con {}", tag.name), Some(th.g)),
-            Pick::Without => (tf!("Sin {}", tag.name), Some(warning(ui))),
-        };
-        let wide = ui.measure(&text, m(15.)) + 32.;
-        if at > x && at + wide > x + w {
-            (at, y) = (x, y + 46.);
-        }
-        at += chip(ui, at, y, &text, mark, Act::TagTurn(i)) + 8.;
-    }
-    y += 50.;
-    let picked: Vec<usize> = (0..app.tags.all.len()).filter(|i| app.tags.all[*i].pick != Pick::Off).collect();
-    let with = app.tags.all.iter().filter(|t| t.pick == Pick::With).count();
-    if with > 1 {
-        let text = if app.tags.every { tr("Con todas a la vez") } else { tr("Con cualquiera de ellas") };
-        chip(ui, x, y, text, None, Act::TagEvery);
-        y += 50.;
-    } else if let [only] = picked[..] {
-        let text = if app.doomed == Some(only) { tr("Toca otra vez para borrarla") } else { tr("Borrar esta etiqueta") };
-        let mark = (app.doomed == Some(only)).then(|| warning(ui));
-        chip(ui, x, y, text, mark, Act::TagRemove(only));
-        y += 50.;
-    } else if picked.is_empty() {
-        ui.write(x, y + 12., tr("Toca una etiqueta para ver solo sus canciones. Tócala otra vez para esconderlas."), n(14.), th.mu, w);
-        y += 34.;
-    }
-    y + 8.
-}
-
 pub fn range_row(ui: &mut U, x: f32, y: f32, range: u8) -> f32 {
     let mut at = x;
     for (i, name) in [tr("Último mes"), tr("Seis meses"), tr("Un año"), tr("Historial")].into_iter().enumerate() {
@@ -909,7 +867,7 @@ pub fn range_row(ui: &mut U, x: f32, y: f32, range: u8) -> f32 {
 pub fn playable(app: &App) -> bool {
     let v = &app.view;
     let bare = app.shown_list().is_some() && v.next.is_none() && !v.loading && v.problem.is_empty();
-    let empty = v.tracks.is_empty() && (bare || matches!(v.place.source, Some(Source::Tags | Source::Stats(_) | Source::Own)));
+    let empty = v.tracks.is_empty() && (bare || matches!(v.place.source, Some(Source::Stats(_) | Source::Own)));
     !empty && !(is_artist(app) && v.tracks.is_empty()) && !matches!(v.place.source, Some(Source::Profile | Source::News)) && !matches!(app.view.place.source, Some(Source::Search(_)))
 }
 
@@ -978,7 +936,6 @@ pub fn page(app: &App, ui: &mut U, x: f32, top: f32, w: f32, body: Rect, head: H
         y = about_artist(app, ui, about, x, y, w);
     }
     match &place.source {
-        Some(Source::Tags) => y = tag_row(app, ui, x, y, w),
         Some(Source::Stats(range)) => y = range_row(ui, x, y, *range),
         Some(Source::Own) => y = crate::propias::row(app, ui, x, y, w),
         _ => {}
@@ -1041,6 +998,18 @@ pub fn page(app: &App, ui: &mut U, x: f32, top: f32, w: f32, body: Rect, head: H
         });
     }
     y += rows as f32 * 64.;
+    // Un límite a mitad de camino no borra lo que ya se encontró, pero se dice.
+    if place.source == Some(Source::News) && !v.groups.is_empty() && app.looking.is_none() {
+        let text = match app.unseen {
+            _ if !v.problem.is_empty() => v.problem.clone(),
+            0 => String::new(),
+            n => tf!("Faltan {} artistas por mirar. Fluify va de a 30, para no gastar los pedidos que da Spotify: sigue la próxima vez que entres.", n),
+        };
+        for l in ui.wrap(&text, n(15.), w, 4) {
+            ui.write(x, y + 14., &l, n(15.), th.mu, w);
+            y += 24.;
+        }
+    }
     let empty = v.tracks.is_empty() && v.tiles.is_empty() && v.groups.is_empty();
     let looking = place.source == Some(Source::News) && app.looking.is_some();
     if v.loading || (empty && v.next.is_some()) || looking {
@@ -1058,19 +1027,13 @@ pub fn page(app: &App, ui: &mut U, x: f32, top: f32, w: f32, body: Rect, head: H
             y += 26.;
         }
         y = permit(app, ui, x, y);
-    } else if empty {
+    } else if empty && v.about.as_ref().is_none_or(|a| a.limit.is_empty()) {
         let text = if !v.problem.is_empty() {
             v.problem.as_str()
         } else if searching {
             tr("No encontré nada con ese nombre.")
         } else if place.source == Some(Source::Liked) {
             tr("Todavía no marcaste ninguna canción. Toca el corazón de una y aparece aquí.")
-        } else if place.source == Some(Source::Tags) {
-            if app.tags.all.is_empty() {
-                tr("Pasa el mouse por una canción, toca el ícono de etiqueta y pon un nombre, por ejemplo gym o noche.")
-            } else {
-                tr("Ninguna canción cumple con esa combinación.")
-            }
         } else if place.source == Some(Source::Own) {
             tr("Agrega canciones que tengas en esta PC, en MP3, M4A, FLAC, WAV u OGG. Suenan aparte de las de Spotify, y los archivos quedan donde están.")
         } else if place.source == Some(Source::News) {
@@ -1118,6 +1081,16 @@ fn filter_row(app: &App, ui: &mut U, x: f32, y: f32, w: f32, found: Option<usize
     y + 58.
 }
 
+/// Conviene pedir otra página. De un artista solo si se bajó: cada pedido cuenta.
+pub fn more_wanted(app: &App, ui: &U, key: u64) -> bool {
+    ui.near_end(key)
+        && (!is_artist(app) || match ui.went_down(key) {
+            Some(by) => by > 0.,
+            // Recién abierta todavía no se midió.
+            None => app.view.since.elapsed().as_secs() >= 2,
+        })
+}
+
 /// Dónde se desplaza lo del medio, según la distribución.
 pub fn main_scroll(app: &App) -> u64 {
     let page = id((app.view.place.title.as_str(), app.history.len()));
@@ -1135,6 +1108,69 @@ pub fn mix_button(ui: &mut U, x: f32, y: f32) -> f32 {
     54.
 }
 
+/// La biografía, corta o entera. Devuelve hasta dónde llega.
+fn biography(app: &App, ui: &mut U, x: f32, top: f32, w: f32) -> f32 {
+    let th = ui.theme;
+    let Some(Source::Item(uri)) = &app.view.place.source else { return top };
+    let Some(life) = app.lives.get(uri) else { return top };
+    let st = n(15.);
+    let room = w - 48.;
+    let mut lines: Vec<(f32, String)> = Vec::new();
+    let mut longer = false;
+    let mut tall = 0.;
+    match life {
+        None => lines.push((0., tr("Buscando su biografía…").into())),
+        Some(None) => lines.push((0., tr("Wikipedia no tiene una biografía de este artista.").into())),
+        Some(Some(life)) if app.life_open => {
+            longer = true;
+            for part in life.text.lines() {
+                for l in ui.wrap(part, st, room, usize::MAX) {
+                    lines.push((tall, l));
+                    tall += 23.;
+                }
+                tall += 10.;
+            }
+            tall -= 33.;
+        }
+        Some(Some(life)) => {
+            // Alcanza con mirar el comienzo: lo demás no entra en cuatro renglones.
+            let start: String = life.text.chars().take(1500).collect();
+            let all = ui.wrap(&start, st, room, 5);
+            longer = all.len() > 4;
+            for (i, l) in all.into_iter().take(4).enumerate() {
+                tall = i as f32 * 23.;
+                lines.push((tall, if longer && i == 3 { format!("{l}…") } else { l }));
+            }
+        }
+    }
+    let found = matches!(life, Some(Some(_)));
+    let h = tall + if found { 122. } else { 86. };
+    let r = rect(x, top, w, h);
+    ui.card(r, 14., if th.glass { th.sf } else { th.s2 });
+    ui.write(x + 24., top + 28., tr("Biografía"), b(17.), th.tx, ANY);
+    for (at, l) in &lines {
+        let y = top + 58. + at;
+        if ui.visible(rect(x, y - 12., w, 24.)) {
+            ui.write(x + 24., y, l, st, if found { th.t2 } else { th.mu }, room + 12.);
+        }
+    }
+    if let Some(Some(life)) = life {
+        let y = r.bottom() - 26.;
+        if longer {
+            let text = if app.life_open { tr("Leer menos") } else { tr("Leer más") };
+            let wide = ui.measure(text, m(15.));
+            let hot = ui.hit(id("leer más"), rect(x + 14., y - 16., wide + 20., 32.), Act::Life);
+            ui.write(x + 24., y, text, m(15.), if hot { th.tx } else { th.g }, ANY);
+        }
+        // La licencia de Wikipedia pide nombrarla y enlazar el artículo.
+        let credit = "Wikipedia · CC BY-SA 4.0";
+        let wide = ui.measure(credit, n(13.));
+        let hot = ui.hit(id("fuente"), rect(r.right() - 34. - wide, y - 16., wide + 20., 32.), Act::Web(life.page.clone()));
+        ui.label(r.right() - 24., y, credit, n(13.), if hot { th.tx } else { th.mu }, ANY, Align::Right);
+    }
+    r.bottom()
+}
+
 /// Los datos de un artista y sus canciones. Devuelve hasta dónde llega.
 fn about_artist(app: &App, ui: &mut U, about: &api::About, x: f32, top: f32, w: f32) -> f32 {
     let th = ui.theme;
@@ -1147,16 +1183,26 @@ fn about_artist(app: &App, ui: &mut U, about: &api::About, x: f32, top: f32, w: 
     if !about.first.is_empty() {
         facts.push((about.first.clone(), tr("primer álbum")));
     }
-    let r = rect(x, top, w, 104.);
-    ui.card(r, 14., if th.glass { th.sf } else { th.s2 });
+    let mut top = top;
+    if !about.limit.is_empty() {
+        for l in ui.wrap(&about.limit, n(15.), w, 3) {
+            ui.write(x, top + 10., &l, n(15.), th.mu, w);
+            top += 23.;
+        }
+        top += 14.;
+    }
+    // Sin nada para contar, la tarjeta no va.
+    let blank = facts.is_empty() && about.last.is_none();
+    let r = rect(x, top, w, if blank { 0. } else { 104. });
+    if !blank {
+        ui.card(r, 14., if th.glass { th.sf } else { th.s2 });
+    }
     let mut at = r.x + 24.;
     for (value, name) in &facts {
         let wide = ui.write(at, r.y + 41., value, b(26.), th.tx, ANY).max(ui.write(at, r.y + 69., name, n(14.), th.mu, ANY));
         at += wide + 34.;
     }
-    // Spotify no le pasa la biografía a otras apps: se lee allá.
-    let bio = ui.measure(tr("Biografía"), m(16.)) + 74.;
-    let right = r.right() - 20. - bio;
+    let right = r.right() - 10.;
     if let Some((tile, date)) = about.last.as_ref().filter(|_| right - at > 190.) {
         let spot = rect(at - 10., r.y + 12., right - at - 4., 80.);
         let key = id("lo último");
@@ -1170,10 +1216,7 @@ fn about_artist(app: &App, ui: &mut U, about: &api::About, x: f32, top: f32, w: 
         ui.write(spot.x + 84., spot.y + 41., &tile.name, m(15.), th.tx, room);
         ui.write(spot.x + 84., spot.y + 62., &hora::long(date), n(13.), th.mu, room);
     }
-    if let Some(Source::Item(uri)) = &app.view.place.source {
-        pill(ui, right, r.y + 28., 48., tr("Biografía"), Some(OUTSIDE), false, Act::Web(api::web_link(uri)));
-    }
-    let mut y = r.bottom() + 28.;
+    let mut y = biography(app, ui, x, r.bottom() + if blank { 0. } else { 14. }, w) + 28.;
     if !app.view.tracks.is_empty() {
         heading(ui, x, y + 14., tr("Canciones"));
         y += 40.;
@@ -1193,46 +1236,6 @@ fn permit(app: &App, ui: &mut U, x: f32, y: f32) -> f32 {
     let text = if app.logging_in { tr("Sigue en el navegador…") } else { tr("Dar permiso") };
     pill(ui, x, y + 14., 48., text, None, true, if app.logging_in { Act::Nothing } else { Act::LogIn });
     y + 80.
-}
-
-/// Menú de etiquetas de una canción.
-pub fn tagging(app: &App, ui: &mut U) {
-    let th = ui.theme;
-    let Some(open) = &app.tagging else { return };
-    let t = curve(OUT, ui.since(open.since, 0., 0.25));
-    ui.hit(id("fuera"), rect(0., 0., ui.w, ui.h), Act::TagClose);
-    let all = &app.tags.all;
-    let rows = all.len().min(6) as f32;
-    let (w, h) = (320., 146. + rows * 44.);
-    // Al lado del clic, sin salirse de la ventana.
-    let x = (open.from.0 - w + 30.).clamp(12., (ui.w - w - 12.).max(12.));
-    let y = (open.from.1 + 24.).min(ui.h - h - 12.).max(12.);
-    let r = rect(x, y, w, h);
-    ui.group(t, (0., (1. - t) * -12.), mix(0.96, 1., t), open.from, |ui| {
-        ui.float(r, 18., th.pop);
-        ui.block(r);
-        ui.write(r.x + 20., r.y + 28., tr("Etiquetas"), b(17.), th.tx, ANY);
-        ui.write(r.x + 20., r.y + 51., &open.track.name, n(14.), th.mu, w - 40.);
-        let body = rect(r.x + 8., r.y + 70., w - 16., rows * 44.);
-        ui.scroll(id("etiquetas"), body, |ui, at| {
-            for (i, tag) in all.iter().enumerate() {
-                let row = rect(body.x, body.y + i as f32 * 44. - at, body.w, 44.);
-                let key = id(("etiqueta", i));
-                let hot = ui.hit(key, row, Act::TagSet(i));
-                let on = ui.ease(key, f32::from(u8::from(hot)), 16.);
-                ui.fill(row, 10., fade(th.ov, on));
-                let has = ui.ease(key ^ 6, f32::from(u8::from(app.tags.has(i, &open.track.uri))), 16.);
-                let dot = rect(row.x + 12., row.y + 11., 22., 22.);
-                ui.stroke(dot, 7., 1.5, blend(th.mu, th.g, has));
-                ui.fill(dot, 7., fade(th.g, has));
-                ui.icon(CHECK, dot.center().0, dot.center().1, 15., 2.6, fade(th.on, has));
-                ui.write(row.x + 46., row.y + 22., &tag.name, m(15.), th.tx, row.w - 60.);
-            }
-            all.len() as f32 * 44.
-        });
-        let line = rect(r.x + 16., r.bottom() - 60., w - 32., 44.);
-        box_field(app, ui, Field::Tag, line, tr("Nueva etiqueta y Enter"));
-    });
 }
 
 /// `group` distingue al mismo artista en dos partes de una página: se mueve solo el que se toca.
@@ -1313,22 +1316,53 @@ pub fn aside(app: &App, ui: &mut U, area: Rect) {
     ui.write(x, y + 18., &item.name, Style { track: -0.028, ..b(28.) }, th.tx, w - 100.);
     ui.write(x, y + 48., &item.artists, n(16.), th.t2, w - 100.);
     heart(app, ui, x + w - 23., y + 36., 46., 22., &item.uri, th.t2);
-    tag_button(app, ui, x + w - 67., y + 36., 44., 21., as_track(&item), th.t2);
     progress(app, ui, rect(x, y + 72., w, 20.));
-    ui.write(x, y + 106., &clock(app.now.position_ms()), n(14.), th.mu, ANY);
-    ui.label(x + w, y + 106., &clock(item.ms), n(14.), th.mu, ANY, Align::Right);
-    crate::dispositivos::label(app, ui, area.center().0, y + 106., w - 110.);
-    transport(app, ui, area.center().0, y + 150., 64., 12.);
-    let wide = ui.write(x, y + 209., tr("Fila de reproducción"), m(15.), th.tx, ANY);
-    crate::fila::opener(app, ui, x + wide + 24., y + 209., 36.);
-    volume(app, ui, x + w, y + 209., 84.);
-    let top = y + 230.;
+    ui.write(x, y + 103., &clock(app.now.position_ms()), n(14.), th.mu, ANY);
+    ui.label(x + w, y + 103., &clock(item.ms), n(14.), th.mu, ANY, Align::Right);
+    crate::dispositivos::label(app, ui, area.center().0, y + 103., w - 110.);
+    transport(app, ui, area.center().0, y + 164., 64., 12.);
+    let wide = ui.write(x, y + 228., tr("Fila de reproducción"), m(15.), th.tx, ANY);
+    crate::fila::opener(app, ui, x + wide + 24., y + 228., 36.);
+    volume(app, ui, x + w, y + 228., 84.);
+    let top = y + 249.;
     if area.h > top + 40. {
         queue(app, ui, rect(area.x + 20., top, area.w - 40., area.h - top), 60, QUEUE);
     }
 }
 
 /// Biblioteca a la izquierda: angosta, y se abre al acercar el mouse.
+/// Cómo se comporta la barra: sale del ícono que está al lado del logo.
+fn rail_menu(app: &App, ui: &mut U) {
+    let Some(since) = app.rail_menu.filter(|_| app.account.layout == 0) else { return };
+    let th = ui.theme;
+    ui.hit(id("fuera"), rect(0., 0., ui.w, ui.h), Act::RailMenu);
+    let t = curve(OUT, ui.since(since, 0., 0.2));
+    let from = if ui.peek(id("riel")) > 0.3 { RAIL_OPEN - 58. } else { 30. };
+    let r = rect(from, 74., 290., 3. * 58. + 16.);
+    ui.group(t, (0., (1. - t) * -10.), mix(0.96, 1., t), (r.x, r.y), |ui| {
+        ui.float(r, 16., th.pop);
+        ui.block(r);
+        let kinds = [
+            (tr("Auto"), tr("Se abre al acercar el mouse.")),
+            (tr("Abierta"), tr("Queda siempre a la vista.")),
+            (tr("Angosta"), tr("Solo los íconos.")),
+        ];
+        for (i, (name, note)) in kinds.into_iter().enumerate() {
+            let row = rect(r.x + 8., r.y + 8. + i as f32 * 58., r.w - 16., 58.);
+            let here = usize::from(app.account.rail) == i;
+            let key = id(("barra lateral", i));
+            let hot = ui.hit(key, row, Act::Rail(i as u8));
+            let on = ui.ease(key, f32::from(u8::from(hot)), 18.);
+            ui.fill(row, 10., fade(th.ov, on));
+            ui.write(row.x + 14., row.y + 20., name, m(15.), if here { th.g } else { th.tx }, row.w - 60.);
+            ui.write(row.x + 14., row.y + 40., note, n(13.), th.mu, row.w - 60.);
+            if here {
+                ui.icon(CHECK, row.right() - 24., row.center().1, 17., 2.4, th.g);
+            }
+        }
+    });
+}
+
 pub fn rail(app: &mut App, ui: &mut U) {
     let th = ui.theme;
     let held = id("riel");
@@ -1338,7 +1372,7 @@ pub fn rail(app: &mut App, ui: &mut U) {
     let over = ui.inside && ui.slide.is_none() && ui.mouse.0 < mix(RAIL, RAIL_OPEN, wide) && ui.within(rect(0., 0., RAIL_OPEN, ui.h)) && free;
     // Mientras se cambia una lista de lugar queda abierta.
     let sorting = app.drag.as_ref().is_some_and(|d| d.sort) && ui.mouse.0 < RAIL_OPEN + 40. && wide > 0.3;
-    let open = fixed || sorting || over && app.account.rail != 2;
+    let open = fixed || sorting || (over || app.rail_menu.is_some() && wide > 0.3) && app.account.rail != 2;
     let t = ui.ease(held, f32::from(u8::from(open)), 11.);
     let area = rect(0., 0., mix(RAIL, RAIL_OPEN, t), ui.h);
     if t > 0.01 {
@@ -1357,10 +1391,10 @@ pub fn rail(app: &mut App, ui: &mut U) {
     let slip = (1. - words) * -10.;
     let mut more = false;
     ui.clipped(area, 0., |ui| {
-        // Angosta, el logo la abre. Abierta, el botón de al lado la deja así o la achica.
+        // El ícono de la barra ofrece cómo dejarla. Angosta no entra: aparece al señalar el logo.
         if words <= 0. {
             let r = rect(22., 24., 44., 44.);
-            let hot = ui.hit(id("abrir riel"), r, Act::Rail(1));
+            let hot = ui.hit(id("abrir riel"), r, Act::RailMenu);
             ui.named(id("abrir riel"));
             let on = ui.ease(id("abrir riel"), f32::from(u8::from(hot)), 16.);
             ui.fill(r, 12., fade(th.ov, on));
@@ -1372,12 +1406,11 @@ pub fn rail(app: &mut App, ui: &mut U) {
         ui.group(words, (slip, 0.), 1., (0., 0.), |ui| {
             ui.write(74., 46., "fluify", b(20.), th.tx, ANY);
             if words > 0. {
-                button(ui, RAIL_OPEN - 38., 46., 40., PANEL, 20., 1.8, if fixed { th.g } else { th.mu }, None, Act::Rail(if fixed { 2 } else { 1 }));
+                button(ui, RAIL_OPEN - 38., 46., 40., PANEL, 20., 1.8, if fixed { th.g } else { th.mu }, None, Act::RailMenu);
             }
         });
         let source = &app.view.place.source;
         let nav = [(tr("Inicio"), HOME, Act::Home, source.is_none()), (tr("Me gusta"), HEART, Act::Likes, *source == Some(Source::Liked)),
-            (tr("Etiquetas"), TAG, Act::Tags, *source == Some(Source::Tags)),
             (tr("Estadísticas"), CHART, Act::Stats(0), matches!(source, Some(Source::Stats(_)))),
             (tr("Novedades"), SPARK, Act::News, *source == Some(Source::News)),
             (tr("Tu música"), NOTE, Act::Own, *source == Some(Source::Own)),
@@ -1397,8 +1430,8 @@ pub fn rail(app: &mut App, ui: &mut U) {
                 ui.write(77., r.y + 25., name, m(15.), c, ANY);
             });
         }
-        ui.line(rect(16., 394., area.w - 32., 1.), th.ln);
-        let r = rect(16., 400., area.w - 32., 50.);
+        ui.line(rect(16., 344., area.w - 32., 1.), th.ln);
+        let r = rect(16., 350., area.w - 32., 50.);
         let hot = ui.hit(id("lista nueva"), r, Act::Ask(Ask::New(Vec::new())));
         if words <= 0. {
             ui.named(id("lista nueva"));
@@ -1406,11 +1439,11 @@ pub fn rail(app: &mut App, ui: &mut U) {
         let on = ui.ease(id("lista nueva"), f32::from(u8::from(hot)), 16.);
         ui.fill(r, 12., fade(th.ov, on));
         let c = blend(th.mu, th.tx, on);
-        ui.icon(crate::menu::PLUS, 44., 425., 22., 1.8, c);
+        ui.icon(crate::menu::PLUS, 44., 375., 22., 1.8, c);
         ui.group(words, (slip, 0.), 1., (0., 0.), |ui| {
-            ui.write(77., 425., tr("Nueva lista"), m(15.), c, ANY);
+            ui.write(77., 375., tr("Nueva lista"), m(15.), c, ANY);
         });
-        let body = rect(0., 455., area.w, area.h - 455.);
+        let body = rect(0., 405., area.w, area.h - 405.);
         let playing = app.now.item.as_ref().map(|i| i.album.clone()).unwrap_or_default();
         let here = match source {
             Some(Source::Item(uri)) => uri.clone(),
@@ -1571,8 +1604,7 @@ pub fn big(app: &mut App, ui: &mut U) {
             transport(app, ui, (l + r) / 2., y, 72., 12.);
             volume(app, ui, r, y, 120.);
             heart(app, ui, r - 190., y, 46., 22., &item.uri, th.t2);
-            tag_button(app, ui, r - 236., y, 46., 21., as_track(&item), th.t2);
-            crate::dispositivos::places(app, ui, r - 282., y, 46.);
+            crate::dispositivos::places(app, ui, r - 236., y, 46.);
         });
     });
 }
@@ -1658,7 +1690,8 @@ pub fn finder(app: &mut App, ui: &mut U) {
     let rows = songs + tiles;
     let w = 660f32.min(ui.w - 60.);
     let typed = !app.inputs[&Field::Search].text.trim().is_empty();
-    let extra = if rows > 0 { rows as f32 * 62. + 58. } else if typed { 60. } else { 0. };
+    let past = app.searched().to_vec();
+    let extra = if rows > 0 { rows as f32 * 62. + 58. } else if typed { 60. } else if !past.is_empty() { past.len() as f32 * 46. + 50. } else { 0. };
     let h = ui.ease(id("alto buscador"), 72. + extra, 18.);
     let r = rect((ui.w - w) / 2., (ui.h * 0.14).min(130.), w, h);
     ui.group(t, (0., (1. - t) * -18.), mix(0.97, 1., t), r.center(), |ui| {
@@ -1716,6 +1749,22 @@ pub fn finder(app: &mut App, ui: &mut U) {
                 } else {
                     ui.write(r.x + 22., r.y + 92., tr("No hay nada con ese nombre. Prueba con el artista."), n(16.), th.mu, w - 40.);
                 }
+            } else if !past.is_empty() {
+                ui.write(r.x + 22., r.y + 92., tr("Lo que buscaste antes"), n(14.), th.mu, ANY);
+                let clear = tr("Borrar todo");
+                let wide = ui.measure(clear, m(14.));
+                let hot = ui.hit(id("borrar historial"), rect(r.right() - 32. - wide, r.y + 76., wide + 20., 32.), Act::Unsearch(None));
+                ui.label(r.right() - 22., r.y + 92., clear, m(14.), if hot { th.tx } else { th.g }, ANY, Align::Right);
+                for (i, query) in past.iter().enumerate() {
+                    let row = rect(r.x + 10., r.y + 112. + i as f32 * 46., w - 20., 46.);
+                    let key = id(("buscado", query));
+                    let hot = ui.hit(key, row, Act::Recall(query.clone()));
+                    let on = ui.ease(key, if hot || f.sel == i { 1. } else { 0. }, 20.);
+                    ui.fill(row, 12., fade(th.ov, on));
+                    ui.icon(PAST, row.x + 24., row.y + 23., 19., 1.7, th.mu);
+                    ui.write(row.x + 50., row.y + 23., query, m(16.), th.tx, w - 140.);
+                    button(ui, row.right() - 24., row.y + 23., 34., CLOSE, 12., 1.8, th.mu, None, Act::Unsearch(Some(query.clone())));
+                }
             }
         });
     });
@@ -1742,11 +1791,9 @@ pub fn looks(app: &App, ui: &mut U) {
     };
     let tab = app.looks_tab;
     let glass = th.glass;
-    let rail = app.account.layout == 0;
     let (w, h) = (430., match tab {
-        0 if rail => 630.,
         0 => 560.,
-        1 => 326.,
+        1 => 312.,
         _ => 684.,
     });
     let r = rect(ui.w - side - w, 82f32.min(ui.h - h - 10.), w, h);
@@ -1793,17 +1840,6 @@ fn appearance(app: &App, ui: &mut U, r: Rect, glass: bool) {
     ui.write(r.x + 20., y, tr("Tamaño de la interfaz"), m(15.), th.tx, ANY);
     ui.label(r.right() - 20., y, &format!("{} %", 100 + size), n(14.), th.t2, ANY, Align::Right);
     track_bar(ui, bar(y + 12.), (size + 20) as f32 / 60., Slide::Size, 5., true);
-    if app.account.layout == 0 {
-        let y = y + 48.;
-        ui.write(r.x + 20., y + 6., tr("Barra lateral"), m(15.), th.tx, ANY);
-        let names = [tr("Auto"), tr("Abierta"), tr("Angosta")];
-        let mut x = r.right() - 20. - names.iter().map(|t| ui.measure(t, m(15.)) + 32.).sum::<f32>() - 12.;
-        for (i, name) in names.into_iter().enumerate() {
-            x += chip(ui, x, y - 13., name, (usize::from(app.account.rail) == i).then_some(th.g), Act::Rail(i as u8)) + 6.;
-        }
-        let note = [tr("Se abre al acercar el mouse."), tr("Queda siempre a la vista."), tr("Solo los íconos.")][usize::from(app.account.rail.min(2))];
-        ui.write(r.x + 20., y + 42., note, n(13.), th.mu, ANY);
-    }
 }
 
 /// Un ajuste: ícono, nombre, explicación, llave y botón.
@@ -1858,12 +1894,17 @@ fn sound(app: &App, ui: &mut U, r: Rect) {
     };
     let y = option(ui, r, r.y + 12., (WAVE, tr("Ondas con la música"), waves, Some((!a.waves_off, Act::Waves)), None));
     let y = option(ui, r, y, (SOUND, tr("Sonido al abrir"), tr("Acompaña la animación del logo"), Some((!a.chime_off, Act::Chime)), None));
-    ui.write(r.x + 20., y + 14., tr("Transición entre canciones"), m(15.), th.tx, ANY);
-    let kinds = [(tr("Ninguna"), 2), (tr("Corta"), 0), (tr("Larga"), 1)];
-    let y = choices(ui, r, y + 34., kinds.into_iter().map(|(name, i)| (name, a.blend == i, Act::Blend(i))));
-    for (i, l) in ui.wrap(tr("Una baja al terminar y la otra sube. Spotify no permite que se superpongan."), n(13.), r.w - 40., 2).iter().enumerate() {
-        ui.write(r.x + 20., y + 10. + i as f32 * 19., l, n(13.), th.mu, r.w - 40.);
-    }
+    let note = tr("Una canción baja y la otra sube. Spotify no permite que se superpongan.");
+    let y = option(ui, r, y, (FADES, tr("Crossfade"), note, Some((!a.fade_off, Act::Fade)), None));
+    ui.group(ui_dim(a.fade_off), (0., 0.), 1., (0., 0.), |ui| {
+        let bar = rect(r.x + 56., y + 2., r.w - 132., 24.);
+        track_bar(ui, bar, f32::from(a.fade - 1) / 11., Slide::Fade, 5., true);
+        ui.label(r.right() - 20., y + 14., &tf!("{} s", a.fade), n(14.), th.t2, ANY, Align::Right);
+    });
+}
+
+fn ui_dim(off: bool) -> f32 {
+    if off { 0.4 } else { 1. }
 }
 
 fn settings(app: &App, ui: &mut U, r: Rect) {

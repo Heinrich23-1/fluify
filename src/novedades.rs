@@ -1,6 +1,6 @@
 //! Discos y sencillos nuevos de los artistas que sigue la cuenta. Spotify no tiene un
 //! pedido para esto: hay que mirar artista por artista, así que se hace despacio y se
-//! recuerda medio día.
+//! recuerda un día. Va de a pocos, para no gastar los pedidos que da Spotify.
 
 use crate::idioma::tr;
 use crate::api::{Api, Error, Tile};
@@ -11,7 +11,9 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 /// Cuánto vale lo que se miró de un artista.
-const FRESH: i64 = 12 * 3600;
+const FRESH: i64 = DAY;
+/// A cuántos artistas se mira por vez.
+const BATCH: usize = 30;
 const DAY: i64 = 86_400;
 /// Hasta cuándo algo cuenta como nuevo.
 const RECENT: i64 = 60 * DAY;
@@ -94,7 +96,7 @@ impl News {
         }
         all.sort_by(|a, b| (a.0, &a.1.tile.name).cmp(&(b.0, &b.1.tile.name)));
         let group = |from: i64, to: i64| {
-            let tile = |r: &Release| Tile { note: format!("{}, {}", hora::short(&r.day), r.tile.note), ..r.tile.clone() };
+            let tile = |r: &Release| Tile { note: format!("{} · {}", hora::short(&r.day), r.tile.note), ..r.tile.clone() };
             all.iter().filter(|a| (from..to).contains(&a.0)).map(|a| tile(a.1)).collect::<Vec<_>>()
         };
         [(tr("Esta semana"), group(-DAY, 7 * DAY)), (tr("Este mes"), group(7 * DAY, 30 * DAY)), (tr("Hace más de un mes"), group(30 * DAY, RECENT))]
@@ -103,16 +105,21 @@ impl News {
             .collect()
     }
 
-    /// Mira a los artistas que faltan. `tell` recibe el avance y devuelve si hay que seguir.
-    pub fn refresh(&mut self, api: &Api, tell: impl Fn(&Self, usize, usize) -> bool) -> Result<(), Error> {
+    /// Mira a los artistas que faltan y dice cuántos quedan para otra vez. `tell` recibe el
+    /// avance y devuelve si hay que seguir.
+    pub fn refresh(&mut self, api: &Api, tell: impl Fn(&Self, usize, usize) -> bool) -> Result<usize, Error> {
         let artists = api.followed()?;
         // De quien se dejó de seguir ya no interesa nada.
         self.0.retain(|uri, _| artists.iter().any(|a| a.uri == *uri));
         let now = hora::now();
-        let missing: Vec<&Tile> = artists.iter().filter(|a| !self.fresh(&a.uri, now)).collect();
+        let mut missing: Vec<&Tile> = artists.iter().filter(|a| !self.fresh(&a.uri, now)).collect();
+        // Primero los que hace más que no se miran, y antes que nadie los que nunca.
+        missing.sort_by_key(|a| self.0.get(&a.uri).map_or(0, |seen| seen.0));
+        let left = missing.len().saturating_sub(BATCH);
+        missing.truncate(BATCH);
         for (i, artist) in missing.iter().enumerate() {
             if !tell(self, i, missing.len()) {
-                return Ok(());
+                return Ok(left);
             }
             let mut found = Vec::new();
             for group in ["album", "single"] {
@@ -137,7 +144,7 @@ impl News {
         }
         self.save();
         tell(self, missing.len(), missing.len());
-        Ok(())
+        Ok(left)
     }
 }
 
@@ -163,7 +170,7 @@ mod tests {
             ("Este mes", vec!["2".to_owned()]),
             ("Hace más de un mes", vec!["5".to_owned()]),
         ]);
-        assert_eq!(news.groups(now)[0].1[0].note, "22/12, Ana");
+        assert_eq!(news.groups(now)[0].1[0].note, "22/12 · Ana");
         assert_eq!(News::parse(&news.encode()), Some(news.clone()));
         assert!(news.fresh("a", now + 3600) && !news.fresh("a", now + DAY) && !news.fresh("c", now));
     }

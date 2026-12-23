@@ -3,7 +3,6 @@
 
 use crate::api::{Source, Track};
 use crate::app::{Act, App, Place, item_of, post};
-use crate::fundido;
 use crate::idioma::tr;
 use crate::musica::{self, is_own};
 use crate::player::{Now, Repeat};
@@ -117,8 +116,6 @@ impl App {
         for item in self.now.queue.iter_mut().chain(&mut self.now.item).filter(|i| i.uri == uri) {
             item.cover.clone_from(&url);
         }
-        self.tags.repaint(uri, &url);
-        let _ = self.tags.save();
         self.say(tr("Cambiaste la carátula"));
         self.save_own();
     }
@@ -155,7 +152,7 @@ impl App {
         let Some(path) = self.music.path(&track.uri) else { return self.heard_own(News::Broken(turn)) };
         let deck = self.deck.get_or_insert_with(|| Deck::new(|news| post(move |app| app.heard_own(news))));
         deck.say(Order::Volume(f32::from(self.now.volume) / 100.));
-        deck.say(Order::Blend(fundido::long(self.account.blend)));
+        deck.say(Order::Blend(self.account.fading()));
         deck.say(Order::Play { path, from, rise, turn });
         self.show_item(Some(item_of(track)));
         self.now.place(from, true);
@@ -279,7 +276,7 @@ impl App {
 
     pub fn blend_own(&self) {
         if let Some(deck) = &self.deck {
-            deck.say(Order::Blend(fundido::long(self.account.blend)));
+            deck.say(Order::Blend(self.account.fading()));
         }
     }
 

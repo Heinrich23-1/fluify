@@ -18,9 +18,7 @@ pub fn draw(app: &App, ui: &mut U, since: std::time::Instant) {
         ui.group(come, (0., 0.), 1., (0., 0.), |ui| ui.wall());
     }
     ui.idle |= app.now.playing;
-    // Se corre apenas todo el tiempo, para no dejar marcas en pantallas OLED.
     let t = ui.time;
-    let drift = ((t * 0.045).sin() * 14., (t * 0.061).cos() * 10.);
     let side = (ui.h * 0.5).min(ui.w * 0.42);
     let big = Style { track: -0.045, ..b((ui.h * 0.15).min(ui.w * 0.13).round()) };
     let time = hora::clock();
@@ -29,8 +27,8 @@ pub fn draw(app: &App, ui: &mut U, since: std::time::Instant) {
     // La columna de la derecha: la hora y, si hay algo puesto, qué es y qué sigue.
     let hour = ui.measure(&time, big);
     let column = if item.is_some() { hour.max(ui.w * 0.3).min(ui.w * 0.44 - gap) } else { hour };
-    let x = (ui.w - side - gap - column) / 2. + drift.0;
-    let art = rect(x, (ui.h - side) / 2. + drift.1, side, side);
+    let x = (ui.w - side - gap - column) / 2.;
+    let art = rect(x, (ui.h - side) / 2., side, side);
     if let (Some((_, _, born, tint)), false) = (ui.covers.wall.clone(), th.glass) {
         let grow = ui.since(born, 0., 1.);
         let beat = match medidor::levels() {

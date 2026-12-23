@@ -3,6 +3,7 @@
 use crate::idioma::tr;
 use crate::tf;
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
@@ -13,6 +14,8 @@ pub enum Error {
     /// La sesión venció o se revocó: hay que volver a entrar.
     LoggedOut,
     Status(u16, String),
+    /// Se terminaron los pedidos que Spotify le permite a la cuenta, hasta esa hora.
+    Limit(i64),
     Net,
     Other(String),
 }
@@ -34,14 +37,13 @@ impl Error {
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::LoggedOut => f.write_str("Tu sesión venció. Inicia sesión otra vez."),
-            Self::Status(429, _) => {
-                f.write_str("Spotify pidió esperar un poco. Inténtalo de nuevo en un rato.")
-            }
+            Self::LoggedOut => f.write_str(tr("Tu sesión venció. Inicia sesión otra vez.")),
+            Self::Limit(until) if *until - crate::hora::now() < 90 => f.write_str(tr("Spotify pidió esperar un poco. Inténtalo de nuevo en un rato.")),
+            Self::Limit(until) => f.write_str(&tf!("Spotify limita los pedidos de cada cuenta, y los tuyos se terminaron por ahora. Vuelven {}.", crate::hora::until(*until))),
             Self::Status(403, m) => f.write_str(&tf!("Spotify no lo permite: {}", m)),
-            Self::Status(404, _) => f.write_str("Spotify no encontró eso."),
+            Self::Status(404, _) => f.write_str(tr("Spotify no encontró eso.")),
             Self::Status(code, m) => f.write_str(&tf!("Spotify respondió con un error ({}): {}", code, m)),
-            Self::Net => f.write_str("No pude conectarme con Spotify. Revisa tu internet."),
+            Self::Net => f.write_str(tr("No pude conectarme con Spotify. Revisa tu internet.")),
             Self::Other(m) => f.write_str(m),
         }
     }
@@ -98,8 +100,6 @@ pub enum Source {
     /// Uri de una lista, un álbum o un artista.
     Item(String),
     Search(String),
-    /// Lo que se eligió en Etiquetas: no se le pide a Spotify.
-    Tags,
     /// Lo más escuchado: el último mes, seis meses o un año. El 3 es el historial.
     Stats(u8),
     /// La cuenta: lo más escuchado y los artistas que sigue.
@@ -135,6 +135,8 @@ pub struct About {
     pub first: String,
     /// Lo último que sacó, y cuándo.
     pub last: Option<(Tile, String)>,
+    /// Por qué falta una parte, si Spotify puso un límite.
+    pub limit: String,
 }
 
 /// Lo que Spotify cuenta de la cuenta.
@@ -156,7 +158,7 @@ fn agent() -> &'static Agent {
     })
 }
 
-fn base(_variable: &str, real: &str) -> String {
+pub fn base(_variable: &str, real: &str) -> String {
     #[cfg(feature = "simulado")]
     if let Ok(url) = std::env::var(_variable) {
         return url;
@@ -228,6 +230,17 @@ fn token(form: &[(&str, &str)], old_refresh: &str) -> Result<Tokens> {
     })
 }
 
+/// Lee datos públicos de otro sitio. Nada si no contestó bien.
+pub fn read_json(url: &str) -> Option<Value> {
+    let agent_name = concat!("Fluify/", env!("CARGO_PKG_VERSION"));
+    let mut response = agent().get(url).header("User-Agent", agent_name).call().ok()?;
+    if response.status() != 200 {
+        return None;
+    }
+    let bytes = response.body_mut().with_config().limit(4 * 1024 * 1024).read_to_vec().ok()?;
+    serde_json::from_slice(&bytes).ok()
+}
+
 /// Descarga una carátula. Solo por HTTPS y con un tope de tamaño.
 pub fn download(url: &str) -> Option<Vec<u8>> {
     if !(url.starts_with("https://") || cfg!(feature = "simulado")) {
@@ -250,6 +263,9 @@ pub struct Api {
     tokens: Mutex<Tokens>,
     /// Spotify cambia a veces el permiso de renovación, y hay que guardarlo.
     on_refresh: Box<dyn Fn(&str) + Send + Sync>,
+    /// Qué pedidos cortó Spotify, y hasta cuándo. Insistir antes no sirve.
+    limits: Mutex<HashMap<String, i64>>,
+    names: Mutex<HashMap<String, String>>,
 }
 
 impl Api {
@@ -262,6 +278,8 @@ impl Api {
             client_id,
             tokens: Mutex::new(tokens),
             on_refresh: Box::new(on_refresh),
+            limits: Mutex::default(),
+            names: Mutex::default(),
         }
     }
 
@@ -287,6 +305,10 @@ impl Api {
     }
 
     fn call(&self, method: &str, path: &str, body: Option<&Value>) -> Result<Value> {
+        let family = family(method, path);
+        if let Some(until) = self.limits.lock().unwrap().get(&family).copied().filter(|at| *at > crate::hora::now()) {
+            return Err(Error::Limit(until));
+        }
         let mut access = self.access(None)?;
         let mut retried = false;
         loop {
@@ -296,6 +318,11 @@ impl Api {
                 401 if !retried => access = self.access(Some(&access))?,
                 429 if !retried && wait <= 5 => std::thread::sleep(Duration::from_secs(wait)),
                 401 => return Err(Error::LoggedOut),
+                429 => {
+                    let until = crate::hora::now() + wait.clamp(1, 3 * 86_400) as i64;
+                    self.limits.lock().unwrap().insert(family, until);
+                    return Err(Error::Limit(until));
+                }
                 _ => {
                     let v: Value = serde_json::from_str(&reply).unwrap_or_default();
                     return Err(Error::Status(status, text(&v["error"]["message"])));
@@ -490,8 +517,7 @@ impl Api {
     /// Discos o sencillos de un artista, con su fecha de salida.
     pub fn releases(&self, artist: &str, group: &str) -> Result<Vec<(Tile, String)>> {
         let Some(("artist", id)) = split(artist) else { return Ok(Vec::new()) };
-        // Diez es el máximo que Spotify permite a las apps personales.
-        let v = self.call("GET", &format!("/artists/{id}/albums?include_groups={group}&limit=10"), None)?;
+        let v = self.kept(&discography(id, group, 0))?;
         Ok(items(&v).iter().filter_map(|a| Some((tile(a)?, text(&a["release_date"])))).collect())
     }
 
@@ -512,7 +538,7 @@ impl Api {
                     ..Page::default()
                 })
             }
-            Source::Tags | Source::News | Source::Own => Ok(Page::default()),
+            Source::News | Source::Own => Ok(Page::default()),
             Source::Stats(3) => {
                 let v = get("/me/player/recently-played?limit=50".into())?;
                 let played = |i: &Value| {
@@ -585,16 +611,18 @@ impl Api {
                         let v = get(format!("/albums/{id}/tracks?limit=50&offset={offset}"))?;
                         Ok(tracks_page(&v, offset, Some(&album), |i| i))
                     }
-                    "artist" => {
-                        let v = get(format!("/artists/{id}/albums?include_groups=album,single&limit=10&offset={offset}"))?;
-                        let mut page = tiles_page(&v, offset, |i| i);
-                        page.tiles = items(&v).iter().filter_map(|v| Some(Tile { note: release(v), ..tile(v)? })).collect();
-                        if offset == 0 {
-                            let (about, tracks) = self.about(uri, id);
-                            (page.about, page.tracks) = (Some(about), tracks);
+                    "artist" => match offset {
+                        0 => self.artist(uri, id),
+                        // Primero van los álbumes y después los sencillos.
+                        SINGLES.. => {
+                            let v = self.kept(&discography(id, "single", offset - SINGLES))?;
+                            Ok(Page { tiles: dated(&v), next: next(&v, offset), ..Page::default() })
                         }
-                        Ok(page)
-                    }
+                        _ => {
+                            let v = self.kept(&discography(id, "album", offset))?;
+                            Ok(Page { tiles: dated(&v), next: next(&v, offset).or(Some(SINGLES)), ..Page::default() })
+                        }
+                    },
                     _ => Err(Error::Other(tr("Fluify todavía no muestra ese contenido.").into())),
                 }
             }
@@ -624,25 +652,35 @@ impl Api {
         }
     }
 
-    /// Los datos de un artista y algunas de sus canciones. Lo que falle queda afuera.
-    fn about(&self, uri: &str, id: &str) -> (About, Vec<Track>) {
-        let get = |path: String| self.call("GET", &path, None);
-        let albums = |group: &str, from: usize| get(format!("/artists/{id}/albums?include_groups={group}&limit=10&offset={from}"));
-        let who = get(format!("/artists/{id}")).unwrap_or(Value::Null);
-        let name = text(&who["name"]);
-        let (discs, singles, songs) = std::thread::scope(|s| {
-            let discs = s.spawn(|| albums("album", 0));
-            let singles = s.spawn(|| albums("single", 0));
-            // Spotify ya no da las más escuchadas de un artista: se buscan por su nombre.
-            let songs = s.spawn(|| get(format!("/search?type=track&limit=10&q={}", encode(&format!("artist:\"{name}\"")))));
-            let take = |r: std::thread::Result<Result<Value>>| r.ok().and_then(Result::ok).unwrap_or(Value::Null);
-            (take(discs.join()), take(singles.join()), take(songs.join()))
+    /// La página de un artista. Son cinco pedidos como mucho, y quedan guardados. Lo que
+    /// falle queda afuera, y si es por el límite de Spotify la página lo dice.
+    fn artist(&self, uri: &str, id: &str) -> Result<Page> {
+        let who = self.kept(&format!("/artists/{id}"));
+        let name = who.as_ref().ok().map(|v| text(&v["name"])).filter(|n| !n.is_empty());
+        let name = name.or_else(|| self.names.lock().unwrap().get(uri).cloned());
+        let (discs, singles, found) = std::thread::scope(|s| {
+            let discs = s.spawn(|| self.kept(&discography(id, "album", 0)));
+            let singles = s.spawn(|| self.kept(&discography(id, "single", 0)));
+            // Spotify ya no da las más escuchadas de un artista: se buscan por su nombre. Los
+            // discos de la búsqueda sirven si los otros no llegan.
+            let found = name.map(|n| self.kept(&format!("/search?type=track,album&limit=10&q={}", encode(&format!("artist:\"{n}\"")))));
+            let take = |r: std::thread::Result<Result<Value>>| r.unwrap_or(Err(Error::Net));
+            (take(discs.join()), take(singles.join()), found.unwrap_or(Ok(Value::Null)))
         });
+        let limit = [&who, &discs, &singles, &found].into_iter().find_map(|r| match r {
+            Err(e @ Error::Limit(_)) => Some(e.to_string()),
+            _ => None,
+        });
+        if let (Err(_), Err(_), None) = (&discs, &singles, &limit) {
+            return Err(discs.unwrap_err());
+        }
+        let has = |v: &Value| *v != Value::Null;
+        let [who, discs, singles, found] = [who, discs, singles, found].map(|r| r.unwrap_or(Value::Null));
         let count = |v: &Value| v["total"].as_u64().unwrap_or(0) as usize;
         let date = |v: &Value| text(&v["release_date"]);
         // Vienen del más nuevo al más viejo: el primero que sacó está en la última página.
         let oldest = match count(&discs) {
-            n if n > 10 => albums("album", n - 1).unwrap_or(Value::Null),
+            n if n > 10 => self.kept(&discography(id, "album", n - 1)).unwrap_or(Value::Null),
             _ => discs.clone(),
         };
         let first = items(&oldest).iter().map(date).filter(|d| d.len() >= 4).min().unwrap_or_default();
@@ -654,10 +692,46 @@ impl Api {
             singles: count(&singles),
             first: first.get(..4).unwrap_or_default().to_owned(),
             last: last.and_then(|v| Some((tile(v)?, date(v)))),
+            limit: limit.unwrap_or_default(),
         };
-        let mine = |t: &&Value| t["artists"].as_array().into_iter().flatten().any(|a| a["uri"] == uri);
-        let tracks = items(&songs["tracks"]).iter().filter(mine).filter_map(|t| track(t, None)).collect();
-        (about, tracks)
+        let mine = |v: &&Value| v["artists"].as_array().into_iter().flatten().any(|a| a["uri"] == uri);
+        let tracks = items(&found["tracks"]).iter().filter(mine).filter_map(|t| track(t, None)).collect();
+        let mut page = Page { tracks, about: Some(about), ..Page::default() };
+        if has(&discs) {
+            page.tiles = dated(&discs);
+            page.next = next(&discs, 0);
+        }
+        if page.next.is_none() && has(&singles) {
+            page.tiles.extend(dated(&singles));
+            page.next = next(&singles, SINGLES);
+        } else if page.next.is_some() && !has(&singles) {
+            // Sin los sencillos no hace falta insistir: el límite sigue puesto.
+            page.next = None;
+        }
+        if !has(&discs) && !has(&singles) {
+            page.tiles = items(&found["albums"]).iter().filter(mine).filter_map(|v| Some(Tile { note: release(v), ..tile(v)? })).collect();
+        }
+        Ok(page)
+    }
+
+    /// Un pedido que se recuerda por un día. Si Spotify no contesta, sirve lo de esta semana.
+    fn kept(&self, path: &str) -> Result<Value> {
+        if let Some(v) = crate::reserva::read(path, false) {
+            return Ok(v);
+        }
+        match self.call("GET", path, None) {
+            Ok(v) => {
+                crate::reserva::save(path, &v);
+                Ok(v)
+            }
+            Err(e @ (Error::Limit(_) | Error::Net)) => crate::reserva::read(path, true).ok_or(e),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Cómo se llama un artista, para poder buscarlo si su página no llega.
+    pub fn call_it(&self, uri: &str, name: &str) {
+        self.names.lock().unwrap().insert(uri.to_owned(), name.to_owned());
     }
 
     /// Canciones de toda la lista, salteadas si es muy larga, para poder mezclarla.
@@ -665,6 +739,7 @@ impl Api {
         let first = self.page(source, 0)?;
         let mut tracks = first.tracks;
         let mut offsets: Vec<usize> = match first.next {
+            // Las páginas de un artista traen discos, no canciones.
             Some(size) if first.total > size => (size..first.total).step_by(size.max(1)).collect(),
             _ => Vec::new(),
         };
@@ -726,6 +801,27 @@ impl Api {
             shuffle: v["shuffle_state"] == true,
             repeat: text(&v["repeat_state"]),
         }))
+    }
+
+    /// Imagen para una lista que no tiene, o que no se puede bajar: las tapas de sus primeras
+    /// canciones y, si Spotify no las deja ver, la que muestra en sus enlaces.
+    pub fn face(&self, list: &str) -> Option<String> {
+        let mut covers: Vec<String> = Vec::new();
+        if let Ok(page) = self.page(&Source::Item(list.to_owned()), 0) {
+            for t in page.tracks.into_iter().filter(|t| !t.cover.is_empty()) {
+                if covers.len() < 4 && !covers.contains(&t.cover) {
+                    covers.push(t.cover);
+                }
+            }
+        }
+        match covers.len() {
+            0 => {
+                let url = format!("{}/oembed?url={}", base("FLUIFY_ENLACES", "https://open.spotify.com"), encode(&web_link(list)));
+                Some(text(&read_json(&url)?["thumbnail_url"])).filter(|u| !u.is_empty())
+            }
+            4 => Some(format!("{}{}", crate::covers::QUILT, covers.join("|"))),
+            _ => covers.into_iter().next(),
+        }
     }
 
     /// Una canción sola, por si el reproductor no contó todo de ella.
@@ -916,6 +1012,29 @@ fn items(v: &Value) -> &[Value] {
     v["items"].as_array().map_or(&[], Vec::as_slice)
 }
 
+/// Desde este lugar, una página de un artista trae los sencillos.
+const SINGLES: usize = 1_000_000;
+
+/// Los discos de un artista. Diez es el máximo que Spotify permite a las apps personales.
+fn discography(id: &str, group: &str, offset: usize) -> String {
+    format!("/artists/{id}/albums?include_groups={group}&limit=10&offset={offset}")
+}
+
+/// Los discos con su año.
+fn dated(v: &Value) -> Vec<Tile> {
+    items(v).iter().filter_map(|v| Some(Tile { note: release(v), ..tile(v)? })).collect()
+}
+
+/// Los pedidos parecidos comparten límite: `GET artists/*/albums`.
+fn family(method: &str, path: &str) -> String {
+    let path = path.split('?').next().unwrap_or_default();
+    let mut parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
+    if parts.len() > 1 && parts[0] != "me" {
+        parts[1] = "*";
+    }
+    format!("{method} {}", parts.join("/"))
+}
+
 fn next(v: &Value, offset: usize) -> Option<usize> {
     v["next"].is_string().then(|| offset + items(v).len())
 }
@@ -1027,6 +1146,15 @@ fn tiles_page<'a>(v: &'a Value, offset: usize, pick: impl Fn(&'a Value) -> &'a V
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn los_pedidos_parecidos_comparten_limite() {
+        let albums = family("GET", &discography("4aaw", "album", 10));
+        assert_eq!(albums, "GET artists/*/albums");
+        assert_eq!(albums, family("GET", &discography("7bbx", "single", 0)));
+        assert_eq!(family("GET", "/search?q=a/b"), "GET search");
+        assert_eq!(family("PUT", "/me/player"), "PUT me/player");
+    }
 
     #[test]
     fn las_uris_raras_no_llegan_a_una_ruta() {

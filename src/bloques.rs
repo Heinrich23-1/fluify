@@ -59,7 +59,7 @@ pub fn draw(app: &mut App, ui: &mut U) {
             ui.card(rect(list.x, top, list.w, rows.max(left.h)), 16., th.sf);
             page(app, ui, list.x + 14., top + 18., list.w - 28., list, Head::None) - top + 140.
         });
-        more = app.view.next.is_some() && !app.view.loading && ui.near_end(key);
+        more = app.view.next.is_some() && !app.view.loading && crate::view::more_wanted(app, ui, key);
     }
     if more {
         app.fetch();
@@ -84,7 +84,6 @@ fn header(app: &App, ui: &mut U) {
     back(app, ui, 24. + logo + 40., y);
     let source = &app.view.place.source;
     let tabs = [(tr("Inicio"), Act::Home, source.is_none()), (tr("Me gusta"), Act::Likes, *source == Some(Source::Liked)),
-        (tr("Etiquetas"), Act::Tags, *source == Some(Source::Tags)),
         (tr("Estadísticas"), Act::Stats(0), matches!(source, Some(Source::Stats(_)))),
         (tr("Novedades"), Act::News, *source == Some(Source::News)),
         (tr("Tu música"), Act::Own, *source == Some(Source::Own)),
@@ -401,5 +400,4 @@ fn bar(app: &App, ui: &mut U, item: &Item) {
     crate::dispositivos::places(app, ui, end - 156., y, 40.);
     crate::fila::opener(app, ui, end - 116., y, 40.);
     heart(app, ui, end - 196., y, 40., 21., &item.uri, th.t2);
-    tag_button(app, ui, end - 236., y, 42., 20., as_track(item), th.t2);
 }

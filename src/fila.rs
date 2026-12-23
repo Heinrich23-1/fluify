@@ -197,6 +197,34 @@ impl App {
         self.play_from(Play::Tracks(uris), Some(as_track(&first)), from);
     }
 
+    /// Salta a la canción `i` de la fila. El reproductor solo sabe pasar de a una: mientras va
+    /// llegando se muestra la elegida y no las del medio.
+    pub fn leap(&mut self, i: usize) {
+        self.ahead = true;
+        self.leapt = Some(Instant::now());
+        if self.is_own_playing() {
+            return self.jump_own(i);
+        }
+        if self.line.is_some() {
+            return self.jump_line(i);
+        }
+        if i > 0
+            && self.away.is_none()
+            && let Some(goal) = self.now.queue.get(i).cloned()
+        {
+            let rest = self.now.queue.split_off(i + 1);
+            self.now.queue.clone_from(&rest);
+            let patience = Instant::now() + Duration::from_millis(120 * i as u64);
+            self.expect(goal.uri.clone(), patience);
+            self.show_item(Some(goal));
+            self.now.jump(0);
+            self.landing = Some(rest);
+        }
+        for _ in 0..=i {
+            self.order("skip_next");
+        }
+    }
+
     /// Salta a la canción `i` de una fila que el reproductor todavía no tiene.
     pub fn jump_line(&mut self, i: usize) {
         if let Some(line) = &mut self.line {
@@ -400,6 +428,9 @@ pub fn queue(app: &App, ui: &mut U, area: Rect, most: usize, key: u64) {
         }
         return;
     }
+    if app.leapt.is_some_and(|l| l.elapsed() < Duration::from_millis(200)) {
+        ui.at_top(key);
+    }
     let lifted = app.drag.as_ref().and_then(|d| d.line);
     ui.scroll(key, area, |ui, at| {
         let count = all.len().min(most);
@@ -408,7 +439,8 @@ pub fn queue(app: &App, ui: &mut U, area: Rect, most: usize, key: u64) {
             // Cada canción se reconoce aunque cambie de lugar, y aunque esté dos veces.
             let nth = all[..i].iter().filter(|o| o.uri == q.uri).count();
             let name = id(("cola", key, &q.uri, nth));
-            let place = ui.ease(name ^ 3, i as f32, 15.);
+            // Al saltar lejos cambian todas de lugar: se acomodan de cerca, sin pasar volando.
+            let place = ui.ease_near(name ^ 3, i as f32, 15., 1.);
             let r = rect(area.x, area.y + place * ROW - at, area.w, ROW);
             if area.y + i as f32 * ROW - at > area.bottom() {
                 break;

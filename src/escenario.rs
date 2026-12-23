@@ -114,10 +114,9 @@ fn stage(app: &App, ui: &mut U, top: f32, low: f32) {
     // Lo que mide el transporte, y lo que queda a su derecha.
     let controls = 256.;
     let mut rest = 144.;
-    if w - rest - 88. >= controls {
-        tag_button(app, ui, end - 166., line, 44., 21., as_track(&item), th.t2);
-        crate::dispositivos::places(app, ui, end - 210., line, 44.);
-        rest += 88.;
+    if w - rest - 44. >= controls {
+        crate::dispositivos::places(app, ui, end - 166., line, 44.);
+        rest += 44.;
     }
     transport(app, ui, left + ((w - rest) / 2.).max(controls / 2.), line, 60., 4.);
 }
@@ -206,14 +205,13 @@ fn library(app: &mut App, ui: &mut U, r: Rect) {
         };
         nav(ui, 0, tr("Inicio"), HOME, Act::Home, source.is_none());
         nav(ui, 1, tr("Me gusta"), HEART, Act::Likes, *source == Some(Source::Liked));
-        nav(ui, 2, tr("Etiquetas"), TAG, Act::Tags, *source == Some(Source::Tags));
-        nav(ui, 3, tr("Estadísticas"), CHART, Act::Stats(0), matches!(source, Some(Source::Stats(_))));
-        nav(ui, 4, tr("Novedades"), SPARK, Act::News, *source == Some(Source::News));
-        nav(ui, 5, tr("Tu música"), NOTE, Act::Own, *source == Some(Source::Own));
+        nav(ui, 2, tr("Estadísticas"), CHART, Act::Stats(0), matches!(source, Some(Source::Stats(_))));
+        nav(ui, 3, tr("Novedades"), SPARK, Act::News, *source == Some(Source::News));
+        nav(ui, 4, tr("Tu música"), NOTE, Act::Own, *source == Some(Source::Own));
         let all = app.library.lists.iter().chain(&app.library.albums);
         let first = ((at / 60.) as usize).saturating_sub(6);
         for (i, tile) in all.enumerate().skip(first) {
-            let row = rect(area.x, area.y + (i + 6) as f32 * 60. - at, area.w, 60.);
+            let row = rect(area.x, area.y + (i + 5) as f32 * 60. - at, area.w, 60.);
             if row.y > area.bottom() {
                 break;
             }
@@ -224,7 +222,7 @@ fn library(app: &mut App, ui: &mut U, r: Rect) {
                 crate::orden::spot(app, ui, row, i, false);
             }
         }
-        (app.library.lists.len() + app.library.albums.len() + 6) as f32 * 60. + 20.
+        (app.library.lists.len() + app.library.albums.len() + 5) as f32 * 60. + 20.
     });
     if app.library.ready && ui.near_end(SHELVES) {
         app.more_library();
@@ -298,7 +296,7 @@ fn center(app: &mut App, ui: &mut U, r: Rect) {
             end - body.y + at + 30.
         });
     });
-    if app.view.next.is_some() && !app.view.loading && ui.near_end(key) {
+    if app.view.next.is_some() && !app.view.loading && crate::view::more_wanted(app, ui, key) {
         app.fetch();
     }
 }

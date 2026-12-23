@@ -1,7 +1,6 @@
 //! Lo último que sonó, para seguir desde ahí la próxima vez.
 
 use crate::api::{Play, Track};
-use crate::etiquetas::{track_from, track_json};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
@@ -10,6 +9,27 @@ pub struct Last {
     pub track: Track,
     pub ms: u64,
     pub what: Play,
+}
+
+/// Una canción, como se la guarda en los archivos de Fluify.
+pub fn track_json(t: &Track) -> Value {
+    json!({"uri": t.uri, "nombre": t.name, "artistas": t.artists, "album": t.album,
+        "album_uri": t.album_uri, "portada": t.cover, "artista": t.artist, "ms": t.ms})
+}
+
+pub fn track_from(v: &Value) -> Track {
+    let text = |key: &str| v[key].as_str().unwrap_or_default().to_owned();
+    Track {
+        uri: text("uri"),
+        name: text("nombre"),
+        artists: text("artistas"),
+        album: text("album"),
+        album_uri: text("album_uri"),
+        artist: v["artista"][0].as_str().zip(v["artista"][1].as_str()).map(|(u, n)| (u.to_owned(), n.to_owned())),
+        cover: text("portada"),
+        ms: v["ms"].as_u64().unwrap_or(0),
+        ..Track::default()
+    }
 }
 
 fn file() -> PathBuf {

@@ -839,7 +839,7 @@ fn ask_page(ui: &mut Ui<Act>, x: f32, task: Task, options: &Options, free: Optio
     if removing {
         ui.label(x, 216., tr("¿Desinstalar Fluify?"), b(32.), th.tx, ANY, Align::Center);
         ui.label(x, 252., tr("Tus listas y tu música siguen en Spotify."), n(16.), th.t2, ANY, Align::Center);
-        choice(ui, 288., tr("Borrar también mi cuenta y mis etiquetas"), options.data, Act::Data);
+        choice(ui, 288., tr("Borrar también mi cuenta y mis datos"), options.data, Act::Data);
     } else {
         ui.label(x, 210., "fluify", b(46.), rgb(0xffffff), ANY, Align::Center);
         ui.label(x, 246., tr("Tu música de Spotify, liviana."), n(16.), th.t2, ANY, Align::Center);

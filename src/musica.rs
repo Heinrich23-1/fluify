@@ -101,7 +101,7 @@ impl Music {
     fn parse(bytes: &[u8]) -> Option<Self> {
         let v: Value = serde_json::from_slice(bytes).ok()?;
         let song = |v: &Value| {
-            let track = crate::etiquetas::track_from(v);
+            let track = crate::ultimo::track_from(v);
             Some(Song { path: v["archivo"].as_str()?.into(), track }).filter(|s| is_own(&s.track.uri))
         };
         Some(Self { all: v["canciones"].as_array()?.iter().filter_map(song).collect() })
@@ -112,7 +112,7 @@ impl Music {
             .all
             .iter()
             .map(|s| {
-                let mut v = crate::etiquetas::track_json(&s.track);
+                let mut v = crate::ultimo::track_json(&s.track);
                 v["archivo"] = s.path.to_string_lossy().into();
                 v
             })

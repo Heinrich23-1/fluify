@@ -11,8 +11,8 @@ use crate::covers::Loaded;
 use crate::foto::Photo;
 use crate::fila::{Line, Undo};
 use crate::repetidas::Inside;
-use crate::etiquetas::Tags;
 use crate::mezcla;
+use crate::biografia::Life;
 use crate::fundido;
 use crate::idioma::tr;
 use crate::inicio::Intro;
@@ -53,6 +53,8 @@ pub enum Act {
     Fold,
     /// Cómo queda la barra lateral de Riel: automática, abierta o angosta.
     Rail(u8),
+    /// Abre o cierra las opciones de la barra lateral.
+    RailMenu,
     Open(Tile),
     /// Reproduce una lista o un álbum desde el principio.
     PlayTile(String),
@@ -80,16 +82,6 @@ pub enum Act {
     CopyRedirect,
     /// No hace nada: la zona solo evita que el clic pase de largo.
     Nothing,
-    Tags,
-    /// Una etiqueta pasa de no contar a "con" y después a "sin".
-    TagTurn(usize),
-    TagEvery,
-    /// Abre el menú de etiquetas de una canción.
-    TagMenu(Track),
-    TagClose,
-    TagSet(usize),
-    TagNew,
-    TagRemove(usize),
     Stats(u8),
     Game,
     GameAuto,
@@ -179,7 +171,19 @@ pub enum Act {
     /// Borra lo escrito para buscar en la lista.
     ClearFilter,
     Language(&'static str),
-    Blend(u8),
+    /// Prende o apaga el crossfade.
+    Fade,
+    /// Silencia, o vuelve al volumen de antes.
+    Mute,
+    /// Pantalla completa.
+    Full,
+    /// Vuelve a un lugar del que se volvió.
+    Ahead,
+    /// Busca otra vez algo ya buscado, o lo borra del historial. Sin nada, lo borra todo.
+    Recall(String),
+    Unsearch(Option<String>),
+    /// Muestra la biografía entera, o solo el comienzo.
+    Life,
     Chime,
 }
 
@@ -226,7 +230,6 @@ pub enum Field {
     Search,
     ClientId,
     Key,
-    Tag,
     List,
     /// Buscar en la lista que se está viendo.
     Filter,
@@ -379,8 +382,8 @@ pub struct View {
 
 impl View {
     fn new(place: Place, ticket: u64) -> Self {
-        // El inicio y las etiquetas no se piden como una lista.
-        let local = matches!(place.source, None | Some(Source::Tags | Source::News | Source::Own));
+        // El inicio, las novedades y la música propia no se piden como una lista.
+        let local = matches!(place.source, None | Some(Source::News | Source::Own));
         Self {
             place,
             tiles: Vec::new(),
@@ -412,7 +415,7 @@ impl View {
     /// Vale la pena guardarla para cuando se vuelva.
     fn worth(&self) -> bool {
         let source = matches!(self.place.source, Some(Source::Liked | Source::Item(_) | Source::Stats(_) | Source::Profile | Source::Search(_)));
-        source && self.problem.is_empty() && !self.partial && !(self.tracks.is_empty() && self.tiles.is_empty() && self.groups.is_empty())
+        source && self.problem.is_empty() && !self.partial && self.about.as_ref().is_none_or(|a| a.limit.is_empty()) && !(self.tracks.is_empty() && self.tiles.is_empty() && self.groups.is_empty())
     }
 }
 
@@ -456,13 +459,6 @@ pub struct Finder {
     ticket: u64,
 }
 
-/// Menú para etiquetar una canción.
-pub struct Tagging {
-    pub track: Track,
-    pub since: Instant,
-    pub from: (f32, f32),
-}
-
 /// Menú de opciones de una canción.
 pub struct Menu {
     /// Una, o todas las elegidas.
@@ -500,6 +496,8 @@ pub struct App {
     pub now: Now,
     pub view: View,
     pub history: Vec<Place>,
+    /// Lugares de los que se volvió.
+    pub future: Vec<Place>,
     /// Lo que ya se abrió, de lo más viejo a lo más nuevo: al volver no se carga otra vez.
     seen: Vec<View>,
     /// Canciones que coinciden con lo que se busca en la lista, y para qué se calcularon.
@@ -525,6 +523,7 @@ pub struct App {
     pub ahead: bool,
     pub looks: Option<Instant>,
     pub looks_tab: u8,
+    pub rail_menu: Option<Instant>,
     /// Tamaño que se está eligiendo; se aplica al soltar.
     pub sizing: Option<i32>,
     pub mini: bool,
@@ -548,8 +547,6 @@ pub struct App {
     /// Escenario achicado, con más lugar para las listas.
     pub low: bool,
     pub notice: Option<(String, Instant)>,
-    pub tags: Tags,
-    pub tagging: Option<Tagging>,
     pub menu: Option<Menu>,
     pub list_menu: Option<ListMenu>,
     pub ask: Option<(Ask, Instant)>,
@@ -564,8 +561,6 @@ pub struct App {
     pub leaving: Vec<(String, Instant)>,
     /// Cuándo se fue la última.
     pub settled: Option<Instant>,
-    /// Etiqueta que se está por borrar: hay que tocar dos veces.
-    pub doomed: Option<usize>,
     pub game: Game,
     /// Lo que empezó a sonar desde que se abrió, y cuándo.
     heard: HashMap<String, i64>,
@@ -614,6 +609,8 @@ pub struct App {
     pub news: News,
     /// Artistas mirados y por mirar.
     pub looking: Option<(usize, usize)>,
+    /// Artistas que quedaron para la próxima vez que se abra Novedades.
+    pub unseen: usize,
     pub news_turn: u64,
     /// Cuándo vence el reproductor, en segundos desde 1970.
     pub expires: Option<i64>,
@@ -635,6 +632,20 @@ pub struct App {
     /// Lo que no entró al pasarle la fila.
     pub tail: Vec<String>,
     pub asked_line: String,
+    /// Cuándo se saltó en la fila, y cómo queda cuando el reproductor llegue.
+    pub leapt: Option<Instant>,
+    pub landing: Option<Vec<player::Item>>,
+    /// Volumen de antes de silenciar.
+    muted: Option<u8>,
+    /// Pantalla completa.
+    pub full: bool,
+    /// Imágenes armadas para las listas que no tienen. Vacía: se está buscando, o no hay.
+    faces: HashMap<String, Option<String>>,
+    /// Imágenes que Spotify anuncia y no se pueden bajar.
+    broken: HashSet<String>,
+    /// Biografías ya pedidas. Vacía: todavía no llegó. Vacía adentro: no hay.
+    pub lives: HashMap<String, Option<Option<Life>>>,
+    pub life_open: bool,
     /// Canciones de la fila que se le preguntaron a la cuenta. Vacía: todavía no contestó.
     pub known: HashMap<String, Option<player::Item>>,
     pub undo: Option<Undo>,
@@ -723,7 +734,6 @@ impl App {
             (Field::Search, Input::default()),
             (Field::ClientId, Input::new(&account.client_id)),
             (Field::Key, Input::new(&account.soloist_key)),
-            (Field::Tag, Input::default()),
             (Field::List, Input::default()),
             (Field::Filter, Input::default()),
         ]);
@@ -733,6 +743,7 @@ impl App {
             now: Now::default(),
             view: View::new(Place::home(), 0),
             history: Vec::new(),
+            future: Vec::new(),
             seen: Vec::new(),
             sifted: RefCell::default(),
             music: Music::load(),
@@ -753,6 +764,7 @@ impl App {
             ahead: true,
             looks: None,
             looks_tab: 0,
+            rail_menu: None,
             sizing: None,
             mini: false,
             maximized: false,
@@ -768,8 +780,6 @@ impl App {
             layout_since: Instant::now(),
             low: false,
             notice: None,
-            tags: Tags::load(),
-            tagging: None,
             menu: None,
             list_menu: None,
             ask: None,
@@ -779,7 +789,6 @@ impl App {
             painted: HashMap::new(),
             leaving: Vec::new(),
             settled: None,
-            doomed: None,
             game: Game::default(),
             heard: HashMap::new(),
             mixing: false,
@@ -814,6 +823,7 @@ impl App {
             around_known: false,
             news: News::load(),
             looking: None,
+            unseen: 0,
             news_turn: 0,
             expires: None,
             renewing: false,
@@ -828,6 +838,14 @@ impl App {
             line: None,
             tail: Vec::new(),
             asked_line: String::new(),
+            leapt: None,
+            landing: None,
+            muted: None,
+            full: false,
+            faces: HashMap::new(),
+            broken: HashSet::new(),
+            lives: HashMap::new(),
+            life_open: false,
             known: HashMap::new(),
             undo: None,
             awaited: None,
@@ -914,7 +932,7 @@ impl App {
                 self.start_player();
             }
         }
-        let calm = self.step == 0 && self.looks.is_none() && self.finder.is_none() && self.tagging.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none() && self.picker.is_none() && self.drag.is_none() && self.changes.is_none();
+        let calm = self.step == 0 && self.rail_menu.is_none() && self.looks.is_none() && self.finder.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none() && self.picker.is_none() && self.drag.is_none() && self.changes.is_none();
         let away = self.follow_away().min(self.tick_line());
         self.maybe_update(calm);
         if calm && self.now.playing && !self.account.ambient_off && !self.mini && !self.game.on && !self.tray
@@ -947,7 +965,7 @@ impl App {
 
     /// Cuenta cuándo termina lo que suena, para que baje de a poco.
     fn blend(&mut self) {
-        let long = fundido::long(self.account.blend).filter(|_| self.now.playing && !self.now.buffering && self.away.is_none() && !self.is_own_playing());
+        let long = self.account.fading().filter(|_| self.now.playing && !self.now.buffering && self.away.is_none() && !self.is_own_playing());
         let ms = self.now.item.as_ref().map_or(0, |i| i.ms);
         fundido::follow(long.filter(|_| ms > 20_000 && self.now.pid != 0).map(|long| fundido::Plan {
             process: self.now.pid,
@@ -960,8 +978,10 @@ impl App {
     pub fn close(mut self) {
         fundido::follow(None);
         self.keep();
-        if self.now.phase == Phase::Ready && self.account.volume != Some(self.now.volume) {
-            self.account.volume = Some(self.now.volume);
+        // Silenciada no se recuerda: la próxima vez arranca con el volumen de antes.
+        let volume = self.muted.filter(|_| self.now.volume == 0).unwrap_or(self.now.volume);
+        if self.now.phase == Phase::Ready && self.account.volume != Some(volume) {
+            self.account.volume = Some(volume);
             let _ = self.account.save();
         }
         self.update_on_close();
@@ -980,6 +1000,13 @@ impl App {
             }),
             Act::Back => {
                 if let Some(place) = self.history.pop() {
+                    self.future.push(self.view.place.clone());
+                    self.open(place);
+                }
+            }
+            Act::Ahead => {
+                if let Some(place) = self.future.pop() {
+                    self.history.push(self.view.place.clone());
                     self.open(place);
                 }
             }
@@ -987,6 +1014,7 @@ impl App {
             Act::CloseSearch => self.close_search(),
             Act::AllResults => {
                 let query = self.inputs[&Field::Search].text.trim().to_owned();
+                self.remember_search();
                 self.close_search();
                 if !query.is_empty() {
                     self.show(Place {
@@ -1015,11 +1043,14 @@ impl App {
                 }
             }
             Act::Fold => self.low = !self.low,
+            Act::RailMenu => self.rail_menu = if self.rail_menu.is_some() { None } else { Some(Instant::now()) },
             Act::Rail(how) => {
                 self.account.rail = how;
+                self.rail_menu = None;
                 self.save();
             }
             Act::Open(tile) => {
+                self.remember_search();
                 self.close_search();
                 self.shrink();
                 self.show(Place {
@@ -1039,18 +1070,7 @@ impl App {
                 }
             }
             Act::Like(uri) => self.toggle_like(uri),
-            Act::Queue(i) => {
-                self.ahead = true;
-                if self.is_own_playing() {
-                    return self.jump_own(i);
-                }
-                if self.line.is_some() {
-                    return self.jump_line(i);
-                }
-                for _ in 0..=i {
-                    self.order("skip_next");
-                }
-            }
+            Act::Queue(i) => self.leap(i),
             Act::Grow => self.grow(),
             Act::Shrink => self.shrink(),
             Act::Toggle => self.toggle(),
@@ -1092,46 +1112,6 @@ impl App {
                 self.copied = true;
             }
             Act::Nothing => {}
-            Act::Tags => self.show(Place { source: Some(Source::Tags), title: tr("Etiquetas").into(), ..Place::home() }),
-            Act::TagTurn(i) => {
-                self.tags.turn(i);
-                self.doomed = None;
-                self.refresh_tags();
-            }
-            Act::TagEvery => {
-                self.tags.every = !self.tags.every;
-                self.refresh_tags();
-            }
-            Act::TagMenu(track) => {
-                self.inputs.insert(Field::Tag, Input::default());
-                self.focus = Some(Field::Tag);
-                self.tagging = Some(Tagging { track, since: Instant::now(), from: self.click });
-            }
-            Act::TagClose => self.close_tagging(),
-            Act::TagSet(i) => {
-                if let Some(t) = &self.tagging {
-                    let on = !self.tags.has(i, &t.track.uri);
-                    self.tags.set(i, &t.track, on);
-                    self.save_tags();
-                }
-            }
-            Act::TagNew => {
-                let name = self.inputs[&Field::Tag].text.clone();
-                if let (Some(t), Some(i)) = (&self.tagging, self.tags.add(&name)) {
-                    self.tags.set(i, &t.track, true);
-                    self.inputs.insert(Field::Tag, Input::default());
-                    self.save_tags();
-                }
-            }
-            Act::TagRemove(i) => {
-                if self.doomed == Some(i) {
-                    self.doomed = None;
-                    self.tags.remove(i);
-                    self.save_tags();
-                } else {
-                    self.doomed = Some(i);
-                }
-            }
             Act::Stats(range) => {
                 let place = Place {
                     source: Some(Source::Stats(range)),
@@ -1161,7 +1141,6 @@ impl App {
             Act::Ungame => self.game.on = false,
             Act::Menu(track, here) => {
                 if !self.mini && self.step == 0 && !track.uri.is_empty() {
-                    self.close_tagging();
                     let remove = if here { self.editable_view() } else { None };
                     let tracks = if here && self.picked(&track) { self.chosen() } else { vec![track] };
                     self.menu = Some(Menu { tracks, since: Instant::now(), from: self.click, remove, lists: false });
@@ -1183,7 +1162,6 @@ impl App {
             Act::MenuClose => self.close_menu(),
             Act::ListMenu(tile) => {
                 if !self.mini && self.step == 0 {
-                    self.close_tagging();
                     self.list_menu = Some(ListMenu { tile, since: Instant::now(), from: self.click });
                 }
             }
@@ -1268,11 +1246,31 @@ impl App {
                 self.account.chime_off = !self.account.chime_off;
                 self.save();
             }
-            Act::Blend(how) => {
-                self.account.blend = how;
+            Act::Fade => {
+                self.account.fade_off = !self.account.fade_off;
                 self.blend_own();
                 self.save();
             }
+            Act::Mute => self.toggle_mute(),
+            Act::Full => self.full = !self.full,
+            Act::Recall(query) => {
+                self.inputs.insert(Field::Search, Input::new(&query));
+                self.focus = Some(Field::Search);
+                self.typed();
+                self.find();
+            }
+            Act::Unsearch(query) => {
+                match query {
+                    Some(query) => self.account.searched.retain(|q| *q != query),
+                    None => self.account.searched.clear(),
+                }
+                if let Some(f) = &mut self.finder {
+                    f.sel = 0;
+                }
+                self.focus = Some(Field::Search);
+                self.save();
+            }
+            Act::Life => self.life_open = !self.life_open,
             Act::Changes => self.show_changes(),
             Act::ChangesClose => self.close_changes(),
             Act::UpdateAuto => {
@@ -1308,6 +1306,7 @@ impl App {
     // ---------- Cuenta y configuración ----------
 
     fn connect(&mut self, tokens: api::Tokens) {
+        job(crate::reserva::tidy);
         let client_id = self.account.client_id.clone();
         self.api = Some(Arc::new(Api::new(client_id, tokens, |refresh| {
             let refresh = refresh.to_owned();
@@ -1329,8 +1328,10 @@ impl App {
         crate::idioma::set(code);
         // Los avisos guardados quedaron en el idioma de antes.
         self.update_note.clear();
+        self.lives.clear();
         self.save();
         self.history.clear();
+        self.future.clear();
         self.seen.clear();
         self.open(Place::home());
         self.seen.clear();
@@ -1398,17 +1399,21 @@ impl App {
         self.seen.clear();
         self.account.refresh_token.clear();
         self.history.clear();
+        self.future.clear();
         self.library = Library::default();
         self.painted.clear();
+        self.faces.clear();
+        self.broken.clear();
+        self.account.searched.clear();
         self.leaving.clear();
         self.likes.clear();
         self.asked.clear();
-        self.tagging = None;
         (self.menu, self.denied) = (None, None);
         (self.away, self.picker, self.drag) = (None, None, None);
         self.around.clear();
         self.news = News::default();
         News::forget();
+        crate::reserva::forget();
         (self.looking, self.news_turn) = (None, self.news_turn + 1);
         (self.list_menu, self.ask) = (None, None);
         self.profile = api::Profile::default();
@@ -1579,7 +1584,76 @@ impl App {
         };
     }
 
+    // ---------- Biografías ----------
+
+    /// Pide la biografía del artista que se está viendo, si todavía no se pidió.
+    fn ask_life(&mut self) {
+        let Some(Source::Item(uri)) = &self.view.place.source else { return };
+        let Some(("artist", artist)) = api::split(uri) else { return };
+        if self.lives.contains_key(uri) {
+            return;
+        }
+        let (uri, artist, language) = (uri.clone(), artist.to_owned(), crate::idioma::now());
+        self.lives.insert(uri.clone(), None);
+        // Hilo propio: Wikipedia no tiene por qué demorar a la música.
+        std::thread::spawn(move || {
+            let found = crate::biografia::find(&artist, language);
+            post(move |app| {
+                // Se cambió el idioma mientras llegaba.
+                if crate::idioma::now() != language {
+                    return;
+                }
+                match found {
+                    Ok(life) => app.lives.insert(uri, Some(life)),
+                    // Sin conexión se vuelve a pedir la próxima vez.
+                    Err(()) => app.lives.remove(&uri),
+                };
+            });
+        });
+    }
+
     // ---------- Biblioteca ----------
+
+    /// Una imagen no se pudo bajar: si es de una lista, se le arma otra.
+    pub fn lost_cover(&mut self, url: String) {
+        if self.library.lists.iter().any(|l| l.cover == url) && self.broken.insert(url) {
+            self.face_lists();
+        }
+    }
+
+    /// Les busca imagen a las listas que no tienen.
+    fn face_lists(&mut self) {
+        let Some(api) = self.api.clone() else { return };
+        let bare: Vec<String> = self.library.lists.iter()
+            .filter(|l| l.uri.starts_with("spotify:playlist:") && (l.cover.is_empty() || self.broken.contains(&l.cover)))
+            .filter(|l| !self.faces.contains_key(&l.uri))
+            .map(|l| l.uri.clone())
+            .collect();
+        if bare.is_empty() {
+            return;
+        }
+        self.faces.extend(bare.iter().map(|uri| (uri.clone(), None)));
+        // Hilo propio: son varios pedidos por lista.
+        std::thread::spawn(move || {
+            for uri in bare {
+                let Some(face) = api.face(&uri) else { continue };
+                post(move |app| app.put_face(uri, face));
+            }
+        });
+    }
+
+    fn put_face(&mut self, uri: String, face: String) {
+        let bare = |cover: &str| cover.is_empty() || self.broken.contains(cover);
+        for tile in self.library.lists.iter_mut().filter(|l| l.uri == uri && bare(&l.cover)) {
+            tile.cover.clone_from(&face);
+        }
+        let source = Some(Source::Item(uri.clone()));
+        let places = self.history.iter_mut().chain(&mut self.future).chain([&mut self.view.place]);
+        for place in places.filter(|p| p.source == source && bare(&p.cover)) {
+            place.cover.clone_from(&face);
+        }
+        self.faces.insert(uri, Some(face));
+    }
 
     fn load_library(&mut self) {
         let Some(api) = self.api.clone() else { return };
@@ -1631,6 +1705,7 @@ impl App {
 
     /// Para ordenarlas hacen falta todas: las que faltan se piden enseguida.
     fn rest_of_lists(&mut self) {
+        self.face_lists();
         if self.library.more[0].is_some() {
             self.more_library();
         }
@@ -1639,7 +1714,7 @@ impl App {
     fn known(&mut self, who: api::Profile) {
         self.profile = who;
         let place = self.own_place();
-        for old in self.history.iter_mut().chain([&mut self.view.place]).filter(|p| p.source == place.source) {
+        for old in self.history.iter_mut().chain(&mut self.future).chain([&mut self.view.place]).filter(|p| p.source == place.source) {
             old.clone_from(&place);
         }
     }
@@ -1651,6 +1726,11 @@ impl App {
                 && at.elapsed() < Duration::from_secs(600)
             {
                 tile.cover.clone_from(url);
+            }
+            if let Some(Some(face)) = self.faces.get(&tile.uri)
+                && (tile.cover.is_empty() || self.broken.contains(&tile.cover))
+            {
+                tile.cover.clone_from(face);
             }
         }
         page
@@ -1704,6 +1784,7 @@ impl App {
         if place == self.view.place {
             return;
         }
+        self.future.clear();
         self.history.push(self.view.place.clone());
         if self.history.len() > 30 {
             self.history.remove(0);
@@ -1713,7 +1794,6 @@ impl App {
 
     fn open(&mut self, place: Place) {
         self.picks.clear();
-        self.doomed = None;
         let ticket = self.view.ticket + 1;
         let found = self.seen.iter().position(|v| v.place.source == place.source).map(|i| self.seen.remove(i));
         let back = found.is_some();
@@ -1733,9 +1813,8 @@ impl App {
                 self.seen.remove(0);
             }
         }
-        if self.view.place.source == Some(Source::Tags) {
-            self.refresh_tags();
-        }
+        self.life_open = false;
+        self.ask_life();
         if self.view.place.source == Some(Source::News) {
             self.open_news();
         }
@@ -1811,7 +1890,7 @@ impl App {
 
     /// Lo que se está viendo es una lista de canciones donde se puede buscar.
     pub fn searchable(&self) -> bool {
-        let source = self.view.whole() || matches!(self.view.place.source, Some(Source::Own | Source::Tags | Source::Stats(_)));
+        let source = self.view.whole() || matches!(self.view.place.source, Some(Source::Own | Source::Stats(_)));
         source && !self.view.tracks.is_empty()
     }
 
@@ -1832,8 +1911,11 @@ impl App {
             return;
         }
         self.view.loading = true;
-        let ticket = self.view.ticket;
+        let (ticket, title) = (self.view.ticket, self.view.place.title.clone());
         job(move || {
+            if let Source::Item(uri) = &source {
+                api.call_it(uri, &title);
+            }
             let result = api.page(&source, offset);
             post(move |app| {
                 if app.view.ticket == ticket {
@@ -1935,6 +2017,7 @@ impl App {
                 }
                 app.looking = None;
                 app.show_news(news);
+                app.unseen = *result.as_ref().unwrap_or(&0);
                 let here = app.view.place.source == Some(Source::News);
                 match result {
                     Err(e) if here && e.lacks_permission() => app.view.partial = true,
@@ -2123,30 +2206,6 @@ impl App {
         }
     }
 
-    // ---------- Etiquetas ----------
-
-    fn save_tags(&mut self) {
-        if let Err(e) = self.tags.save() {
-            self.say(&tf!("No pude guardar tus etiquetas: {}", e));
-        }
-        self.refresh_tags();
-    }
-
-    fn refresh_tags(&mut self) {
-        if self.view.place.source == Some(Source::Tags) {
-            self.view.tracks = self.tags.chosen();
-            self.picks.clear();
-            let tracks = self.view.tracks.clone();
-            self.ask_likes(&tracks);
-        }
-    }
-
-    fn close_tagging(&mut self) {
-        if self.tagging.take().is_some() {
-            self.refocus();
-        }
-    }
-
     fn close_ask(&mut self) {
         self.ask = None;
         self.refocus();
@@ -2297,7 +2356,7 @@ impl App {
                     tile.name.clone_from(&name);
                 }
                 let source = Some(Source::Item(list));
-                for place in self.history.iter_mut().chain([&mut self.view.place]).filter(|p| p.source == source) {
+                for place in self.history.iter_mut().chain(&mut self.future).chain([&mut self.view.place]).filter(|p| p.source == source) {
                     place.title.clone_from(&name);
                 }
             }
@@ -2308,7 +2367,7 @@ impl App {
                     tile.cover.clone_from(&photo.url);
                 }
                 let source = Some(Source::Item(list));
-                for place in self.history.iter_mut().chain([&mut self.view.place]).filter(|p| p.source == source) {
+                for place in self.history.iter_mut().chain(&mut self.future).chain([&mut self.view.place]).filter(|p| p.source == source) {
                     place.cover.clone_from(&photo.url);
                 }
             }
@@ -2320,8 +2379,10 @@ impl App {
                 let start = Instant::now() + Duration::from_millis(if open { 500 } else { 0 });
                 self.leaving.push((list, start));
                 self.history.retain(|p| p.source != source);
+                self.future.retain(|p| p.source != source);
                 if self.view.place.source == source {
                     self.history.clear();
+        self.future.clear();
                     self.open(Place::home());
                 }
             }
@@ -2502,7 +2563,6 @@ impl App {
         }
         self.inputs.insert(Field::Search, Input::default());
         self.looks = None;
-        self.tagging = None;
         self.menu = None;
         (self.list_menu, self.ask) = (None, None);
         self.focus = Some(Field::Search);
@@ -2560,6 +2620,27 @@ impl App {
         });
     }
 
+    /// Anota lo que se buscó, cuando sirvió para algo.
+    fn remember_search(&mut self) {
+        if self.finder.is_none() {
+            return;
+        }
+        let query = self.inputs[&Field::Search].text.trim().to_owned();
+        if query.chars().count() < 2 {
+            return;
+        }
+        let same = crate::busca::plain(&query);
+        self.account.searched.retain(|q| crate::busca::plain(q) != same);
+        self.account.searched.insert(0, query);
+        self.account.searched.truncate(SEARCHES);
+        self.save();
+    }
+
+    /// Lo buscado antes, que se ofrece mientras no se escribe nada.
+    pub fn searched(&self) -> &[String] {
+        if self.inputs[&Field::Search].text.trim().is_empty() { &self.account.searched } else { &[] }
+    }
+
     /// Filas que muestra el buscador: canciones y después el resto.
     pub fn found(&self) -> (usize, usize) {
         self.finder.as_ref().map_or((0, 0), |f| {
@@ -2570,7 +2651,7 @@ impl App {
 
     pub fn search_key(&mut self, step: isize) {
         let (songs, tiles) = self.found();
-        let count = (songs + tiles) as isize;
+        let count = (songs + tiles).max(self.searched().len()) as isize;
         if let Some(f) = self.finder.as_mut().filter(|_| count > 0) {
             f.sel = (f.sel as isize + step).rem_euclid(count) as usize;
         }
@@ -2579,6 +2660,9 @@ impl App {
     pub fn search_enter(&mut self) {
         let songs = self.found().0;
         let Some(f) = &self.finder else { return };
+        if let Some(query) = self.searched().get(f.sel).cloned() {
+            return self.act(Act::Recall(query));
+        }
         if f.sel < songs {
             self.song(List::Found, f.sel, false);
         } else if let Some(tile) = f.page.tiles.get(f.sel - songs) {
@@ -2674,6 +2758,31 @@ impl App {
                 self.player.set("set_volume", "volume", v);
             }
         }
+    }
+
+    /// Silencia, o vuelve al volumen que había.
+    pub fn toggle_mute(&mut self) {
+        let to = if self.now.volume > 0 {
+            self.muted = Some(self.now.volume);
+            0
+        } else {
+            self.muted.take().or(self.account.volume).filter(|v| *v > 0).unwrap_or(40)
+        };
+        self.volume(f32::from(to) / 100., true);
+    }
+
+    /// Segundos del crossfade, con la barra de Sonido.
+    pub fn fade_to(&mut self, at: f32, last: bool) {
+        self.account.fade = (1. + at.clamp(0., 1.) * 11.).round() as u8;
+        if last {
+            self.blend_own();
+            self.save();
+        }
+    }
+
+    /// Hasta que llegue esa canción se ignoran los avisos de otras.
+    pub fn expect(&mut self, uri: String, since: Instant) {
+        self.expected = Some((uri, since, 0));
     }
 
     /// Mezcla propia: junta canciones de toda la lista y las ordena con `mezcla`.
@@ -2774,9 +2883,11 @@ impl App {
             }
             _ => Play::Tracks(tracks[i..].iter().filter(|t| !is_own(&t.uri)).take(BATCH).map(|t| t.uri.clone()).collect()),
         };
+        if list == List::Found {
+            self.remember_search();
+        }
         self.close_search();
         if is_own(&chosen.uri) {
-            // En una etiqueta puede haber de las dos: suenan las de la misma clase.
             let all: Vec<Track> = tracks[i..].iter().filter(|t| is_own(&t.uri)).cloned().collect();
             self.play_own(all, 0);
             if grow {
@@ -2793,6 +2904,8 @@ impl App {
     /// `first` se muestra enseguida, sin esperar a que el reproductor lo confirme.
     fn play(&mut self, what: Play, first: Option<Track>) {
         self.skip_after = false;
+        self.leapt = Some(Instant::now());
+        self.landing = None;
         self.line = None;
         self.tail.clear();
         self.play_from(what, first, 0);
@@ -2904,15 +3017,22 @@ impl App {
             let other = self.expected.take().is_some() || item.as_ref().map(|i| &i.uri) != self.now.item.as_ref().map(|i| &i.uri);
             self.show_item(item);
             if other {
-                let after = before.playing && left < 6500;
+                let after = before.playing && self.account.fading().is_some_and(|long| left < (long * 1000.) as u64 + 1500);
                 self.born = after.then(|| Instant::now() - Duration::from_millis(self.now.position_ms().min(2000)));
             }
             if other || before.playing && !self.now.playing {
                 self.keep();
             }
         }
-        self.whole_line(before.queue);
-        self.hold_line();
+        if !stale {
+            self.landing = None;
+        }
+        if let Some(rest) = &self.landing {
+            self.now.queue.clone_from(rest);
+        } else {
+            self.whole_line(before.queue);
+            self.hold_line();
+        }
         self.complete_line();
         if before.phase != self.now.phase {
             self.unlinked = (self.now.phase == Phase::Pairing).then(Instant::now);
@@ -2976,10 +3096,37 @@ impl App {
         free
     }
 
+    /// Hay algo abierto encima de la página.
+    pub fn covered(&self) -> bool {
+        self.rail_menu.is_some() || self.changes.is_some() || self.denied.is_some() || self.ask.is_some() || self.menu.is_some() || self.list_menu.is_some()
+            || self.finder.is_some() || self.picker.is_some() || self.looks.is_some() || self.big.as_ref().is_some_and(|b| b.closing.is_none())
+    }
+
+    /// Los botones laterales del mouse: primero cierra lo que esté abierto, y después vuelve.
+    pub fn retreat(&mut self) {
+        if self.covered() {
+            self.escape();
+        } else if self.step == 0 && !self.mini {
+            self.act(Act::Back);
+        }
+    }
+
+    /// El otro botón lateral: vuelve a donde se estaba antes de volver.
+    pub fn advance(&mut self) {
+        if self.step == 0 && !self.mini && self.finder.is_none() && self.ask.is_none() {
+            self.menu = None;
+            self.list_menu = None;
+            self.shrink();
+            self.act(Act::Ahead);
+        }
+    }
+
     /// Escape cierra lo que esté más arriba.
     pub fn escape(&mut self) {
         if self.drag.is_some() {
             self.drag = None;
+        } else if self.rail_menu.is_some() {
+            self.rail_menu = None;
         } else if self.changes.is_some() {
             self.close_changes();
         } else if self.denied.is_some() {
@@ -2988,8 +3135,6 @@ impl App {
             self.close_ask();
         } else if self.menu.is_some() || self.list_menu.is_some() {
             self.close_menu();
-        } else if self.tagging.is_some() {
-            self.close_tagging();
         } else if self.finder.is_some() {
             self.close_search();
         } else if self.picker.is_some() {
@@ -3002,6 +3147,8 @@ impl App {
             self.looks = None;
         } else if !self.picks.is_empty() && self.big.is_none() {
             self.picks.clear();
+        } else if self.big.is_none() && self.full {
+            self.full = false;
         } else {
             self.shrink();
         }
@@ -3018,7 +3165,6 @@ impl App {
             Some(Field::Key) => self.install(),
             Some(Field::List) if self.ask.is_some() => self.answer(),
             Some(Field::List) => self.enter_list(),
-            Some(Field::Tag) => self.act(Act::TagNew),
             Some(Field::Filter) => {
                 let first = self.sifted().and_then(|all| all.first().copied());
                 if let Some(first) = first {
@@ -3036,6 +3182,8 @@ fn permission() -> String {
     tr("Para mostrar lo que más escuchas, Spotify pide un permiso que Fluify antes no usaba. Toca el botón, acepta en el navegador y vuelve.").to_owned()
 }
 
+/// Búsquedas que se recuerdan.
+const SEARCHES: usize = 8;
 pub const NOTICE: Duration = Duration::from_millis(2800);
 /// Lo que tarda en irse una lista borrada.
 const LEAVING: Duration = Duration::from_millis(1100);

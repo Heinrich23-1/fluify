@@ -77,6 +77,25 @@ pub fn clock() -> String {
     format!("{}:{:02}", second / 3600, second / 60 % 60)
 }
 
+/// Cuándo va a ser: "a las 21:40", "mañana a las 9:05" o "el 25/12 a las 9:05".
+pub fn until(at: i64) -> String {
+    ahead(at, now(), crate::sys::utc_offset())
+}
+
+fn ahead(at: i64, now: i64, offset: i64) -> String {
+    let local = at + offset;
+    let (day, second) = (local.div_euclid(DAY), local.rem_euclid(DAY));
+    let time = format!("{}:{:02}", second / 3600, second / 60 % 60);
+    match day - (now + offset).div_euclid(DAY) {
+        ..=0 => tf!("a las {}", time),
+        1 => tf!("mañana a las {}", time),
+        _ => {
+            let (d, m) = date(day);
+            tf!("el {}/{} a las {}", d, m, time)
+        }
+    }
+}
+
 /// "Hoy 14:32", "Ayer 9:05" o "21/12 23:10".
 pub fn label(at: i64) -> String {
     describe(at, now(), crate::sys::utc_offset())
@@ -105,6 +124,9 @@ mod tests {
         let at = parse("2026-12-23T02:49:07.123Z");
         assert_eq!(at, 1_797_994_147);
         let buenos_aires = -3 * 3600;
+        assert_eq!(ahead(at, at - 60, buenos_aires), "a las 23:49");
+        assert_eq!(ahead(at, at - DAY, buenos_aires), "mañana a las 23:49");
+        assert_eq!(ahead(at, at - 3 * DAY, buenos_aires), "el 22/12 a las 23:49");
         assert_eq!(describe(at, at + 60, buenos_aires), "Hoy 23:49");
         assert_eq!(describe(at, at + 3600, buenos_aires), "Ayer 23:49");
         assert_eq!(describe(at, at + 5 * DAY, buenos_aires), "22/12 23:49");

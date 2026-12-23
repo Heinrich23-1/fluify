@@ -1,5 +1,22 @@
 # What's new in Fluify
 
+## 0.6.2
+
+- **Artists even when Spotify sets a limit:** their page shows what it can and says when the rest comes back.
+- **Fewer requests to Spotify:** what you saw of an artist is kept for a day, and New releases checks 30 artists at a time.
+
+## 0.6.1
+
+- **Crossfade:** choose from 1 to 12 seconds in Sound. One song fades out and the next fades in.
+- **Artist biographies:** on their page, from Wikipedia.
+- **Search history:** open the search to see what you looked for last, and clear it if you like.
+- **Mute and full screen:** Ctrl + M or a click on the speaker mutes, and F11 fills the screen.
+- **Back and forward:** with the side buttons of the mouse or Alt + ← and →.
+- **Volume at a glance:** the percentage shows while you move the bar.
+- **Sidebar:** choose open, narrow or automatic with the icon next to the logo.
+- **No more tags:** that section was removed.
+- **Fixed:** the animation when jumping far down the queue, playlists without a cover, text that drifted in ambient mode and cramped player buttons.
+
 ## 0.6.0
 
 - **A new start:** the logo fills up, chimes and opens into the interface. The linking window no longer shows when it isn't needed. Turn the chime off in Sound.

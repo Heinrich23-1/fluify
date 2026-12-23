@@ -6,7 +6,6 @@ mod api;
 mod archivos;
 mod busca;
 mod covers;
-mod etiquetas;
 mod foto;
 mod hora;
 mod idioma;
@@ -28,6 +27,8 @@ mod app;
 #[cfg(windows)]
 mod arrastre;
 #[cfg(windows)]
+mod biografia;
+#[cfg(windows)]
 mod bloques;
 #[cfg(windows)]
 mod cambios;
@@ -41,6 +42,7 @@ mod fila;
 mod orden;
 #[cfg(windows)]
 mod repetidas;
+mod reserva;
 #[cfg(windows)]
 mod fundido;
 #[cfg(windows)]

@@ -118,7 +118,7 @@ pub fn draw(app: &App, ui: &mut U) {
     let room = right - 126. - 24. - 68.;
     let volume = app.now.volume;
     ui.write(68., y - 10., &item.name, m(15.), th.tx, room);
-    ui.write(68., y + 11., &format!("Vol. {volume}, {}", item.artists), n(13.), th.mu, room);
+    ui.write(68., y + 11., &format!("Vol. {volume} · {}", item.artists), n(13.), th.mu, room);
     let at = if item.ms == 0 { 0. } else { app.now.position_ms() as f32 / item.ms as f32 };
     ui.fill(rect(0., ui.h - 4., ui.w, 4.), 0., th.tr);
     ui.fill(rect(0., ui.h - 4., ui.w * at, 4.), 0., th.g);

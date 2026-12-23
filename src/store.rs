@@ -35,7 +35,10 @@ pub struct Account {
     /// Idioma elegido. Vacío: el de Windows.
     pub language: String,
     /// Transición entre canciones: 0 corta, 1 larga, 2 ninguna.
-    pub blend: u8,
+    pub fade: u8,
+    pub fade_off: bool,
+    /// Lo último que se buscó, de lo más nuevo a lo más viejo.
+    pub searched: Vec<String>,
     /// Listas fijadas arriba, y el orden de las demás.
     pub pins: Vec<String>,
     pub order: Vec<String>,
@@ -61,6 +64,11 @@ fn file() -> PathBuf {
 }
 
 impl Account {
+    /// Segundos de crossfade, si está puesto.
+    pub fn fading(&self) -> Option<f32> {
+        (!self.fade_off).then_some(f32::from(self.fade))
+    }
+
     pub fn load() -> Self {
         fs::read(file())
             .ok()
@@ -91,7 +99,10 @@ impl Account {
             tried: text("tried"),
             seen: text("seen"),
             language: text("language"),
-            blend: v["blend"].as_u64().unwrap_or(0).min(2) as u8,
+            fade: v["fade"].as_u64().unwrap_or(5).clamp(1, 12) as u8,
+            // Hasta la 0.6.0 de prueba se guardaba "blend", con 2 como ninguna.
+            fade_off: v["fade_off"].as_bool().unwrap_or(v["blend"] == 2),
+            searched: list("searched"),
             pins: list("pins"),
             order: list("order"),
         })
@@ -116,7 +127,9 @@ impl Account {
             "tried": self.tried,
             "seen": self.seen,
             "language": self.language,
-            "blend": self.blend,
+            "fade": self.fade,
+            "fade_off": self.fade_off,
+            "searched": self.searched,
             "pins": self.pins,
             "order": self.order,
         })
@@ -163,7 +176,9 @@ mod tests {
             tried: "0.5.0".into(),
             seen: "0.4.0".into(),
             language: "pt".into(),
-            blend: 1,
+            fade: 7,
+            fade_off: true,
+            searched: vec!["ana".into()],
             pins: vec!["b".into()],
             order: vec!["b".into(), "a".into()],
         };
