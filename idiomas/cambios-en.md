@@ -4,6 +4,10 @@
 
 - **Artists even when Spotify sets a limit:** their page shows what it can and says when the rest comes back.
 - **Fewer requests to Spotify:** what you saw of an artist is kept for a day, and New releases checks 30 artists at a time.
+- **One click away:** the name of an artist or album opens its page, in playlists, the queue and what's playing.
+- **Clearer playlists:** title, album and duration are labeled above the songs.
+- **Volume:** the percentage shows only while you hold the bar.
+- **Fixed:** the sidebar closes without a sudden change of color.
 
 ## 0.6.1
 

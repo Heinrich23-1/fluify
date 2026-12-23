@@ -139,7 +139,7 @@ En esta PC	On this PC
 En pausa	Paused
 En uso	In use
 En {}	On {}
-En {}: {}	On {}: {}
+En {}:	On {}:
 Encontré Soloist en {}	Found Soloist in {}
 Enlace copiado	Link copied
 Entendido	Got it
@@ -490,3 +490,6 @@ a las {}	at {}
 mañana a las {}	tomorrow at {}
 el {}/{} a las {}	on {}/{} at {}
 Faltan {} artistas por mirar. Fluify va de a 30, para no gastar los pedidos que da Spotify: sigue la próxima vez que entres.	{} artists left to check. Fluify goes 30 at a time, to save the requests Spotify allows: it continues next time you come in.
+Título	Title
+Duración	Duration
+Cuándo	When

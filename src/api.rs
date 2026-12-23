@@ -69,6 +69,8 @@ pub struct Track {
     pub album_uri: String,
     /// Uri y nombre del artista principal.
     pub artist: Option<(String, String)>,
+    /// Uri y nombre de cada artista. Vacío si de alguno no se sabe.
+    pub crew: Vec<(String, String)>,
     pub cover: String,
     pub ms: u64,
     /// Cuándo sonó, en segundos desde 1970. Cero si no viene al caso.
@@ -1070,6 +1072,7 @@ fn track(v: &Value, album: Option<&Value>) -> Option<Track> {
         album: text(&album["name"]),
         album_uri: text(&album["uri"]),
         artist: first_artist(&v["artists"][0]),
+        crew: items_of(&v["artists"]).iter().map(first_artist).collect::<Option<_>>().unwrap_or_default(),
         cover: match cover(&album["images"]) {
             c if c.is_empty() => cover(&v["images"]),
             c => c,
@@ -1091,6 +1094,10 @@ fn release(v: &Value) -> String {
         (_, Some(year)) => tf!("Álbum de {}", year),
         (_, None) => tr("Álbum").to_owned(),
     }
+}
+
+fn items_of(v: &Value) -> &[Value] {
+    v.as_array().map_or(&[], Vec::as_slice)
 }
 
 pub fn first_artist(v: &Value) -> Option<(String, String)> {

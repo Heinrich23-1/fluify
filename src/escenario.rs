@@ -128,11 +128,10 @@ fn stage_left(w: f32, x: f32) -> f32 {
 
 fn title(app: &App, ui: &mut U, item: &Item, x: f32, art: Rect, room: f32, low: f32) {
     let th = ui.theme;
-    let who = who(app, item);
     if low > 0.98 {
         let room = stage_left(ui.w, x) - x - 30.;
         ui.write(x, art.y + 36., &item.name, b(28.), th.tx, room);
-        ui.write(x, art.y + 68., &who, n(16.), th.t2, room);
+        who(app, ui, item, x, art.y + 68., n(16.), th.t2, room);
         return;
     }
     let mut st = b(76.);
@@ -160,7 +159,7 @@ fn title(app: &App, ui: &mut U, item: &Item, x: f32, art: Rect, room: f32, low: 
             });
             y += tall;
         }
-        ui.write(x, y + 24., &who, n(17.), th.t2, room);
+        who(app, ui, item, x, y + 24., n(17.), th.t2, room);
     });
 }
 
@@ -284,7 +283,7 @@ fn center(app: &mut App, ui: &mut U, r: Rect) {
                 crate::menu::dots(app, ui, end + 22., r.y + 49.);
             }
             ui.write(x, r.y + 37., &app.view.place.title, b(28.), th.tx, end - x - 16.);
-            ui.write(x, r.y + 66., &count(app), n(15.), th.mu, end - x - 16.);
+            count_line(app, ui, x, r.y + 66., n(15.), th.mu, end - x - 16.);
         }
         ui.scroll(key, body, |ui, at| {
             let top = body.y - at + if home_ { 14. } else { 0. };

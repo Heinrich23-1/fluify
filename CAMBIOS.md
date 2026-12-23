@@ -6,6 +6,10 @@ Fluify muestra estas notas después de actualizarse. Cada versión va con su nú
 
 - **Artistas aunque Spotify ponga un límite:** su página muestra lo que se pueda y dice a qué hora vuelve el resto.
 - **Menos pedidos a Spotify:** lo que ya viste de un artista queda guardado un día, y Novedades mira de a 30 artistas.
+- **A un clic:** el nombre de un artista o de un álbum lleva a su página, en las listas, la fila y lo que suena.
+- **Listas más claras:** arriba de las canciones dice título, álbum y duración.
+- **Volumen:** el porcentaje aparece solo mientras sostienes la barra.
+- **Arreglado:** la barra lateral se cierra sin cambiar de color de golpe.
 
 ## 0.6.1
 

@@ -4,6 +4,10 @@
 
 - **Artisti anche quando Spotify mette un limite:** la loro pagina mostra quello che può e dice quando torna il resto.
 - **Meno richieste a Spotify:** ciò che hai visto di un artista resta salvato per un giorno, e Novità controlla 30 artisti alla volta.
+- **A un clic:** il nome di un artista o di un album apre la sua pagina, nelle playlist, nella coda e in ciò che suona.
+- **Playlist più chiare:** sopra i brani ci sono titolo, album e durata.
+- **Volume:** la percentuale appare solo mentre tieni premuta la barra.
+- **Corretto:** la barra laterale si chiude senza cambiare colore di colpo.
 
 ## 0.6.1
 

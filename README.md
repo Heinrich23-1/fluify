@@ -34,7 +34,7 @@ Fluify dibuja su propia interfaz con Direct3D 11, sin un navegador adentro, y so
 - **Cambiar de dispositivo:** pasa la música al teléfono, a un parlante o de vuelta a la PC.
 - **Novedades** de los artistas que sigues, juntas en una página.
 - **Página de cada artista:** sus discos y sencillos, desde cuándo publica, lo último que sacó, algunas canciones y su biografía, traída de Wikipedia.
-- **Cómoda de usar:** los íconos explican qué hacen, la rueda del mouse apretada desplaza rápido y la barra lateral de Riel queda abierta, angosta o automática.
+- **Cómoda de usar:** el nombre de cada artista y álbum lleva a su página, los íconos explican qué hacen, la rueda del mouse apretada desplaza rápido y la barra lateral de Riel queda abierta, angosta o automática.
 - **Menú en cada canción:** agregarla a una lista, crear una lista nueva, quitarla, sumarla a la fila, darle Me gusta, ir al artista o al álbum y copiar el enlace.
 - **Tus listas:** crear, cambiar el nombre o la imagen y borrar, con el botón "Nueva lista" y clic derecho sobre cada una. Las fotos se recortan y achican solas, con vista previa. Al borrar una lista, tiembla y se esfuma.
 - **Tu perfil de Spotify:** nombre, foto, listas, lo que más escuchas y los artistas que sigues. Para editarlo te lleva a Spotify, porque no deja hacerlo desde otras apps.
@@ -209,7 +209,7 @@ Fluify draws its own interface with Direct3D 11, with no browser inside, and onl
 - **Switch devices:** move the music to your phone, a speaker or back to the PC.
 - **New releases** from the artists you follow, on one page.
 - **Artist pages:** albums and singles, first release year, latest release, some songs and their biography, from Wikipedia.
-- **Easy to use:** icons explain what they do, pressing the mouse wheel scrolls fast, and the Rail sidebar can stay open, narrow or automatic.
+- **Easy to use:** every artist and album name opens its page, icons explain what they do, pressing the mouse wheel scrolls fast, and the Rail sidebar can stay open, narrow or automatic.
 - **Song menu:** add to a playlist, create a playlist, remove from a playlist, add to the queue, like, go to the artist or album, and copy the link.
 - **Your playlists:** create, rename and delete them or change their image, with the "New playlist" button and by right-clicking each one. Photos are cropped and resized for you, with a preview. A deleted playlist shakes and fades away.
 - **Your Spotify profile:** name, photo, playlists, top artists and songs, and the artists you follow. To edit it, Fluify opens Spotify, which does not allow other apps to do it.

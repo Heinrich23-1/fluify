@@ -4,6 +4,10 @@
 
 - **Künstler auch dann, wenn Spotify ein Limit setzt:** Ihre Seite zeigt, was möglich ist, und wann der Rest zurückkommt.
 - **Weniger Anfragen an Spotify:** Was du von einem Künstler gesehen hast, bleibt einen Tag gespeichert, und Neuheiten prüft je 30 Künstler.
+- **Ein Klick genügt:** Der Name eines Künstlers oder Albums öffnet seine Seite, in Playlists, der Warteschlange und beim laufenden Song.
+- **Klarere Playlists:** Über den Songs stehen Titel, Album und Dauer.
+- **Lautstärke:** Der Prozentwert erscheint nur, solange du den Regler hältst.
+- **Behoben:** Die Seitenleiste schließt sich ohne plötzlichen Farbwechsel.
 
 ## 0.6.1
 

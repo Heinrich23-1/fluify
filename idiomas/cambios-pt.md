@@ -4,6 +4,10 @@
 
 - **Artistas mesmo quando o Spotify põe um limite:** a página mostra o que for possível e diz a que horas volta o resto.
 - **Menos pedidos ao Spotify:** o que você já viu de um artista fica guardado por um dia, e Lançamentos olha 30 artistas por vez.
+- **A um clique:** o nome de um artista ou álbum leva à página dele, nas playlists, na fila e no que está tocando.
+- **Playlists mais claras:** acima das músicas aparece título, álbum e duração.
+- **Volume:** a porcentagem aparece só enquanto você segura a barra.
+- **Corrigido:** a barra lateral fecha sem mudar de cor de repente.
 
 ## 0.6.1
 

@@ -247,7 +247,7 @@ pub fn track_bar(ui: &mut U, area: Rect, at: f32, slide: Slide, thick: f32, knob
         let x = area.x + (area.w * at).clamp(0., area.w);
         ui.fill(rect(x - dot, area.y + area.h / 2. - dot, dot * 2., dot * 2.), dot, ui.theme.g);
     }
-    if slide == Slide::Volume && (hot || ui.sliding(name)) {
+    if slide == Slide::Volume && ui.sliding(name) {
         ui.tip = Some(((area.x + area.w * at.clamp(0., 1.), area.y + area.h / 2. - 13.), format!("{} %", (at * 100.).round())));
     }
 }
@@ -358,16 +358,101 @@ pub fn heart(app: &App, ui: &mut U, x: f32, y: f32, size: f32, icon: f32, uri: &
     });
 }
 
-/// Artista y álbum, y dónde suena si no es en esta PC.
-pub fn who(app: &App, item: &Item) -> String {
-    let mut text = item.artists.clone();
-    if !item.album.is_empty() {
-        text = format!("{} · {}", text, item.album);
+/// Texto que lleva a otro lado: se aclara y se subraya al señalarlo. Devuelve su ancho.
+#[allow(clippy::too_many_arguments)]
+pub fn link(ui: &mut U, key: u64, x: f32, y: f32, text: &str, st: Style, c: Color, room: f32, act: Act, lift: Option<Act>) -> f32 {
+    if text.is_empty() || room <= 4. {
+        return 0.;
     }
-    match &app.away {
-        Some(a) => tf!("En {}: {}", a.device.name, text),
-        None => text,
+    let wide = ui.measure(text, st).min(room);
+    let hot = ui.hit(key, rect(x - 2., y - st.size * 0.72, wide + 4., st.size * 1.44), act);
+    if let Some(lift) = lift {
+        ui.grip(key, lift);
     }
+    let on = ui.ease(key, f32::from(u8::from(hot)), 18.);
+    let c = blend(c, ui.theme.tx, on);
+    let wide = ui.write(x, y, text, st, c, room);
+    ui.fill(rect(x, (y + st.size * 0.56).round(), wide, 1.), 0., fade(c, 0.8 * on));
+    wide
+}
+
+/// Los artistas de una canción, cada uno con su página. Devuelve su ancho.
+#[allow(clippy::too_many_arguments)]
+pub fn credits(ui: &mut U, key: u64, x: f32, y: f32, t: &Track, st: Style, c: Color, room: f32, lift: Option<Act>) -> f32 {
+    if t.crew.is_empty() {
+        // La música propia no tiene páginas.
+        return ui.write(x, y, &t.artists, st, c, room);
+    }
+    let mut at = 0.;
+    for (i, (uri, name)) in t.crew.iter().enumerate() {
+        if i > 0 {
+            at += ui.write(x + at, y, ",", st, c, room - at) + st.size * 0.28;
+        }
+        // Un nombre cortado a dos letras no dice nada.
+        if i > 0 && room - at < 28. {
+            break;
+        }
+        at += link(ui, id((key, "artista", i)), x + at, y, name, st, c, room - at, Act::Open(artist_tile(uri, name, &t.cover)), lift.clone());
+    }
+    at
+}
+
+pub fn artist_tile(uri: &str, name: &str, cover: &str) -> Tile {
+    Tile { uri: uri.into(), name: name.into(), note: tr("Artista").into(), cover: cover.into(), ..Tile::default() }
+}
+
+pub fn album_tile(t: &Track) -> Tile {
+    Tile { uri: t.album_uri.clone(), name: t.album.clone(), note: t.artists.clone(), cover: t.cover.clone(), ..Tile::default() }
+}
+
+/// El nombre del álbum, que lleva a su página si es de Spotify.
+#[allow(clippy::too_many_arguments)]
+pub fn album_link(ui: &mut U, key: u64, x: f32, y: f32, t: &Track, st: Style, c: Color, room: f32, lift: Option<Act>) -> f32 {
+    if t.album_uri.is_empty() {
+        return ui.write(x, y, &t.album, st, c, room);
+    }
+    link(ui, id((key, "álbum")), x, y, &t.album, st, c, room, Act::Open(album_tile(t)), lift)
+}
+
+/// Artistas y álbum de lo que suena, y dónde suena si no es en esta PC.
+#[allow(clippy::too_many_arguments)]
+pub fn who(app: &App, ui: &mut U, item: &Item, x: f32, y: f32, st: Style, c: Color, room: f32) {
+    let t = as_track(item);
+    let key = id(("quién", st.size as i32));
+    let mut at = match &app.away {
+        Some(a) => ui.write(x, y, &format!("{} ", tf!("En {}:", a.device.name)), st, c, room) + st.size * 0.28,
+        None => 0.,
+    };
+    at += credits(ui, key, x + at, y, &t, st, c, room - at, None);
+    if !t.album.is_empty() && room - at > 40. {
+        at += st.size * 0.28;
+        at += ui.write(x + at, y, "·", st, c, room - at) + st.size * 0.28;
+        album_link(ui, key, x + at, y, &t, st, c, room - at, None);
+    }
+}
+
+/// Dónde va cada dato en una fila de canción: comienzo del título y del álbum, y final.
+fn columns(area: Rect, wide: bool) -> (f32, f32, f32) {
+    let end = area.right() - 12.;
+    // En una fila angosta alcanza con el clic derecho.
+    let (left, right) = (area.x + 118., end - if area.w > 560. { 200. } else { 158. });
+    (left, if wide { left + (right - left) * 0.58 } else { right }, right)
+}
+
+/// Los nombres de las columnas, arriba de las canciones. Devuelve dónde empieza la primera.
+fn column_names(ui: &mut U, x: f32, y: f32, w: f32, wide: bool, dated: bool) -> f32 {
+    let th = ui.theme;
+    let area = rect(x, y, w, 34.);
+    let (left, second, _) = columns(area, wide);
+    let (line, st) = (y + 14., n(14.));
+    ui.label(x + 28., line, "#", st, th.mu, ANY, Align::Center);
+    ui.write(left, line, tr("Título"), st, th.mu, second - left - 14.);
+    if wide {
+        ui.write(second, line, if dated { tr("Cuándo") } else { tr("Álbum") }, st, th.mu, ANY);
+    }
+    ui.label(area.right() - 12., line, tr("Duración"), st, th.mu, ANY, Align::Right);
+    ui.line(rect(x + 8., y + 31., w - 16., 1.), th.ln);
+    y + 40.
 }
 
 /// Lo que suena, como canción de una lista.
@@ -379,6 +464,7 @@ pub fn as_track(i: &Item) -> Track {
         album: i.album.clone(),
         album_uri: i.album_uri.clone(),
         artist: i.artist.clone(),
+        crew: i.crew.clone(),
         cover: i.cover.clone(),
         ms: i.ms,
         ..Track::default()
@@ -431,16 +517,19 @@ fn line(app: &App, ui: &mut U, area: Rect, (list, i, name): (List, usize, u64), 
     let art = rect(area.x + 58., y - 23., 46., 46.).scaled(1. + 0.1 * on);
     ui.cover(art, 5., &t.cover, 0);
     let end = area.right() - 12.;
-    // En una fila angosta alcanza con el clic derecho.
     let dots = area.w > 560.;
-    let (left, right) = (area.x + 118., end - if dots { 200. } else { 158. });
-    let room = if wide { (right - left) * 0.58 } else { right - left };
+    let (left, second, right) = columns(area, wide);
+    let room = second - left;
+    let lift = || Some(Act::Drag(list, i));
     let c = if now { th.g } else { th.tx };
     ui.write(left, y - 10., &t.name, m(16.), c, room - 14.);
-    ui.write(left, y + 12., &t.artists, n(14.), th.mu, room - 14.);
+    credits(ui, name, left, y + 12., t, n(14.), th.mu, room - 14., lift());
     if wide {
-        let when = if t.at > 0 { hora::label(t.at) } else { String::new() };
-        ui.write(left + room, y, if when.is_empty() { &t.album } else { &when }, n(14.), th.mu, right - left - room);
+        if t.at > 0 {
+            ui.write(second, y, &hora::label(t.at), n(14.), th.mu, right - second);
+        } else {
+            album_link(ui, name, second, y, t, n(14.), th.mu, right - second - 10., lift());
+        }
     }
     if on > 0.01 {
         ui.group(on, (0., 0.), 1., (0., 0.), |ui| {
@@ -793,6 +882,21 @@ pub enum Head {
     None,
 }
 
+/// Lo que va debajo del título de una página. En un álbum, los artistas llevan a la suya.
+pub fn count_line(app: &App, ui: &mut U, x: f32, y: f32, st: Style, c: Color, room: f32) {
+    let (text, note) = (count(app), &app.view.place.note);
+    let album = matches!(&app.view.place.source, Some(Source::Item(uri)) if uri.starts_with("spotify:album:"));
+    let known = |name: &str| app.view.tracks.iter().flat_map(|t| &t.crew).find(|a| a.1 == name).cloned();
+    let crew: Option<Vec<_>> = if album && !note.is_empty() { note.split(", ").map(known).collect() } else { None };
+    let (Some(crew), Some(rest)) = (crew, text.strip_prefix(note.as_str())) else {
+        ui.write(x, y, &text, st, c, room);
+        return;
+    };
+    let by = Track { crew, artists: note.clone(), cover: app.view.place.cover.clone(), ..Track::default() };
+    let at = credits(ui, id("artista página"), x, y, &by, st, c, room, None) + st.size * 0.28;
+    ui.write(x + at, y, rest.trim_start(), st, c, room - at);
+}
+
 /// "50 canciones", con lo que ya decía la nota adelante.
 pub fn count(app: &App) -> String {
     let v = &app.view;
@@ -916,7 +1020,7 @@ pub fn page(app: &App, ui: &mut U, x: f32, top: f32, w: f32, body: Rect, head: H
             ui.write(left - 2., at + tall / 2., l, title, th.tx, room);
             at += tall;
         }
-        ui.write(left, at + 22., &count(app), n(16.), th.t2, room);
+        count_line(app, ui, left, at + 22., n(16.), th.t2, room);
         if playable(app) {
             let first = pill(ui, left, art.bottom() - 54., 54., tr("Reproducir"), Some(PLAY), true, Act::PlayAll);
             let second = mix_button(ui, left + first + 10., art.bottom() - 54.);
@@ -977,6 +1081,9 @@ pub fn page(app: &App, ui: &mut U, x: f32, top: f32, w: f32, body: Rect, head: H
         y = filter_row(app, ui, x, y, w, shown.as_ref().map(|s| s.len()));
     }
     let rows = shown.as_ref().map_or(songs.len(), |s| s.len());
+    if rows > 0 {
+        y = column_names(ui, x, y, w, w > 640., songs.iter().any(|t| t.at > 0));
+    }
     let start = y;
     let first = ((body.y - start) / 64.).max(0.) as usize;
     for nth in first..rows {
@@ -1313,8 +1420,15 @@ pub fn aside(app: &App, ui: &mut U, area: Rect) {
     });
     let (x, w) = (area.x + 26., area.w - 52.);
     let y = side - 62.;
-    ui.write(x, y + 18., &item.name, Style { track: -0.028, ..b(28.) }, th.tx, w - 100.);
-    ui.write(x, y + 48., &item.artists, n(16.), th.t2, w - 100.);
+    let track = as_track(&item);
+    let st = Style { track: -0.028, ..b(28.) };
+    // Acá no se ve el nombre del álbum: se llega por el de la canción.
+    if track.album_uri.is_empty() {
+        ui.write(x, y + 18., &item.name, st, th.tx, w - 100.);
+    } else {
+        link(ui, id("título panel"), x, y + 18., &item.name, st, th.tx, w - 100., Act::Open(album_tile(&track)), None);
+    }
+    credits(ui, id("artista panel"), x, y + 48., &track, n(16.), th.t2, w - 100., None);
     heart(app, ui, x + w - 23., y + 36., 46., 22., &item.uri, th.t2);
     progress(app, ui, rect(x, y + 72., w, 20.));
     ui.write(x, y + 103., &clock(app.now.position_ms()), n(14.), th.mu, ANY);
@@ -1377,7 +1491,9 @@ pub fn rail(app: &mut App, ui: &mut U) {
     let area = rect(0., 0., mix(RAIL, RAIL_OPEN, t), ui.h);
     if t > 0.01 {
         if th.glass {
-            ui.glass_only(area, th.rail);
+            // El vidrio se va de a poco, cuando ya no quedan palabras: si no, al final cambia de golpe.
+            let k = (t / 0.45).min(1.);
+            ui.group(k * k * (3. - 2. * k), (0., 0.), 1., (0., 0.), |ui| ui.glass_only(area, th.rail));
         } else {
             if !fixed {
                 ui.shadow(area, 0., 30., 0., fade(th.sh, 0.7 * t));
@@ -1583,8 +1699,7 @@ pub fn big(app: &mut App, ui: &mut U) {
             });
             y += tall;
         }
-        let who = who(app, &item);
-        ui.write(x, y + 26., &who, n(19.), th.t2, w);
+        who(app, ui, &item, x, y + 26., n(19.), th.t2, w);
         y += 76.;
         let bottom = ui.h - 150.;
         if bottom > y + 90. {

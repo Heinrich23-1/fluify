@@ -139,7 +139,7 @@ En esta PC	Su questo PC
 En pausa	In pausa
 En uso	In uso
 En {}	Su {}
-En {}: {}	Su {}: {}
+En {}:	Su {}:
 Encontré Soloist en {}	Ho trovato Soloist in {}
 Enlace copiado	Link copiato
 Entendido	Ho capito
@@ -490,3 +490,6 @@ a las {}	alle {}
 mañana a las {}	domani alle {}
 el {}/{} a las {}	il {}/{} alle {}
 Faltan {} artistas por mirar. Fluify va de a 30, para no gastar los pedidos que da Spotify: sigue la próxima vez que entres.	Mancano {} artisti. Fluify va di 30 in 30, per non consumare le richieste concesse da Spotify: continua la prossima volta che entri.
+Título	Titolo
+Duración	Durata
+Cuándo	Quando

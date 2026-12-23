@@ -139,7 +139,7 @@ En esta PC	Auf diesem PC
 En pausa	Pausiert
 En uso	In Benutzung
 En {}	Auf {}
-En {}: {}	Auf {}: {}
+En {}:	Auf {}:
 Encontré Soloist en {}	Soloist gefunden in {}
 Enlace copiado	Link kopiert
 Entendido	Verstanden
@@ -490,3 +490,6 @@ a las {}	um {}
 mañana a las {}	morgen um {}
 el {}/{} a las {}	am {}.{}. um {}
 Faltan {} artistas por mirar. Fluify va de a 30, para no gastar los pedidos que da Spotify: sigue la próxima vez que entres.	Noch {} Künstler offen. Fluify prüft je 30, um die Anfragen von Spotify zu schonen: Weiter geht es bei deinem nächsten Besuch.
+Título	Titel
+Duración	Dauer
+Cuándo	Wann

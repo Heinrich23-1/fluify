@@ -226,7 +226,7 @@ fn hero(app: &App, ui: &mut U, r: Rect) {
         ui.write(r.x + 27., y + title.size * 0.55, l, title, th.tx, room);
         y += title.size * 1.08;
     }
-    ui.write(r.x + 28., y + 20., &item.artists, n(16.), th.t2, room);
+    credits(ui, id("artista bloque"), r.x + 28., y + 20., &as_track(&item), n(16.), th.t2, room, None);
     let low = r.bottom() - 24. - 29.;
     let icon = if app.now.playing { PAUSE } else { PLAY };
     go(ui, id("tocar bloque"), r.x + 57., low, 58., icon, Act::Toggle);
@@ -358,7 +358,7 @@ fn cover_block(app: &App, ui: &mut U, r: Rect) {
             ui.write(r.x + 27., y + tall / 2., l, title, th.tx, room);
             y += tall;
         }
-        ui.write(r.x + 28., y + 18., &count(app), n(16.), th.t2, room);
+        count_line(app, ui, r.x + 28., y + 18., n(16.), th.t2, room);
         if playable {
             let wide = pill(ui, r.x + 28., r.bottom() - 82., 54., tr("Reproducir"), Some(PLAY), true, Act::PlayAll);
             let more = mix_button(ui, r.x + 38. + wide, r.bottom() - 82.);
@@ -387,7 +387,7 @@ fn bar(app: &App, ui: &mut U, item: &Item) {
     ui.write(r.x + 82., y - 10., &item.name, m(16.), th.tx, side - 90.);
     match &app.away {
         Some(a) => ui.write(r.x + 82., y + 12., &tf!("En {}", a.device.name), m(14.), th.g, side - 90.),
-        None => ui.write(r.x + 82., y + 12., &item.artists, n(14.), th.mu, side - 90.),
+        None => credits(ui, id("artista barra"), r.x + 82., y + 12., &as_track(item), n(14.), th.mu, side - 90., None),
     };
     let x = r.center().0;
     transport(app, ui, x, y - 8., 46., 4.);

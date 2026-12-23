@@ -4,6 +4,10 @@
 
 - **Les artistes même quand Spotify impose une limite:** leur page montre ce qu'elle peut et dit quand le reste revient.
 - **Moins de requêtes à Spotify:** ce que vous avez vu d'un artiste est gardé un jour, et Nouveautés vérifie 30 artistes à la fois.
+- **À un clic:** le nom d'un artiste ou d'un album ouvre sa page, dans les playlists, la file et le titre en cours.
+- **Playlists plus claires:** titre, album et durée sont indiqués au-dessus des titres.
+- **Volume:** le pourcentage s'affiche seulement tant que vous tenez la barre.
+- **Corrigé:** la barre latérale se ferme sans changer brusquement de couleur.
 
 ## 0.6.1
 

@@ -14,7 +14,7 @@ pub struct Last {
 /// Una canción, como se la guarda en los archivos de Fluify.
 pub fn track_json(t: &Track) -> Value {
     json!({"uri": t.uri, "nombre": t.name, "artistas": t.artists, "album": t.album,
-        "album_uri": t.album_uri, "portada": t.cover, "artista": t.artist, "ms": t.ms})
+        "album_uri": t.album_uri, "portada": t.cover, "artista": t.artist, "artistas_uri": t.crew, "ms": t.ms})
 }
 
 pub fn track_from(v: &Value) -> Track {
@@ -26,6 +26,9 @@ pub fn track_from(v: &Value) -> Track {
         album: text("album"),
         album_uri: text("album_uri"),
         artist: v["artista"][0].as_str().zip(v["artista"][1].as_str()).map(|(u, n)| (u.to_owned(), n.to_owned())),
+        crew: v["artistas_uri"].as_array().into_iter().flatten()
+            .map(|a| Some((a[0].as_str()?.to_owned(), a[1].as_str()?.to_owned())))
+            .collect::<Option<_>>().unwrap_or_default(),
         cover: text("portada"),
         ms: v["ms"].as_u64().unwrap_or(0),
         ..Track::default()

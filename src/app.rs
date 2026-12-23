@@ -3202,6 +3202,7 @@ pub fn item_of(t: Track) -> player::Item {
         album: t.album,
         album_uri: t.album_uri,
         artist: t.artist,
+        crew: t.crew,
         cover: t.cover,
         ms: t.ms,
     }

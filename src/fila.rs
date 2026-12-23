@@ -64,6 +64,9 @@ fn fill(item: &mut Item, whole: &Item) {
     or(have.name, &mut item.name);
     or(have.artists, &mut item.artists);
     or(have.cover, &mut item.cover);
+    if !have.crew.is_empty() {
+        item.crew = have.crew;
+    }
 }
 
 impl Undo {
@@ -403,7 +406,7 @@ pub fn draw(app: &App, ui: &mut U) {
             ui.fill(now, 16., fade(th.g, 0.12));
             ui.cover(rect(now.x + 12., now.y + 11., 52., 52.), 8., &item.cover, 0);
             ui.write(now.x + 78., now.y + 27., &item.name, m(16.), th.tx, now.w - 132.);
-            ui.write(now.x + 78., now.y + 49., &item.artists, n(14.), th.t2, now.w - 132.);
+            credits(ui, id("artista fila"), now.x + 78., now.y + 49., &as_track(item), n(14.), th.t2, now.w - 132., None);
             bars(ui, now.right() - 30., now.center().1, 18., th.g, app.now.playing);
             y += 90.;
         }
@@ -450,14 +453,14 @@ pub fn queue(app: &App, ui: &mut U, area: Rect, most: usize, key: u64) {
             ui.context(r, Act::Menu(as_track(q), false));
             let out = rect(r.right() - 42., r.y + 11., 36., 36.);
             let near = ui.hit(name ^ 5, out, Act::LineRemove(i));
-            let on = ui.ease(name, f32::from(u8::from(hot || near)), 16.);
+            let on = ui.ease(name, f32::from(u8::from(hot || near || ui.over(r))), 16.);
             let seen = ui.ease_from(name ^ 7, 0., 1., 7.) * if lifted == Some(i) { 0.35 } else { 1. };
             ui.group(seen, (0., 0.), 1., (0., 0.), |ui| {
                 ui.fill(r, 10., fade(th.ov, on));
                 ui.cover(rect(r.x + 6., r.y + 8., 42., 42.).scaled(1. + 0.08 * on), 5., &q.cover, 0);
                 let room = r.w - 70. - 36. * on;
                 ui.write(r.x + 60., r.y + 20., &q.name, m(15.), th.tx, room);
-                ui.write(r.x + 60., r.y + 40., &q.artists, n(14.), th.mu, room);
+                credits(ui, name, r.x + 60., r.y + 40., &as_track(q), n(14.), th.mu, room, Some(Act::LineLift(i)));
                 if on > 0.01 {
                     ui.icon(CLOSE, out.center().0, out.center().1, 14., 1.8, fade(if near { th.tx } else { th.mu }, on));
                 }

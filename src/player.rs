@@ -44,6 +44,8 @@ pub struct Item {
     pub album: String,
     pub album_uri: String,
     pub artist: Option<(String, String)>,
+    /// Uri y nombre de cada artista. Vacío si de alguno no se sabe.
+    pub crew: Vec<(String, String)>,
     pub cover: String,
     pub ms: u64,
 }
@@ -157,6 +159,9 @@ impl Now {
             if new.artist.is_none() {
                 new.artist.clone_from(&old.artist);
             }
+            if new.crew.is_empty() {
+                new.crew.clone_from(&old.crew);
+            }
             if new.ms == 0 {
                 new.ms = old.ms;
             }
@@ -212,8 +217,11 @@ fn entity(v: &Value) -> Option<Item> {
         .flatten()
         .filter_map(|c| name(&c["entity"]))
         .collect();
+    let crew = d["creators"].as_array().into_iter().flatten();
+    let crew = crew.map(|c| c["entity"]["uri"].as_str().map(str::to_owned).zip(name(&c["entity"])));
     Some(Item {
         uri: uri.to_owned(),
+        crew: crew.collect::<Option<_>>().unwrap_or_default(),
         name: name(v).unwrap_or_default(),
         artists: artists.join(", "),
         album: name(parent).unwrap_or_default(),
