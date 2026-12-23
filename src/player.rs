@@ -1,0 +1,652 @@
+//! Soloist, el reproductor oficial sin ventana de Spotify. Fluify lo instala desde el
+//! zip que baja el usuario, lo mantiene abierto y le habla por un WebSocket local.
+
+use crate::store::data_dir;
+use serde_json::{Value, json};
+use std::fs::{self, File};
+use std::io;
+use std::net::{IpAddr, SocketAddr, TcpStream};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tungstenite::{Message, WebSocket};
+
+pub const DEVICE: &str = "Fluify";
+pub const DOWNLOAD_PAGE: &str =
+    "https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates";
+const ARCHIVE: &str = "soloist_release_windows_x86_64";
+const EXPIRED: i32 = 10;
+/// Cada cuánto se alternan leer y escribir en el WebSocket.
+const TURN: Duration = Duration::from_millis(60);
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub enum Phase {
+    /// Falta el programa o su clave.
+    #[default]
+    Missing,
+    Starting,
+    /// Esperando que se elija Fluify desde la app de Spotify.
+    Pairing,
+    Ready,
+    Expired,
+    Failed(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Item {
+    pub uri: String,
+    pub name: String,
+    pub artists: String,
+    pub album: String,
+    pub album_uri: String,
+    pub artist: Option<(String, String)>,
+    pub cover: String,
+    pub ms: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Repeat {
+    #[default]
+    Off,
+    Context,
+    Track,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Now {
+    pub phase: Phase,
+    pub pid: u32,
+    pub item: Option<Item>,
+    pub playing: bool,
+    pub buffering: bool,
+    pub volume: u8,
+    pub shuffle: bool,
+    pub repeat: Repeat,
+    pub queue: Vec<Item>,
+    anchor: Option<(f64, Instant, f64)>,
+}
+
+impl Now {
+    pub fn position_ms(&self) -> u64 {
+        let Some((start, at, speed)) = self.anchor else {
+            return 0;
+        };
+        let now = start + at.elapsed().as_secs_f64() * 1000.0 * speed;
+        let end = self.item.as_ref().map_or(0, |i| i.ms);
+        (now.max(0.0) as u64).min(if end == 0 { u64::MAX } else { end })
+    }
+
+    /// Mueve la posición sin esperar la confirmación, para que la barra responda.
+    pub fn jump(&mut self, ms: u64) {
+        let speed = self.anchor.map_or(0.0, |(_, _, s)| s);
+        self.anchor = Some((ms as f64, Instant::now(), speed));
+    }
+
+    fn set_position(&mut self, v: &Value) {
+        let Some(ms) = v["position_ms"].as_f64() else {
+            return;
+        };
+        let speed = v["speed"].as_f64().unwrap_or(0.0);
+        let sent = v["timestamp_ms"].as_f64().unwrap_or(0.0);
+        let clock = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0.0, |d| d.as_secs_f64() * 1000.0);
+        // Es el mismo equipo, así que la diferencia de relojes es lo que tardó el aviso.
+        // Fuera de lo razonable se ignora: el usuario pudo cambiar la hora.
+        let late = clock - sent;
+        let late = if sent > 0.0 && (0.0..86_400_000.0).contains(&late) {
+            late
+        } else {
+            0.0
+        };
+        self.anchor = Some((ms + late * speed, Instant::now(), speed));
+    }
+
+    fn set_status(&mut self, v: &Value) {
+        if let Some(status) = v.as_str() {
+            self.playing = matches!(status, "playing" | "buffering");
+            self.buffering = status == "buffering";
+        }
+    }
+
+    fn set_options(&mut self, v: &Value) {
+        if let Some(on) = v["shuffle"].as_bool() {
+            self.shuffle = on;
+        }
+        match v["repeat"].as_str() {
+            Some("off") => self.repeat = Repeat::Off,
+            Some("context") => self.repeat = Repeat::Context,
+            Some("track") => self.repeat = Repeat::Track,
+            _ => {}
+        }
+    }
+
+    fn set_volume(&mut self, v: &Value) {
+        if let Some(n) = v.as_f64() {
+            self.volume = n.clamp(0.0, 100.0) as u8;
+        }
+    }
+
+    fn set_item(&mut self, v: &Value) {
+        let mut new = entity(v);
+        // Algunos avisos traen la canción sin carátula ni artista: se conserva lo sabido.
+        if let (Some(new), Some(old)) = (&mut new, &self.item)
+            && new.uri == old.uri
+        {
+            for (to, from) in [
+                (&mut new.name, &old.name),
+                (&mut new.artists, &old.artists),
+                (&mut new.album, &old.album),
+                (&mut new.album_uri, &old.album_uri),
+                (&mut new.cover, &old.cover),
+            ] {
+                if to.is_empty() {
+                    to.clone_from(from);
+                }
+            }
+            if new.artist.is_none() {
+                new.artist.clone_from(&old.artist);
+            }
+            if new.ms == 0 {
+                new.ms = old.ms;
+            }
+        }
+        self.item = new;
+    }
+
+    /// Aplica un aviso de Soloist. Devuelve el mensaje si era un error.
+    fn apply(&mut self, v: &Value) -> Option<String> {
+        match v["type"].as_str()? {
+            "auth_state" => {
+                self.phase = if v["logged_in"] == true {
+                    Phase::Ready
+                } else {
+                    Phase::Pairing
+                };
+            }
+            "playback_state" => {
+                self.set_item(&v["item"]);
+                self.set_status(&v["status"]);
+                self.set_position(&v["position"]);
+                self.set_volume(&v["volume"]);
+                self.set_options(&v["options"]);
+            }
+            "position_sync" => self.set_position(&v["position"]),
+            "track_changed" => self.set_item(&v["item"]),
+            "playback_changed" => self.set_status(&v["status"]),
+            "volume_changed" => self.set_volume(&v["volume"]),
+            "options_changed" => self.set_options(&v["options"]),
+            "queue_changed" => {
+                self.queue = v["upcoming"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|q| entity(&q["item"]))
+                    .collect();
+            }
+            "error" => return Some(v["message"].as_str().unwrap_or_default().to_owned()),
+            _ => {}
+        }
+        None
+    }
+}
+
+fn entity(v: &Value) -> Option<Item> {
+    let uri = v["uri"].as_str().filter(|u| !u.is_empty())?;
+    let d = &v["decorations"];
+    let name = |v: &Value| v["decorations"]["identity"]["name"].as_str().map(str::to_owned);
+    let parent = &d["parent"]["entity"];
+    let artists: Vec<String> = d["creators"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|c| name(&c["entity"]))
+        .collect();
+    Some(Item {
+        uri: uri.to_owned(),
+        name: name(v).unwrap_or_default(),
+        artists: artists.join(", "),
+        album: name(parent).unwrap_or_default(),
+        album_uri: parent["uri"].as_str().unwrap_or_default().to_owned(),
+        artist: d["creators"][0]["entity"]["uri"].as_str().map(str::to_owned).zip(name(&d["creators"][0]["entity"])),
+        cover: picture(d)
+            .or_else(|| picture(&parent["decorations"]))
+            .unwrap_or_default(),
+        ms: d["playback"]["duration_ms"].as_f64().unwrap_or(0.0) as u64,
+    })
+}
+
+fn picture(decorations: &Value) -> Option<String> {
+    let all = decorations["visual_identity"]["cover"].as_array()?;
+    let url = ["large", "xlarge", "default", "small"]
+        .iter()
+        .find_map(|size| all.iter().find(|c| c["size"].as_str() == Some(size)))
+        .or(all.first())?["url"]
+        .as_str()?;
+    Some(match url.strip_prefix("spotify:image:") {
+        Some(id) => format!("https://i.scdn.co/image/{id}"),
+        None => url.to_owned(),
+    })
+}
+
+enum Order {
+    Say(Value),
+    /// Arranca, o vuelve a arrancar, con esta clave.
+    Start { key: String, volume: Option<u8> },
+}
+
+pub struct Player {
+    orders: Sender<Order>,
+}
+
+impl Player {
+    pub fn new(notify: impl Fn(Now) + Send + 'static, complain: impl Fn(String) + Send + 'static) -> Self {
+        let (orders, inbox) = channel();
+        std::thread::spawn(move || supervise(&inbox, &notify, &complain));
+        Self { orders }
+    }
+
+    pub fn start(&self, key: String, volume: Option<u8>) {
+        let _ = self.orders.send(Order::Start { key, volume });
+    }
+
+    pub fn say(&self, command: &str) {
+        self.send(json!({ "type": "command", "command": command }));
+    }
+
+    pub fn set(&self, command: &str, field: &str, value: impl Into<Value>) {
+        self.send(json!({ "type": "command", "command": command, field: value.into() }));
+    }
+
+    pub fn repeat(&self, mode: Repeat) {
+        // Primero se apaga uno y después se fija el otro, como indica Spotify.
+        let (first, second, on) = match mode {
+            Repeat::Off => ("set_repeat_track", "set_repeat_context", false),
+            Repeat::Context => ("set_repeat_track", "set_repeat_context", true),
+            Repeat::Track => ("set_repeat_context", "set_repeat_track", true),
+        };
+        self.set(first, "enabled", false);
+        self.set(second, "enabled", on);
+    }
+
+    fn send(&self, v: Value) {
+        let _ = self.orders.send(Order::Say(v));
+    }
+}
+
+fn folder() -> PathBuf {
+    data_dir().join("soloist")
+}
+
+fn program() -> PathBuf {
+    #[cfg(feature = "simulado")]
+    if let Some(path) = std::env::var_os("FLUIFY_SOLOIST") {
+        return path.into();
+    }
+    folder().join("programa").join("soloist.exe")
+}
+
+pub fn installed() -> bool {
+    program().is_file()
+}
+
+enum End {
+    /// Llegó otra orden de arranque.
+    Restart(String, Option<u8>),
+    Expired,
+    Died(String),
+    /// La app se está cerrando.
+    Quit,
+}
+
+fn supervise(inbox: &Receiver<Order>, notify: &impl Fn(Now), complain: &impl Fn(String)) {
+    let mut failures = 0u32;
+    let mut pending: Option<(String, Option<u8>)> = None;
+    loop {
+        let (key, volume) = match pending.take() {
+            Some(start) => start,
+            None => match inbox.recv() {
+                Ok(Order::Start { key, volume }) => {
+                    failures = 0;
+                    (key, volume)
+                }
+                Ok(Order::Say(_)) => continue,
+                Err(_) => return,
+            },
+        };
+        let mut now = Now {
+            phase: Phase::Starting,
+            volume: volume.unwrap_or(60),
+            ..Now::default()
+        };
+        notify(now.clone());
+        let began = Instant::now();
+        let end = session(&key, volume, inbox, &mut now, notify, complain);
+        let last_volume = Some(now.volume);
+        now = Now {
+            volume: now.volume,
+            ..Now::default()
+        };
+        match end {
+            End::Quit => return,
+            End::Restart(key, volume) => {
+                failures = 0;
+                pending = Some((key, volume));
+            }
+            End::Expired => {
+                now.phase = Phase::Expired;
+                notify(now);
+            }
+            End::Died(why) => {
+                failures = if began.elapsed() > Duration::from_secs(60) {
+                    1
+                } else {
+                    failures + 1
+                };
+                if failures < 3 {
+                    std::thread::sleep(Duration::from_secs(u64::from(failures)));
+                    pending = Some((key, last_volume));
+                } else {
+                    now.phase = Phase::Failed(why);
+                    notify(now);
+                }
+            }
+        }
+    }
+}
+
+struct Running {
+    child: Child,
+    _leash: Option<crate::sys::Leash>,
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+fn log_file() -> PathBuf {
+    folder().join("registro.txt")
+}
+
+/// La última línea con contenido, sin la clave por si Soloist la hubiera repetido.
+fn last_words(key: &str) -> String {
+    let log = fs::read(log_file()).unwrap_or_default();
+    let log = String::from_utf8_lossy(&log);
+    let line = log.lines().rev().map(str::trim).find(|l| !l.is_empty());
+    let line = line.unwrap_or("Soloist se cerró sin decir por qué.");
+    let line = if key.is_empty() { line.to_owned() } else { line.replace(key, "…") };
+    line.chars().take(220).collect()
+}
+
+fn launch(key: &str, volume: Option<u8>) -> io::Result<Running> {
+    let data = folder().join("datos");
+    fs::create_dir_all(&data)?;
+    // De una ejecución anterior: harían conectar con un puerto que ya no existe.
+    let _ = fs::remove_file(data.join("ws.addr"));
+    let _ = fs::remove_file(data.join("ws.port"));
+    let log = File::create(log_file())?;
+    let mut command = Command::new(program());
+    command
+        .args(["--device-name", DEVICE, "--ws", "127.0.0.1:0", "--api-key", key])
+        .arg("--data-dir")
+        .arg(&data)
+        .arg("--cache-dir")
+        .arg(folder().join("cache"))
+        .args(["--cache-size", "512"])
+        .stdin(Stdio::null())
+        .stdout(log.try_clone()?)
+        .stderr(log);
+    if let Some(v) = volume {
+        command.args(["--initial-volume", &v.to_string()]);
+    }
+    crate::sys::hide_console(&mut command);
+    let child = command.spawn()?;
+    let leash = crate::sys::Leash::new(&child);
+    Ok(Running {
+        child,
+        _leash: leash,
+    })
+}
+
+fn address() -> Option<SocketAddr> {
+    let data = folder().join("datos");
+    let read = |name: &str| fs::read_to_string(data.join(name)).ok();
+    let port: u16 = read("ws.port")?.trim().parse().ok()?;
+    let host = read("ws.addr").unwrap_or_default();
+    let host: IpAddr = host.trim().parse().unwrap_or(IpAddr::from([127, 0, 0, 1]));
+    // Aunque el archivo dijera otra cosa, las órdenes no salen de este equipo.
+    host.is_loopback().then_some(SocketAddr::new(host, port))
+}
+
+fn connect() -> Option<WebSocket<TcpStream>> {
+    let address = address()?;
+    let stream = TcpStream::connect_timeout(&address, Duration::from_secs(2)).ok()?;
+    stream.set_read_timeout(Some(Duration::from_secs(3))).ok()?;
+    let (socket, _) = tungstenite::client(format!("ws://{address}/"), stream).ok()?;
+    socket.get_ref().set_read_timeout(Some(TURN)).ok()?;
+    let _ = socket.get_ref().set_nodelay(true);
+    Some(socket)
+}
+
+fn session(
+    key: &str,
+    volume: Option<u8>,
+    inbox: &Receiver<Order>,
+    now: &mut Now,
+    notify: &impl Fn(Now),
+    complain: &impl Fn(String),
+) -> End {
+    let mut running = match launch(key, volume) {
+        Ok(running) => running,
+        Err(e) => return End::Died(format!("No pude abrir Soloist: {e}")),
+    };
+    now.pid = running.child.id();
+    let started = Instant::now();
+    let mut socket: Option<WebSocket<TcpStream>> = None;
+    loop {
+        if let Ok(Some(status)) = running.child.try_wait() {
+            return if status.code() == Some(EXPIRED) {
+                End::Expired
+            } else {
+                End::Died(last_words(key))
+            };
+        }
+        let Some(ws) = &mut socket else {
+            socket = connect();
+            if socket.is_none() {
+                if started.elapsed() > Duration::from_secs(30) {
+                    return End::Died("Soloist no respondió al arrancar.".into());
+                }
+                match inbox.recv_timeout(Duration::from_millis(200)) {
+                    Ok(Order::Start { key, volume }) => return End::Restart(key, volume),
+                    Err(RecvTimeoutError::Disconnected) => return End::Quit,
+                    _ => {}
+                }
+            }
+            continue;
+        };
+        loop {
+            match inbox.try_recv() {
+                Ok(Order::Say(v)) => {
+                    if ws.send(Message::text(v.to_string())).is_err() {
+                        return End::Died("Se cortó la conexión con Soloist.".into());
+                    }
+                }
+                Ok(Order::Start { key, volume }) => return End::Restart(key, volume),
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => return End::Quit,
+                Err(std::sync::mpsc::TryRecvError::Empty) => break,
+            }
+        }
+        match ws.read() {
+            Ok(Message::Text(message)) => {
+                let Ok(v) = serde_json::from_str::<Value>(&message) else {
+                    continue;
+                };
+                match now.apply(&v) {
+                    Some(error) => complain(error),
+                    None => notify(now.clone()),
+                }
+            }
+            Ok(_) => {}
+            Err(tungstenite::Error::Io(e))
+                if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => {}
+            Err(_) => {
+                // Si se está cerrando solo, en un momento se sabrá su código de salida.
+                std::thread::sleep(Duration::from_millis(500));
+                if let Ok(Some(status)) = running.child.try_wait()
+                    && status.code() == Some(EXPIRED)
+                {
+                    return End::Expired;
+                }
+                return End::Died("Se cortó la conexión con Soloist.".into());
+            }
+        }
+    }
+}
+
+/// El Soloist más nuevo en Descargas, si está: el zip, o la carpeta si ya se descomprimió.
+pub fn find_download() -> Option<PathBuf> {
+    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
+    newest(&PathBuf::from(home).join("Downloads"))
+}
+
+fn newest(folder: &Path) -> Option<PathBuf> {
+    fs::read_dir(folder)
+        .ok()?
+        .flatten()
+        .filter(|e| {
+            let name = e.file_name().to_string_lossy().to_ascii_lowercase();
+            name.starts_with(ARCHIVE)
+                && (name.ends_with(".zip") || e.path().is_dir() && holder(&e.path(), 2).is_some())
+        })
+        .max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok())
+        .map(|e| e.path())
+}
+
+pub fn install(archive: &Path) -> Result<(), String> {
+    unpack(archive, &folder())
+}
+
+/// Descomprime o copia aparte y cambia la carpeta entera al final, sin mezclar versiones.
+fn unpack(archive: &Path, folder: &Path) -> Result<(), String> {
+    let fail = |e: &dyn std::fmt::Display| format!("No pude instalar Soloist: {e}");
+    let (fresh, target) = (folder.join("nuevo"), folder.join("programa"));
+    if fresh.exists() {
+        fs::remove_dir_all(&fresh).map_err(|e| fail(&e))?;
+    }
+    fs::create_dir_all(&fresh).map_err(|e| fail(&e))?;
+    if archive.is_dir() {
+        let source = holder(archive, 2).ok_or("Esa carpeta no contiene soloist.exe.")?;
+        for e in fs::read_dir(source).map_err(|e| fail(&e))?.flatten() {
+            if e.path().is_file() {
+                fs::copy(e.path(), fresh.join(e.file_name())).map_err(|e| fail(&e))?;
+            }
+        }
+    } else {
+        let file = File::open(archive).map_err(|e| fail(&e))?;
+        let mut zip = zip::ZipArchive::new(file).map_err(|_| {
+            "El archivo descargado está incompleto o dañado. Bajalo de nuevo.".to_owned()
+        })?;
+        // `extract` rechaza las rutas que intentan salir de la carpeta.
+        zip.extract(&fresh).map_err(|e| fail(&e))?;
+    }
+    let root = holder(&fresh, 2).ok_or("Ese zip no contiene soloist.exe.")?;
+    if target.exists() {
+        fs::remove_dir_all(&target).map_err(|e| fail(&e))?;
+    }
+    fs::rename(&root, &target).map_err(|e| fail(&e))?;
+    let _ = fs::remove_dir_all(&fresh);
+    Ok(())
+}
+
+/// La carpeta que contiene soloist.exe: el zip puede traerlo dentro de otra.
+fn holder(folder: &Path, depth: u32) -> Option<PathBuf> {
+    if folder.join("soloist.exe").is_file() {
+        return Some(folder.to_owned());
+    }
+    if depth == 0 {
+        return None;
+    }
+    fs::read_dir(folder)
+        .ok()?
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .find_map(|e| holder(&e.path(), depth - 1))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn sigue_los_avisos_del_reproductor() {
+        let mut now = Now::default();
+        now.apply(&json!({"type": "auth_state", "logged_in": false}));
+        assert_eq!(now.phase, Phase::Pairing);
+        now.apply(&json!({"type": "auth_state", "logged_in": true}));
+        assert_eq!(now.phase, Phase::Ready);
+        now.apply(&json!({
+            "type": "playback_state", "status": "playing", "volume": 35,
+            "position": {"position_ms": 5000, "timestamp_ms": 0, "speed": 1.0},
+            "options": {"shuffle": true, "repeat": "track"},
+            "item": {"uri": "spotify:track:1", "decorations": {
+                "identity": {"name": "Tema"},
+                "creators": [{"entity": {"decorations": {"identity": {"name": "Ana"}}}}],
+                "parent": {"entity": {"decorations": {"identity": {"name": "Disco"},
+                    "visual_identity": {"cover": [{"url": "spotify:image:ab", "size": "large"}]}}}},
+                "playback": {"duration_ms": 200000}}}
+        }));
+        let item = now.item.clone().unwrap();
+        assert_eq!((item.artists.as_str(), item.album.as_str()), ("Ana", "Disco"));
+        assert_eq!(item.cover, "https://i.scdn.co/image/ab");
+        assert!(now.playing && now.shuffle && now.repeat == Repeat::Track && now.volume == 35);
+        assert!((5000..5500).contains(&now.position_ms()));
+
+        // La misma canción con menos datos no borra lo que ya se sabía.
+        now.apply(&json!({"type": "track_changed", "item": {"uri": "spotify:track:1"}}));
+        assert_eq!(now.item.unwrap(), item);
+    }
+
+    #[test]
+    fn instala_desde_un_zip_con_carpeta_intermedia() {
+        let base = std::env::temp_dir().join(format!("fluify-zip-{}", std::process::id()));
+        fs::create_dir_all(&base).unwrap();
+        let archive = base.join("soloist_release_windows_x86_64 (1).zip");
+        let mut zip = zip::ZipWriter::new(File::create(&archive).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        zip.start_file("soloist/soloist.exe", options).unwrap();
+        zip.write_all(b"v2").unwrap();
+        zip.finish().unwrap();
+        assert_eq!(newest(&base), Some(archive.clone()));
+
+        let target = base.join("instalado");
+        fs::create_dir_all(target.join("programa")).unwrap();
+        fs::write(target.join("programa/viejo.dll"), b"v1").unwrap();
+        unpack(&archive, &target).unwrap();
+        assert_eq!(fs::read(target.join("programa/soloist.exe")).unwrap(), b"v2");
+        assert!(!target.join("programa/viejo.dll").exists());
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn instala_desde_una_carpeta_ya_descomprimida() {
+        let base = std::env::temp_dir().join(format!("fluify-carpeta-{}", std::process::id()));
+        let source = base.join("soloist_release_windows_x86_64");
+        fs::create_dir_all(&source).unwrap();
+        assert_eq!(newest(&base), None);
+        fs::write(source.join("soloist.exe"), b"v3").unwrap();
+        assert_eq!(newest(&base), Some(source.clone()));
+
+        let target = base.join("instalado");
+        unpack(&source, &target).unwrap();
+        assert_eq!(fs::read(target.join("programa/soloist.exe")).unwrap(), b"v3");
+        // La descarga queda como estaba.
+        assert!(source.join("soloist.exe").exists());
+        fs::remove_dir_all(&base).unwrap();
+    }
+}

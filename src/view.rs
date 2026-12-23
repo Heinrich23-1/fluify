@@ -1,0 +1,1765 @@
+//! Lo que se ve: piezas comunes, la distribución Riel, la portada grande, el buscador y la configuración.
+
+use crate::api::{self, Source, Tile, Track};
+use crate::app::{Act, App, Ask, CLOSING, Field, List, NOTICE, clock};
+use crate::etiquetas::Pick;
+use crate::{hora, login, medidor};
+use crate::player::{self, Item, Phase, Repeat};
+use crate::text::{Style, Weight, style};
+use crate::ui::*;
+use std::time::Duration;
+
+pub const HOME: &str = "M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z";
+pub const HEART: &str = "M12 20S4 15 4 9.200A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.200C20 15 12 20 12 20z";
+pub const PLAY: &str = "M7 4.500v15l12.500-7.500z";
+pub const PAUSE: &str = "M6.500 4.500h4v15h-4zM13.500 4.500h4v15h-4z";
+pub const NEXT: &str = "M5 5v14l10.500-7zM16.500 5H19v14h-2.500z";
+pub const PREV: &str = "M19 5v14L8.500 12zM7.500 5H5v14h2.500z";
+pub const MIX: &str = "M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l2.500-2.500M14.500 9.500 17 7h4M18 4l3 3-3 3";
+pub const REPEAT: &str = "M4 12V9.500A3.500 3.500 0 0 1 7.500 6H19M16 3l3 3-3 3M20 12v2.500a3.500 3.500 0 0 1-3.500 3.500H5M8 21l-3-3 3-3";
+pub const LENS: &str = "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.500 4.500";
+pub const BACK: &str = "M15 5l-7 7 7 7";
+pub const DOWN: &str = "M5 9l7 7 7-7";
+pub const SLIDERS: &str = "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5";
+pub const GROW: &str = "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7";
+pub const ADD: &str = "M4 7h11M4 12h7M4 17h7M17 12v8M13 16h8";
+pub const SOUND: &str = "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11";
+pub const OUTSIDE: &str = "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6";
+pub const CHECK: &str = "M5 12.500l4.500 4.500L19 7.500";
+
+pub const TAG: &str = "M4 4h7.500l8.500 8.500-7.500 7.500L4 11.500zM8.300 8.300h.01";
+pub const CHART: &str = "M5 20v-8M12 20V4M19 20v-5";
+pub const PAD: &str = "M7.500 7h9a5 5 0 0 1 4.900 4l.9 4.600a2.300 2.300 0 0 1-4 2L16 15H8l-2.300 2.600a2.300 2.300 0 0 1-4-2L2.600 11A5 5 0 0 1 7.500 7zM8 9.500v3M6.500 11h3M16 11h.01";
+
+pub const DOTS: &str = "M6 12h.01M12 12h.01M18 12h.01";
+pub const WINDOW: &str = "M4 5h16v14H4zM12 12h6v5h-6z";
+pub const MOON: &str = "M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z";
+pub const WAVE: &str = "M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4";
+pub const POWER: &str = "M12 4v8M7.500 6.500a7.500 7.500 0 1 0 9 0";
+
+const MINIMIZE: &str = "M5 12h14";
+const MAXIMIZE: &str = "M5.500 5.500h13v13h-13z";
+const RESTORE: &str = "M5 8.500h10.500V19H5zM8.500 8.500V5H19v10.500h-3.500";
+const CLOSE: &str = "M5.500 5.500l13 13M18.500 5.500l-13 13";
+/// Windows necesita saber cuál es, para ofrecer los acomodos de Windows 11.
+pub const MAXIMIZE_KEY: u64 = 0xce04;
+
+pub const RAIL: f32 = 88.;
+pub const RAIL_OPEN: f32 = 290.;
+pub const CENTER: u64 = 0xce01;
+pub const QUEUE: u64 = 0xce02;
+pub const SHELF: u64 = 0xce03;
+
+pub type U = Ui<Act>;
+
+pub const fn n(size: f32) -> Style {
+    style(size, Weight::Normal)
+}
+pub const fn m(size: f32) -> Style {
+    style(size, Weight::Medium)
+}
+/// Los títulos van con las letras algo más juntas.
+pub const fn b(size: f32) -> Style {
+    Style { size, weight: Weight::Bold, track: -0.032 }
+}
+pub const ANY: f32 = f32::INFINITY;
+
+pub fn draw(app: &mut App, ui: &mut U) {
+    if let Some(since) = app.ambient
+        && since.elapsed() > Duration::from_millis(1300)
+    {
+        return crate::ambiente::draw(app, ui, since);
+    }
+    if ui.theme.glass {
+        ui.wall();
+    }
+    let step = app.step;
+    if step == 0 || step > 1 {
+        let covered = app.big.as_ref().is_some_and(|b| b.closing.is_none() && b.since.elapsed() > Duration::from_millis(1400));
+        if !covered {
+            let t = curve(OUT, ui.since(app.layout_since, 0., 0.55));
+            let middle = (ui.w / 2., ui.h / 2.);
+            ui.group(t, (0., 0.), mix(0.975, 1., t), middle, |ui| match app.account.layout {
+                1 => crate::bloques::draw(app, ui),
+                2 => crate::escenario::draw(app, ui),
+                _ => riel(app, ui),
+            });
+        }
+        if app.big.is_some() {
+            big(app, ui);
+        }
+        if app.looks.is_some() {
+            looks(app, ui);
+        }
+        if app.finder.is_some() {
+            finder(app, ui);
+        }
+        if app.tagging.is_some() {
+            tagging(app, ui);
+        }
+        crate::menu::draw(app, ui);
+        crate::menu::ask(app, ui);
+        crate::menu::permission(app, ui);
+    }
+    if step != 0 {
+        setup(app, ui);
+    }
+    notice(app, ui);
+    caption(app, ui);
+    if let Some(since) = app.ambient {
+        crate::ambiente::draw(app, ui, since);
+    }
+}
+
+/// Alto de la franja de arriba, que sirve para arrastrar la ventana.
+const GRIP: f32 = 22.;
+
+/// Minimizar, maximizar y cerrar, dibujados sobre lo que haya.
+fn caption(app: &App, ui: &mut U) {
+    let th = ui.theme;
+    ui.block(rect(0., 0., ui.w, GRIP));
+    let (w, h) = (44., 28.);
+    // En Riel quedan encima de la portada.
+    let over_cover = app.account.layout == 0 && app.now.item.is_some() && app.big.is_none();
+    let c = if over_cover || app.step != 0 && !th.light { rgb(0xffffff) } else { th.tx };
+    let middle = if app.maximized { RESTORE } else { MAXIMIZE };
+    for (i, icon) in [MINIMIZE, middle, CLOSE].into_iter().enumerate() {
+        let r = rect(ui.w - w * (3 - i) as f32, 0., w, h);
+        let key = if i == 1 { MAXIMIZE_KEY } else { id(("ventana", i)) };
+        let hot = ui.hit(key, r, Act::Window(i as u8));
+        let on = ui.ease(key, f32::from(u8::from(hot)), 18.);
+        let back = if i == 2 { rgb(0xd93a35) } else { fade(if over_cover { rgb(0xffffff) } else { th.tx }, 0.16) };
+        ui.fill(r, 0., fade(back, on));
+        let c = if i == 2 { blend(c, rgb(0xffffff), on) } else { c };
+        ui.icon(icon, r.center().0, r.center().1, 16., 1.9, c);
+    }
+}
+
+// ---------- Piezas ----------
+
+/// Botón redondo con ícono. Devuelve si el mouse está encima.
+#[allow(clippy::too_many_arguments)]
+pub fn button(ui: &mut U, x: f32, y: f32, size: f32, icon: &'static str, icon_size: f32, line: f32, c: Color, back: Option<Color>, act: Act) -> bool {
+    let name = id((icon, x as i32, y as i32));
+    let area = rect(x - size / 2., y - size / 2., size, size);
+    let hot = ui.hit(name, area, act);
+    let on = ui.ease(name, f32::from(u8::from(hot)), 16.);
+    let push = ui.ease(name ^ 0x99, if ui.is_pressed(name) { 0.92 } else { 1. }, 24.);
+    ui.group(1., (0., 0.), push, (x, y), |ui| {
+        if let Some(back) = back {
+            if ui.theme.glass { ui.card(area, size / 2., back) } else { ui.fill(area, size / 2., back) }
+        }
+        ui.fill(area, size / 2., fade(ui.theme.ov, on));
+        ui.icon(icon, x, y, icon_size, line, c);
+    });
+    hot
+}
+
+/// Botón verde de reproducir.
+pub fn go(ui: &mut U, name: u64, x: f32, y: f32, size: f32, icon: &'static str, act: Act) {
+    let area = rect(x - size / 2., y - size / 2., size, size);
+    let hot = ui.hit(name, area, act);
+    let goal = if ui.is_pressed(name) { 0.95 } else if hot { 1.07 } else { 1. };
+    let k = ui.ease(name, goal, 18.);
+    ui.liquid(name, area.scaled(k), hot, ui.theme.g);
+    ui.icon(icon, x + if icon == PLAY { size * 0.02 } else { 0. }, y, size * 0.43, 0., ui.theme.on);
+}
+
+/// Botón con texto. `strong` es el verde.
+pub fn pill(ui: &mut U, x: f32, y: f32, h: f32, text: &str, icon: Option<&'static str>, strong: bool, act: Act) -> f32 {
+    let st = if strong { Style { weight: Weight::Bold, ..m(16.) } } else { m(16.) };
+    let extra = if icon.is_some() { 32. } else { 0. };
+    let w = ui.measure(text, st) + 48. + extra - if icon.is_some() { 6. } else { 0. };
+    let area = rect(x, y, w, h);
+    let name = id((text, x as i32, y as i32));
+    let hot = ui.hit(name, area, act);
+    let on = ui.ease(name, f32::from(u8::from(hot)), 16.);
+    let c = if strong { ui.theme.on } else { ui.theme.tx };
+    let k = if strong { 1. + on * 0.03 } else { 1. };
+    ui.group(1., (0., 0.), k, area.center(), |ui| {
+        if strong {
+            ui.fill(area, h / 2., ui.theme.g);
+        } else {
+            if ui.theme.glass { ui.card(area, h / 2., ui.theme.s2) } else { ui.fill(area, h / 2., ui.theme.s2) }
+            ui.fill(area, h / 2., fade(ui.theme.ov, on));
+        }
+        let mut at = x + 24.;
+        if let Some(icon) = icon {
+            ui.icon(icon, at + 7., y + h / 2., 22., if icon == PLAY { 0. } else { 1.8 }, c);
+            at += extra - 6.;
+        }
+        ui.write(at, y + h / 2., text, st, c, ANY);
+    });
+    w
+}
+
+/// Barritas que suben y bajan al lado de lo que suena.
+pub fn bars(ui: &mut U, x: f32, y: f32, h: f32, c: Color, playing: bool) {
+    let time = ui.time;
+    let heard = if playing { medidor::levels() } else { None };
+    ui.quick |= heard.is_some();
+    for (i, speed) in [7.5, 5.2, 9.].into_iter().enumerate() {
+        let level = match heard {
+            Some(l) => 0.2 + 0.8 * l[i * 2],
+            None if playing => 0.62 + 0.38 * (time * speed + i as f32 * 1.7).sin(),
+            None => 0.35,
+        };
+        let tall = h * level;
+        ui.fill(rect(x - 6.5 + i as f32 * 5., y + h / 2. - tall, 3., tall), 1.5, c);
+    }
+    ui.idle |= playing;
+}
+
+/// Barra de avance o de volumen, de `at` entre 0 y 1.
+pub fn track_bar(ui: &mut U, area: Rect, at: f32, slide: Slide, thick: f32, knob: bool) {
+    let name = id(("barra", slide_name(slide), area.x as i32, area.y as i32));
+    let hot = ui.slider(name, rect(area.x - 4., area.y, area.w + 8., area.h), slide);
+    let on = ui.ease(name, f32::from(u8::from(hot)), 16.);
+    let h = thick + 3. * on;
+    let y = area.y + (area.h - h) / 2.;
+    ui.fill(rect(area.x, y, area.w, h), h / 2., ui.theme.tr);
+    if at > 0. {
+        ui.fill(rect(area.x, y, (area.w * at).max(h), h), h / 2., ui.theme.g);
+    }
+    let dot = if knob { 7. } else { 7. * on };
+    if dot > 0.5 {
+        let x = area.x + (area.w * at).clamp(0., area.w);
+        ui.fill(rect(x - dot, area.y + area.h / 2. - dot, dot * 2., dot * 2.), dot, ui.theme.g);
+    }
+}
+
+pub fn slide_name(s: Slide) -> u64 {
+    match s {
+        Slide::Seek => 1,
+        Slide::Volume => 2,
+        Slide::Glass => 3,
+        Slide::Size => 4,
+        Slide::Scroll(i) => i,
+    }
+}
+
+pub fn progress(app: &App, ui: &mut U, area: Rect) {
+    let total = app.now.item.as_ref().map_or(0, |i| i.ms);
+    let at = if total == 0 { 0. } else { app.now.position_ms() as f32 / total as f32 };
+    let heard = if app.now.playing { medidor::levels() } else { None };
+    let on = ui.ease(id(("ondas", area.x as i32, area.y as i32)), f32::from(u8::from(heard.is_some())), 6.);
+    track_bar(ui, area, at, Slide::Seek, 5., false);
+    let Some(levels) = heard else { return };
+    (ui.idle, ui.quick) = (true, true);
+    // Lo más nuevo está en la punta de la barra y se va aplacando hacia atrás.
+    let (head, y) = (area.x + area.w * at, area.y + area.h / 2.);
+    let tall = area.h * if ui.w < 400. { 0.8 } else { 1.5 };
+    let c = ui.theme.g;
+    for (i, level) in levels.iter().enumerate() {
+        let x = head - 2. - i as f32 * 5.;
+        if x < area.x + 2. {
+            break;
+        }
+        let h = 5. + tall * level * on * (1. - i as f32 / medidor::PAST as f32).powf(0.8);
+        ui.fill(rect(x - 1.5, y - h / 2., 3., h), 1.5, c);
+    }
+}
+
+pub fn volume(app: &App, ui: &mut U, right: f32, y: f32, w: f32) {
+    ui.icon(SOUND, right - w - 22., y, 20., 1.8, ui.theme.t2);
+    track_bar(ui, rect(right - w, y - 12., w, 24.), f32::from(app.now.volume) / 100., Slide::Volume, 5., true);
+}
+
+pub fn transport(app: &App, ui: &mut U, x: f32, y: f32, size: f32, gap: f32) {
+    let t = ui.theme;
+    let a = size / 2. + gap + 23.;
+    let far = a + 23. + gap + 22.;
+    let mix = if app.now.shuffle { t.g } else { t.t2 };
+    button(ui, x - far, y, 44., MIX, 20., 1.8, mix, None, Act::Shuffle);
+    button(ui, x - a, y, 46., PREV, 24., 0., t.tx, None, Act::Previous);
+    let icon = if app.now.playing { PAUSE } else { PLAY };
+    go(ui, id(("tocar", x as i32, y as i32)), x, y, size, icon, Act::Toggle);
+    button(ui, x + a, y, 46., NEXT, 24., 0., t.tx, None, Act::Next);
+    let on = app.now.repeat != Repeat::Off;
+    button(ui, x + far, y, 44., REPEAT, 20., 1.8, if on { t.g } else { t.t2 }, None, Act::Repeat);
+    if app.now.repeat == Repeat::Track {
+        ui.fill(rect(x + far + 5., y - 14., 13., 13.), 6.5, t.g);
+        ui.label(x + far + 11.5, y - 7.5, "1", m(9.), t.on, ANY, Align::Center);
+    }
+}
+
+pub fn heart(app: &App, ui: &mut U, x: f32, y: f32, size: f32, icon: f32, uri: &str, quiet: Color) {
+    let on = app.liked(uri);
+    let name = id(("corazon", uri, x as i32, y as i32));
+    // Al marcarla late y se llena de abajo hacia arriba, como una gota.
+    let beat = ui.ease(name, f32::from(u8::from(on)), 5.);
+    let k = 1. + (beat * (1. - beat)) * 1.4 * f32::from(u8::from(on));
+    ui.group(1., (0., 0.), k, (x, y), |ui| {
+        let full = beat > 0.995;
+        let line = if full { 0. } else { 1.8 };
+        let c = blend(quiet, ui.theme.g, beat);
+        button(ui, x, y, size, HEART, icon, line, c, None, Act::Like(uri.to_owned()));
+        if !full && beat > 0.01 {
+            ui.filled(HEART, x, y, icon, beat, ui.theme.g);
+        }
+    });
+}
+
+/// Abre el menú de etiquetas. Queda en verde si la canción ya tiene alguna.
+pub fn tag_button(app: &App, ui: &mut U, x: f32, y: f32, size: f32, icon: f32, t: Track, quiet: Color) {
+    let c = if app.tags.tagged(&t.uri) { ui.theme.g } else { quiet };
+    button(ui, x, y, size, TAG, icon, 1.8, c, None, Act::TagMenu(t));
+}
+
+/// Lo que suena, como canción de una lista.
+pub fn as_track(i: &Item) -> Track {
+    Track {
+        uri: i.uri.clone(),
+        name: i.name.clone(),
+        artists: i.artists.clone(),
+        album: i.album.clone(),
+        album_uri: i.album_uri.clone(),
+        artist: i.artist.clone(),
+        cover: i.cover.clone(),
+        ms: i.ms,
+        at: 0,
+    }
+}
+
+/// Fila de canción: número, tapa, nombre, disco, cola, corazón y duración.
+pub fn song(app: &App, ui: &mut U, area: Rect, list: List, i: usize, t: &Track, wide: bool) {
+    let th = ui.theme;
+    let name = id(("fila", i, &t.uri, list as u8));
+    let hot = ui.over(area) && ui.slide.is_none() && app.menu.is_none();
+    let on = ui.ease(name, f32::from(u8::from(hot)), 16.);
+    let now = app.now.item.as_ref().is_some_and(|n| n.uri == t.uri);
+    ui.fill(area, 12., fade(th.ov, on));
+    let y = area.y + area.h / 2.;
+    // La fila entera agranda la portada; el número solo la hace sonar.
+    ui.hit(name, area, Act::Song(list, i, true));
+    ui.context(area, Act::Menu(t.clone(), list == List::View));
+    let quiet = ui.hit(name ^ 2, rect(area.x + 6., y - 22., 44., 44.), Act::Song(list, i, false));
+    if hot {
+        ui.icon(PLAY, area.x + 28., y, 20., 0., th.g);
+        if quiet {
+            ui.stroke(rect(area.x + 8., y - 20., 40., 40.), 20., 1.5, fade(th.g, 0.7));
+        }
+    } else if now {
+        bars(ui, area.x + 28., y, 16., th.g, app.now.playing);
+    } else {
+        ui.label(area.x + 28., y, &(i + 1).to_string(), n(15.), th.mu, ANY, Align::Center);
+    }
+    let art = rect(area.x + 58., y - 23., 46., 46.).scaled(1. + 0.1 * on);
+    ui.cover(art, 5., &t.cover, 0);
+    let end = area.right() - 12.;
+    // En una fila angosta alcanza con el clic derecho.
+    let dots = area.w > 560.;
+    let (left, right) = (area.x + 118., end - if dots { 246. } else { 204. });
+    let room = if wide { (right - left) * 0.58 } else { right - left };
+    let c = if now { th.g } else { th.tx };
+    ui.write(left, y - 10., &t.name, m(16.), c, room - 14.);
+    ui.write(left, y + 12., &t.artists, n(14.), th.mu, room - 14.);
+    if wide {
+        let when = if t.at > 0 { hora::label(t.at) } else { String::new() };
+        ui.write(left + room, y, if when.is_empty() { &t.album } else { &when }, n(14.), th.mu, right - left - room);
+    }
+    if on > 0.01 {
+        ui.group(on, (0., 0.), 1., (0., 0.), |ui| {
+            button(ui, end - 122., y, 44., ADD, 19., 1.8, th.tx, None, Act::Enqueue(t.clone()));
+            if dots {
+                button(ui, end - 212., y, 44., DOTS, 20., 2.8, th.tx, None, Act::Menu(t.clone(), list == List::View));
+            }
+        });
+    }
+    if hot || app.tags.tagged(&t.uri) {
+        tag_button(app, ui, end - 168., y, 44., 19., t.clone(), th.tx);
+    }
+    if hot || app.liked(&t.uri) {
+        heart(app, ui, end - 74., y, 44., 19., &t.uri, th.mu);
+    }
+    ui.label(end, y, &clock(t.ms), n(14.), th.mu, ANY, Align::Right);
+}
+
+/// Lista de lo que sigue.
+pub fn queue(app: &App, ui: &mut U, area: Rect, most: usize, key: u64) {
+    let th = ui.theme;
+    if app.now.queue.is_empty() {
+        for (i, l) in ui.wrap("Poné algo a sonar para llenarla.", n(14.), area.w - 12., 4).iter().enumerate() {
+            ui.write(area.x + 6., area.y + 20. + i as f32 * 20., l, n(14.), th.mu, area.w - 12.);
+        }
+        return;
+    }
+    ui.scroll(key, area, |ui, at| {
+        let count = app.now.queue.len().min(most);
+        let first = (at / 58.) as usize;
+        for (i, q) in app.now.queue.iter().enumerate().take(count).skip(first) {
+            let r = rect(area.x, area.y + i as f32 * 58. - at, area.w, 58.);
+            if r.y > area.bottom() {
+                break;
+            }
+            // Quien estaba más abajo sube cuando avanza la cola.
+            let name = id(("cola", key, i, &q.uri));
+            let hot = ui.hit(name, r, Act::Queue(i));
+            ui.context(r, Act::Menu(as_track(q), false));
+            let on = ui.ease(name, f32::from(u8::from(hot)), 16.);
+            let seen = ui.ease_from(name ^ 7, 0., 1., 7.);
+            ui.group(seen, (0., (1. - seen) * 16.), 1., (0., 0.), |ui| {
+                ui.fill(r, 10., fade(th.ov, on));
+                ui.cover(rect(r.x + 6., r.y + 8., 42., 42.).scaled(1. + 0.08 * on), 5., &q.cover, 0);
+                ui.write(r.x + 60., r.y + 20., &q.name, m(15.), th.tx, r.w - 70.);
+                ui.write(r.x + 60., r.y + 40., &q.artists, n(14.), th.mu, r.w - 70.);
+            });
+        }
+        count as f32 * 58.
+    });
+}
+
+/// Portada de lo que suena, con la salida de la anterior.
+pub fn playing_cover(app: &App, ui: &mut U, r: Rect, radius: f32, tier: usize, ramp: [f32; 4]) {
+    let item = app.now.item.clone().unwrap_or_default();
+    ui.context(r, Act::Menu(as_track(&item), false));
+    let Some(s) = app.swap.as_ref().filter(|s| s.since.elapsed() < Duration::from_millis(1000)) else {
+        ui.picture(r, radius, &item.cover, tier, 1., ramp);
+        return;
+    };
+    let side = if s.ahead { 1. } else { -1. };
+    let out = curve([0.4, 0., 0.8, 0.5], ui.since(s.since, 0., 0.45));
+    let come = curve([0.22, 1., 0.3, 1.], ui.since(s.since, 0.1, 0.7));
+    ui.clipped(r, radius, |ui| {
+        ui.group(1. - out, (-side * out * r.w, 0.), mix(1., 0.86, out), r.center(), |ui| {
+            ui.picture(r, radius, &s.old, tier, 1., ramp);
+        });
+        ui.group(come, (side * (1. - come) * r.w, 0.), mix(0.86, 1., come), r.center(), |ui| {
+            ui.picture(r, radius, &item.cover, tier, 1., ramp);
+        });
+    });
+}
+
+// ---------- Riel ----------
+
+pub fn riel(app: &mut App, ui: &mut U) {
+    let side = (ui.w * 0.278).clamp(330., 400.);
+    let center = rect(RAIL, 0., ui.w - RAIL - side, ui.h);
+    middle(app, ui, center);
+    aside(app, ui, rect(ui.w - side, 0., side, ui.h));
+    rail(app, ui);
+}
+
+pub fn middle(app: &mut App, ui: &mut U, area: Rect) {
+    let th = ui.theme;
+    let (x, w) = (area.x + 32., area.w - 64.);
+    let body = rect(area.x, 84., area.w, area.h - 84.);
+    let key = CENTER ^ id((app.view.place.title.as_str(), app.history.len()));
+    let t = curve(OUT, ui.since(app.view.since, 0., 0.5));
+    let mut end = false;
+    ui.scroll(key, body, |ui, at| {
+        let mut total = 0.;
+        ui.group(t, (0., (1. - t) * 30.), 1., (0., 0.), |ui| {
+            let top = body.y + 18. - at;
+            total = match &app.view.place.source {
+                None => home(app, ui, x, top, w),
+                Some(_) => page(app, ui, x, top, w, body, Head::Full),
+            } - top + 58.;
+        });
+        end = app.view.next.is_some() && !app.view.loading;
+        total
+    });
+    if end && ui.near_end(key) {
+        app.fetch();
+    }
+
+    // Barra de arriba.
+    let y = 46.;
+    back(app, ui, x + 22., y);
+    search_bar(ui, rect(x + 56., y - 22., w - 164., 44.));
+    avatar(app, ui, x + w - 74., y);
+    button(ui, x + w - 22., y, 44., SLIDERS, 20., 1.8, th.tx, Some(th.s2), Act::Looks);
+}
+
+/// Foto de la cuenta, que abre el perfil.
+pub fn avatar(app: &App, ui: &mut U, x: f32, y: f32) {
+    let th = ui.theme;
+    let r = rect(x - 22., y - 22., 44., 44.);
+    let here = app.view.place.source == Some(Source::Profile);
+    if app.profile.photo.is_empty() {
+        button(ui, x, y, 44., crate::menu::PERSON, 20., 1.8, th.tx, Some(th.s2), Act::Profile);
+    } else {
+        let hot = ui.hit(id("perfil"), r, Act::Profile);
+        let on = ui.ease(id("perfil"), f32::from(u8::from(hot)), 16.);
+        ui.cover(r, 22., &app.profile.photo, 0);
+        ui.fill(r, 22., fade(th.ov, on));
+    }
+    if here {
+        ui.stroke(r, 22., 2., th.g);
+    }
+}
+
+/// Botón para cambiar el nombre o la foto, que solo se puede en Spotify.
+pub fn edit_profile(app: &App, ui: &mut U, x: f32, y: f32) -> f32 {
+    let url = format!("https://open.spotify.com/user/{}", api::encode(&app.profile.id));
+    pill(ui, x, y, 54., "Editar en Spotify", Some(OUTSIDE), false, Act::Web(url))
+}
+
+/// Cuadrícula de portadas. Devuelve hasta dónde llega.
+fn grid(ui: &mut U, x: f32, y: f32, w: f32, tiles: &[&Tile], cols: usize) -> f32 {
+    let each = (w - 16. * (cols - 1) as f32) / cols as f32;
+    for (i, tile) in tiles.iter().enumerate() {
+        let r = rect(x + (i % cols) as f32 * (each + 16.), y + (i / cols) as f32 * (each + 74.), each, each + 62.);
+        if ui.visible(r) {
+            square_tile(ui, r, tile);
+        }
+    }
+    y + tiles.len().div_ceil(cols) as f32 * (each + 74.) + 10.
+}
+
+/// Un grupo con título, que empieza mostrando una fila.
+fn group(app: &App, ui: &mut U, x: f32, y: f32, w: f32, name: &'static str, tiles: &[&Tile]) -> f32 {
+    if tiles.is_empty() {
+        return y;
+    }
+    let cols = (w / 170.).floor().max(3.) as usize;
+    heading(ui, x, y + 14., name);
+    let open = app.view.unfolded.contains(&name);
+    if tiles.len() > cols {
+        let text = if open { "Ver menos".to_owned() } else { format!("Ver {}", tiles.len()) };
+        let wide = ui.measure(&text, m(15.)) + 32.;
+        chip(ui, x + w - wide, y - 5., &text, None, Act::Unfold(name));
+    }
+    let shown = if open { tiles.len() } else { tiles.len().min(cols) };
+    grid(ui, x, y + 46., w, &tiles[..shown], cols) + 8.
+}
+
+pub fn search_bar(ui: &mut U, bar: Rect) {
+    let th = ui.theme;
+    let y = bar.y + bar.h / 2.;
+    let hot = ui.hit(id("buscar"), bar, Act::Search);
+    let on = ui.ease(id("buscar"), f32::from(u8::from(hot)), 16.);
+    if th.glass { ui.card(bar, 22., th.s2) } else { ui.fill(bar, 22., th.s2) }
+    ui.fill(bar, 22., fade(th.ov, on * 0.7));
+    ui.icon(LENS, bar.x + 27., y, 18., 1.8, th.t2);
+    ui.write(bar.x + 48., y, "Buscar", n(15.), th.t2, ANY);
+    if bar.w > 200. {
+        key_hint(ui, bar.right() - 10., y, "Ctrl K");
+    }
+}
+
+pub fn back(app: &App, ui: &mut U, x: f32, y: f32) {
+    let can = !app.history.is_empty();
+    let a = ui.ease(id("volver"), if can { 1. } else { 0.4 }, 12.);
+    ui.group(a, (0., 0.), 1., (0., 0.), |ui| {
+        let (c, under) = (ui.theme.tx, ui.theme.s2);
+        button(ui, x, y, 44., BACK, 20., 1.8, c, Some(under), if can { Act::Back } else { Act::Nothing });
+    });
+}
+
+pub fn key_hint(ui: &mut U, right: f32, y: f32, text: &str) {
+    let w = ui.measure(text, n(13.)) + 16.;
+    ui.fill(rect(right - w, y - 12., w, 24.), 6., ui.theme.ov);
+    ui.write(right - w + 8., y, text, n(13.), ui.theme.mu, ANY);
+}
+
+pub fn heading(ui: &mut U, x: f32, y: f32, text: &str) {
+    ui.write(x, y, text, b(24.), ui.theme.tx, ANY);
+}
+
+pub fn home(app: &App, ui: &mut U, x: f32, top: f32, w: f32) -> f32 {
+    let th = ui.theme;
+    let mut y = top;
+    ui.write(x, y + 25., "Volvé a escuchar", Style { track: -0.035, ..b(40.) }, th.tx, w);
+    y += 70.;
+    let lib = &app.library;
+    let some = if lib.recent.len() >= 4 || lib.albums.is_empty() { &lib.recent } else { &lib.albums };
+    let count = some.len().min(((w / 110.) as usize).clamp(4, 8));
+    if count > 0 {
+        strip(app, ui, rect(x, y, w, 330.), &some[..count]);
+    } else if lib.ready {
+        ui.card(rect(x, y, w, 330.), 12., th.sf);
+        ui.label(x + w / 2., y + 165., "Todavía no escuchaste nada. Buscá una canción arriba.", n(16.), th.mu, w - 40., Align::Center);
+    } else {
+        // Mientras carga se ve el lugar que va a ocupar.
+        ui.fill(rect(x, y, w, 330.), 12., fade(th.ov, 0.5));
+    }
+    y += 366.;
+    if lib.ready {
+        heading(ui, x, y + 14., "Tus listas");
+        crate::menu::new_list(ui, x + w, y + 14.);
+        y += 46.;
+        let cols = if w > 800. { 3 } else { 2 };
+        let each = (w - 12. * (cols - 1) as f32) / cols as f32;
+        for (i, tile) in lib.lists.iter().take(cols).enumerate() {
+            wide_tile(ui, rect(x + i as f32 * (each + 12.), y, each, 104.), tile);
+        }
+        y += if lib.lists.is_empty() { 10. } else { 140. };
+    }
+    if !lib.liked.is_empty() {
+        heading(ui, x, y + 14., "Me gusta");
+        y += 40.;
+        for (i, t) in lib.liked.iter().take(5).enumerate() {
+            let r = rect(x, y, w, 64.);
+            if ui.visible(r) {
+                song(app, ui, r, List::Liked, i, t, w > 640.);
+            }
+            y += 64.;
+        }
+    }
+    y
+}
+
+/// Tira de portadas: la que está bajo el mouse se abre y las demás ceden lugar.
+pub fn strip(app: &App, ui: &mut U, area: Rect, tiles: &[Tile]) {
+    let gap = 8.;
+    let over = ui.over(area) && ui.slide.is_none();
+    let now = app.now.item.as_ref().map(|i| i.album.clone()).unwrap_or_default();
+    // El ancho de cada una sale del cuadro anterior, así el mouse elige sobre lo que se ve.
+    let old: Vec<f32> = (0..tiles.len()).map(|i| ui.peek(id(("tira", i)))).collect();
+    let free = area.w - gap * (tiles.len() - 1) as f32;
+    let total: f32 = old.iter().map(|g| 1. + 3.6 * g).sum();
+    let mut x = area.x;
+    let mut chosen = 0;
+    for (i, g) in old.iter().enumerate() {
+        let w = free * (1. + 3.6 * g) / total;
+        if over && ui.mouse.0 >= x - gap / 2. && ui.mouse.0 < x + w + gap / 2. {
+            chosen = i;
+        }
+        x += w + gap;
+    }
+    let grows: Vec<f32> = (0..tiles.len())
+        .map(|i| ui.ease(id(("tira", i)), f32::from(u8::from(i == chosen)), 9.))
+        .collect();
+    let total: f32 = grows.iter().map(|g| 1. + 3.6 * g).sum();
+    let mut x = area.x;
+    for (i, (tile, g)) in tiles.iter().zip(&grows).enumerate() {
+        let w = free * (1. + 3.6 * g) / total;
+        let card = rect(x, area.y, w, area.h);
+        x += w + gap;
+        let name = id(("tapa", i, &tile.uri));
+        ui.hit(name, card, Act::Open(tile.clone()));
+        ui.clipped(card, 12., |ui| {
+            let side = area.h.max(w);
+            let art = rect(card.x + (w - side) / 2., card.y + (area.h - side) / 2., side, side);
+            ui.picture(art, 0., &tile.cover, 1, mix(0.6, 1., *g), [0.; 4]);
+            let a = ((g - 0.55) / 0.45).clamp(0., 1.);
+            if a > 0. {
+                ui.group(a, (0., 0.), 1., (0., 0.), |ui| {
+                    ui.shade(rect(card.x, card.bottom() - 150., w, 150.), rgba(0x00000000), rgba(0x000000e0), false);
+                    ui.write(card.x + 20., card.bottom() - 54., &tile.name, b(23.), rgb(0xffffff), w - 110.);
+                    ui.write(card.x + 20., card.bottom() - 27., &tile.note, n(15.), rgb(0xe0e4e2), w - 110.);
+                    go(ui, name ^ 4, card.right() - 42., card.bottom() - 44., 52., PLAY, Act::PlayTile(tile.uri.clone()));
+                });
+            } else if !now.is_empty() && now == tile.name {
+                bars(ui, card.x + w / 2., card.bottom() - 26., 20., THEMES[0].g, app.now.playing);
+            }
+        });
+    }
+}
+
+/// Clic derecho sobre una lista.
+pub fn list_context(ui: &mut U, r: Rect, tile: &Tile) {
+    if api::split(&tile.uri).is_some_and(|(kind, _)| kind == "playlist") {
+        ui.context(r, Act::ListMenu(tile.clone()));
+    }
+}
+
+/// Dibuja una lista en su lugar. Si se la borró, tiembla y se esfuma.
+pub fn stay(ui: &mut U, key: u64, r: Rect, tile: &Tile, f: impl FnOnce(&mut U, Rect)) {
+    let (r, seen) = ui.slot(key, r);
+    let Some(since) = ui.leaving.iter().find(|l| l.0 == tile.uri).map(|l| l.1) else {
+        if seen < 1. {
+            return ui.group(seen, (0., 0.), 1., (0., 0.), |ui| f(ui, r));
+        }
+        return f(ui, r);
+    };
+    let shake = ui.since(since, 0., 0.6);
+    let gone = ui.since(since, 0.45, 0.55);
+    // Tiembla cada vez más fuerte hasta que empieza a deshacerse.
+    let force = (shake * 5.).min(1.) * mix(2.5, 6., shake) * (1. - gone);
+    let angle = shake * 58.;
+    let shift = (angle.sin() * force, (angle * 1.7).cos() * force * 0.35 - 14. * gone * gone);
+    ui.group((1. - gone) * (1. - gone * 0.3), shift, 1. - 0.12 * gone, r.center(), |ui| f(ui, r));
+    // Mientras se va no se puede tocar.
+    ui.hit(key ^ 0x60e, r, Act::Nothing);
+    if gone <= 0. || gone >= 1. {
+        return;
+    }
+    // El humo sale de toda la tarjeta y sube.
+    let c = ui.theme.t2;
+    let base = r.h.min(r.w).min(150.);
+    for i in 0..18 {
+        let spread = |k: f32| (i as f32 * k).fract();
+        let late = spread(0.37) * 0.35;
+        let t = ((gone - late) / (1. - late)).clamp(0., 1.);
+        if t <= 0. {
+            continue;
+        }
+        let size = base * mix(0.3, 0.8 + 0.3 * spread(0.71), t);
+        let x = r.x + r.w * mix(0.08, 0.92, spread(0.618)) + (t * 5. + i as f32).sin() * 6.;
+        let y = r.y + r.h * mix(0.2, 0.95, spread(0.445)) - base * 0.45 * t;
+        ui.glow(rect(x - size / 2., y - size / 2., size, size), fade(c, 0.3 * (1. - t) * (t * 6.).min(1.)));
+    }
+}
+
+pub fn wide_tile(ui: &mut U, r: Rect, tile: &Tile) {
+    stay(ui, id(("lugar lista", &tile.uri)), r, tile, |ui, r| wide(ui, r, tile));
+}
+
+fn wide(ui: &mut U, r: Rect, tile: &Tile) {
+    let th = ui.theme;
+    let name = id(("lista", &tile.uri));
+    let hot = ui.hit(name, r, Act::Open(tile.clone())) || ui.over(r);
+    list_context(ui, r, tile);
+    let on = ui.ease(name, f32::from(u8::from(hot)), 12.);
+    ui.card(r, 12., th.sf);
+    ui.clipped(r, 12., |ui| {
+        ui.crop = 1. + 0.07 * on;
+        ui.picture(rect(r.x, r.y, r.h, r.h), 0., &tile.cover, 1, mix(1., 0.7, on), [0.; 4]);
+        ui.crop = 1.;
+    });
+    ui.fill(r, 12., fade(th.ov, on * 0.5));
+    let lines = ui.wrap(&tile.name, m(16.), r.w - r.h - 30., 2);
+    let mut y = r.y + r.h / 2. - 10. * lines.len() as f32;
+    for l in &lines {
+        ui.write(r.x + r.h + 16., y, l, m(16.), th.tx, r.w - r.h - 28.);
+        y += 20.;
+    }
+    ui.write(r.x + r.h + 16., y + 3., &tile.note, n(14.), th.mu, r.w - r.h - 28.);
+    if on > 0.02 {
+        ui.group(on, (0., (1. - on) * 12.), 1., (0., 0.), |ui| {
+            go(ui, name ^ 4, r.x + 52., r.y + 52., 44., PLAY, Act::PlayTile(tile.uri.clone()));
+        });
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Head {
+    /// Portada, título y botones.
+    Full,
+    /// Sin encabezado: lo pone otro bloque.
+    None,
+}
+
+/// "50 canciones", con lo que ya decía la nota adelante.
+pub fn count(app: &App) -> String {
+    let v = &app.view;
+    let note = &v.place.note;
+    let count = v.tracks.len();
+    if count == 0 || v.place.source == Some(Source::Profile) {
+        return note.clone();
+    }
+    let more = match (v.next.is_some(), note.is_empty()) {
+        (true, true) => "Más de ",
+        (true, false) => "más de ",
+        _ => "",
+    };
+    let songs = format!("{more}{count} {}", if count == 1 { "canción" } else { "canciones" });
+    if note.is_empty() { songs } else { format!("{note}, {songs}") }
+}
+
+pub fn is_artist(app: &App) -> bool {
+    matches!(&app.view.place.source, Some(Source::Item(u)) if u.starts_with("spotify:artist:"))
+}
+
+/// Ícono de las páginas que no tienen portada propia, y el grosor de su línea.
+pub fn emblem(app: &App) -> Option<(&'static str, f32)> {
+    match app.view.place.source {
+        Some(Source::Liked) => Some((HEART, 0.)),
+        Some(Source::Tags) => Some((TAG, 1.6)),
+        Some(Source::Stats(_)) => Some((CHART, 2.6)),
+        Some(Source::Profile) if app.view.place.cover.is_empty() => Some((crate::menu::PERSON, 1.4)),
+        _ => None,
+    }
+}
+
+/// Botón chico que queda marcado. Devuelve su ancho.
+pub fn chip(ui: &mut U, x: f32, y: f32, text: &str, mark: Option<Color>, act: Act) -> f32 {
+    let th = ui.theme;
+    let w = ui.measure(text, m(15.)) + 32.;
+    let r = rect(x, y, w, 38.);
+    let key = id(("ficha", text));
+    let hot = ui.hit(key, r, act);
+    let on = ui.ease(key, f32::from(u8::from(hot)), 16.);
+    if th.glass { ui.card(r, 19., th.s2) } else { ui.fill(r, 19., th.s2) }
+    if let Some(c) = mark {
+        ui.fill(r, 19., fade(c, 0.18));
+        ui.stroke(r, 19., 1.5, c);
+    }
+    ui.fill(r, 19., fade(th.ov, on));
+    ui.write(x + 16., y + 19., text, m(15.), mark.unwrap_or(th.tx), ANY);
+    w
+}
+
+pub fn warning(ui: &U) -> Color {
+    if ui.theme.light { rgb(0xa8321f) } else { rgb(0xff9b85) }
+}
+
+/// Las etiquetas para combinar.
+pub fn tag_row(app: &App, ui: &mut U, x: f32, top: f32, w: f32) -> f32 {
+    let th = ui.theme;
+    if app.tags.all.is_empty() {
+        return top;
+    }
+    let (mut at, mut y) = (x, top);
+    for (i, tag) in app.tags.all.iter().enumerate() {
+        let (text, mark) = match tag.pick {
+            Pick::Off => (format!("{}  {}", tag.name, tag.tracks.len()), None),
+            Pick::With => (format!("Con {}", tag.name), Some(th.g)),
+            Pick::Without => (format!("Sin {}", tag.name), Some(warning(ui))),
+        };
+        let wide = ui.measure(&text, m(15.)) + 32.;
+        if at > x && at + wide > x + w {
+            (at, y) = (x, y + 46.);
+        }
+        at += chip(ui, at, y, &text, mark, Act::TagTurn(i)) + 8.;
+    }
+    y += 50.;
+    let picked: Vec<usize> = (0..app.tags.all.len()).filter(|i| app.tags.all[*i].pick != Pick::Off).collect();
+    let with = app.tags.all.iter().filter(|t| t.pick == Pick::With).count();
+    if with > 1 {
+        let text = if app.tags.every { "Con todas a la vez" } else { "Con cualquiera de ellas" };
+        chip(ui, x, y, text, None, Act::TagEvery);
+        y += 50.;
+    } else if let [only] = picked[..] {
+        let text = if app.doomed == Some(only) { "Tocá otra vez para borrarla" } else { "Borrar esta etiqueta" };
+        let mark = (app.doomed == Some(only)).then(|| warning(ui));
+        chip(ui, x, y, text, mark, Act::TagRemove(only));
+        y += 50.;
+    } else if picked.is_empty() {
+        ui.write(x, y + 12., "Un toque suma la etiqueta, dos la dejan afuera.", n(14.), th.mu, w);
+        y += 34.;
+    }
+    y + 8.
+}
+
+pub fn range_row(ui: &mut U, x: f32, y: f32, range: u8) -> f32 {
+    let mut at = x;
+    for (i, name) in ["Último mes", "Seis meses", "Un año", "Historial"].into_iter().enumerate() {
+        let mark = (usize::from(range) == i).then_some(ui.theme.g);
+        at += chip(ui, at, y, name, mark, Act::Stats(i as u8)) + 8.;
+    }
+    y + 60.
+}
+
+/// Tiene sentido ofrecer Reproducir y Mezclar.
+pub fn playable(app: &App) -> bool {
+    let v = &app.view;
+    let bare = app.shown_list().is_some() && v.next.is_none() && !v.loading && v.problem.is_empty();
+    let empty = v.tracks.is_empty() && (bare || matches!(v.place.source, Some(Source::Tags | Source::Stats(_))));
+    !empty && !is_artist(app) && v.place.source != Some(Source::Profile) && !matches!(app.view.place.source, Some(Source::Search(_)))
+}
+
+/// Una lista, un álbum, un artista, Me gusta o los resultados de una búsqueda.
+pub fn page(app: &App, ui: &mut U, x: f32, top: f32, w: f32, body: Rect, head: Head) -> f32 {
+    let th = ui.theme;
+    let v = &app.view;
+    let place = &v.place;
+    let mut y = top;
+    let searching = matches!(place.source, Some(Source::Search(_)));
+    let own = place.source == Some(Source::Profile);
+    if head == Head::None {
+    } else if searching {
+        ui.write(x, y + 25., &place.title, Style { track: -0.035, ..b(34.) }, th.tx, w);
+        y += 70.;
+    } else {
+        let size = 260f32.min(w * 0.36);
+        let art = rect(x, y, size, size);
+        let cover = if place.cover.is_empty() { v.tracks.first().map_or("", |t| t.cover.as_str()) } else { &place.cover };
+        if let Some((icon, line)) = emblem(app) {
+            if own {
+                ui.fill(art, size / 2., th.g);
+            } else {
+                ui.shade(art, th.g, blend(th.g, th.bg, 0.65), false);
+            }
+            ui.icon(icon, art.center().0, art.center().1, size * 0.4, line, th.on);
+        } else {
+            ui.cover(art, if own { size / 2. } else { 12. }, cover, 1);
+        }
+        let left = x + size + 30.;
+        let room = x + w - left;
+        // El título más grande que entre en dos renglones.
+        let mut title = Style { track: -0.038, ..b(58.) };
+        let mut lines = ui.wrap(&place.title, title, room, 9);
+        for smaller in [46., 36., 28.] {
+            if lines.len() <= 2 && lines.iter().all(|l| ui.measure(l, title) <= room) {
+                break;
+            }
+            title.size = smaller;
+            lines = ui.wrap(&place.title, title, room, 9);
+        }
+        lines.truncate(3);
+        let tall = title.size * 1.08;
+        let mut at = art.bottom() - 54. - 22. - 20. - 14. - tall * lines.len() as f32;
+        for l in &lines {
+            ui.write(left - 2., at + tall / 2., l, title, th.tx, room);
+            at += tall;
+        }
+        ui.write(left, at + 22., &count(app), n(16.), th.t2, room);
+        if playable(app) {
+            let first = pill(ui, left, art.bottom() - 54., 54., "Reproducir", Some(PLAY), true, Act::PlayAll);
+            let second = pill(ui, left + first + 10., art.bottom() - 54., 54., "Mezclar", None, false, Act::Mix);
+            if let Some(Source::Item(uri)) = &place.source {
+                button(ui, left + first + second + 47., art.bottom() - 27., 54., OUTSIDE, 20., 1.8, th.t2, None, Act::Web(api::web_link(uri)));
+                crate::menu::dots(app, ui, left + first + second + 99., art.bottom() - 27.);
+            }
+        } else if own {
+            edit_profile(app, ui, left, art.bottom() - 54.);
+        } else {
+            crate::menu::dots(app, ui, left + 14., art.bottom() - 27.);
+        }
+        y = art.bottom() + 32.;
+    }
+
+    match &place.source {
+        Some(Source::Tags) => y = tag_row(app, ui, x, y, w),
+        Some(Source::Stats(range)) => y = range_row(ui, x, y, *range),
+        _ => {}
+    }
+    if own {
+        let lists: Vec<&Tile> = app.library.lists.iter().filter(|l| app.own(l)).collect();
+        y = group(app, ui, x, y, w, "Tus listas", &lists);
+        for (name, tiles) in &v.groups {
+            y = group(app, ui, x, y, w, name, &tiles.iter().collect::<Vec<_>>());
+        }
+        if !v.tracks.is_empty() {
+            heading(ui, x, y + 14., "Canciones que más escuchás");
+            y += 40.;
+        }
+    }
+    let titled = searching || matches!(place.source, Some(Source::Stats(_)));
+
+    if !v.tiles.is_empty() {
+        let cols = (w / 200.).floor().max(3.);
+        y = grid(ui, x, y, w, &v.tiles.iter().collect::<Vec<_>>(), cols as usize);
+        if titled && !v.tracks.is_empty() {
+            heading(ui, x, y + 14., "Canciones");
+            y += 40.;
+        }
+    }
+    let start = y;
+    let first = ((body.y - start) / 64.).max(0.) as usize;
+    for (i, t) in v.tracks.iter().enumerate().skip(first) {
+        let r = rect(x, start + i as f32 * 64., w, 64.);
+        if r.y > body.bottom() {
+            break;
+        }
+        // Las primeras entran de a una.
+        let late = ui.since(v.since, (i as f32).min(9.) * 0.035, 0.45);
+        let k = curve(OUT, late);
+        ui.group(k, (0., (1. - k) * 22.), 1., (0., 0.), |ui| song(app, ui, r, List::View, i, t, w > 640.));
+    }
+    y += v.tracks.len() as f32 * 64.;
+    let empty = v.tracks.is_empty() && v.tiles.is_empty() && v.groups.is_empty();
+    if v.loading || (empty && v.next.is_some()) {
+        spinner(ui, x + w / 2., y + 40.);
+        y += 80.;
+    } else if v.partial {
+        y += 20.;
+        for l in ui.wrap("Para mostrar lo que más escuchás y los artistas que seguís, Spotify pide un permiso que Fluify antes no usaba.", n(16.), w, 4) {
+            ui.write(x, y + 14., &l, n(16.), th.mu, w);
+            y += 26.;
+        }
+        y = permit(app, ui, x, y);
+    } else if empty {
+        let text = if !v.problem.is_empty() {
+            v.problem.as_str()
+        } else if searching {
+            "No encontré nada con ese nombre."
+        } else if place.source == Some(Source::Liked) {
+            "Todavía no marcaste ninguna canción. Tocá el corazón de una y aparece acá."
+        } else if place.source == Some(Source::Tags) {
+            if app.tags.all.is_empty() {
+                "Pasá el mouse por una canción, tocá el ícono de etiqueta y poné un nombre, por ejemplo gym o noche."
+            } else {
+                "Ninguna canción cumple con esa combinación."
+            }
+        } else if app.shown_list().is_some() {
+            "Esta lista está vacía. Hacé clic derecho en cualquier canción y elegí Agregar a una lista."
+        } else {
+            "Acá todavía no hay nada."
+        };
+        for l in ui.wrap(text, n(16.), w, 4) {
+            ui.write(x, y + 14., &l, n(16.), th.mu, w);
+            y += 26.;
+        }
+        if matches!(place.source, Some(Source::Stats(_))) && !v.problem.is_empty() {
+            y = permit(app, ui, x, y);
+        }
+    }
+    y
+}
+
+fn permit(app: &App, ui: &mut U, x: f32, y: f32) -> f32 {
+    let text = if app.logging_in { "Seguí en el navegador…" } else { "Dar permiso" };
+    pill(ui, x, y + 14., 48., text, None, true, if app.logging_in { Act::Nothing } else { Act::LogIn });
+    y + 80.
+}
+
+/// Menú de etiquetas de una canción.
+pub fn tagging(app: &App, ui: &mut U) {
+    let th = ui.theme;
+    let Some(open) = &app.tagging else { return };
+    let t = curve(OUT, ui.since(open.since, 0., 0.25));
+    ui.hit(id("fuera"), rect(0., 0., ui.w, ui.h), Act::TagClose);
+    let all = &app.tags.all;
+    let rows = all.len().min(6) as f32;
+    let (w, h) = (320., 146. + rows * 44.);
+    // Al lado del clic, sin salirse de la ventana.
+    let x = (open.from.0 - w + 30.).clamp(12., (ui.w - w - 12.).max(12.));
+    let y = (open.from.1 + 24.).min(ui.h - h - 12.).max(12.);
+    let r = rect(x, y, w, h);
+    ui.group(t, (0., (1. - t) * -12.), mix(0.96, 1., t), open.from, |ui| {
+        ui.float(r, 18., th.pop);
+        ui.block(r);
+        ui.write(r.x + 20., r.y + 28., "Etiquetas", b(17.), th.tx, ANY);
+        ui.write(r.x + 20., r.y + 51., &open.track.name, n(14.), th.mu, w - 40.);
+        let body = rect(r.x + 8., r.y + 70., w - 16., rows * 44.);
+        ui.scroll(id("etiquetas"), body, |ui, at| {
+            for (i, tag) in all.iter().enumerate() {
+                let row = rect(body.x, body.y + i as f32 * 44. - at, body.w, 44.);
+                let key = id(("etiqueta", i));
+                let hot = ui.hit(key, row, Act::TagSet(i));
+                let on = ui.ease(key, f32::from(u8::from(hot)), 16.);
+                ui.fill(row, 10., fade(th.ov, on));
+                let has = ui.ease(key ^ 6, f32::from(u8::from(app.tags.has(i, &open.track.uri))), 16.);
+                let dot = rect(row.x + 12., row.y + 11., 22., 22.);
+                ui.stroke(dot, 7., 1.5, blend(th.mu, th.g, has));
+                ui.fill(dot, 7., fade(th.g, has));
+                ui.icon(CHECK, dot.center().0, dot.center().1, 15., 2.6, fade(th.on, has));
+                ui.write(row.x + 46., row.y + 22., &tag.name, m(15.), th.tx, row.w - 60.);
+            }
+            all.len() as f32 * 44.
+        });
+        let line = rect(r.x + 16., r.bottom() - 60., w - 32., 44.);
+        box_field(app, ui, Field::Tag, line, "Nueva etiqueta y Enter");
+    });
+}
+
+pub fn square_tile(ui: &mut U, r: Rect, tile: &Tile) {
+    stay(ui, id(("lugar cuadro", &tile.uri)), r, tile, |ui, r| square(ui, r, tile));
+}
+
+fn square(ui: &mut U, r: Rect, tile: &Tile) {
+    let th = ui.theme;
+    let name = id(("cuadro", &tile.uri));
+    let hot = ui.hit(name, r, Act::Open(tile.clone())) || ui.over(r);
+    list_context(ui, r, tile);
+    let on = ui.ease(name, f32::from(u8::from(hot)), 12.);
+    let round = tile.uri.starts_with("spotify:artist:");
+    let art = rect(r.x, r.y - 4. * on, r.w, r.w);
+    ui.cover(art, if round { r.w / 2. } else { 12. }, &tile.cover, 1);
+    ui.write(r.x, r.y + r.w + 20., &tile.name, m(15.), th.tx, r.w);
+    ui.write(r.x, r.y + r.w + 41., &tile.note, n(14.), th.mu, r.w);
+    if on > 0.02 && !round {
+        ui.group(on, (0., (1. - on) * 12.), 1., (0., 0.), |ui| {
+            go(ui, name ^ 4, art.right() - 34., art.bottom() - 34., 46., PLAY, Act::PlayTile(tile.uri.clone()));
+        });
+    }
+}
+
+pub fn spinner(ui: &mut U, x: f32, y: f32) {
+    let time = ui.time;
+    for i in 0..3 {
+        let up = ((time * 5. - i as f32 * 0.7).sin() * 0.5 + 0.5) * 8.;
+        ui.fill(rect(x - 17. + i as f32 * 13., y - up, 8., 8.), 4., fade(ui.theme.g, 0.5 + up / 16.));
+    }
+    ui.moving = true;
+}
+
+/// Panel derecho: lo que suena, los controles y lo que sigue.
+pub fn aside(app: &App, ui: &mut U, area: Rect) {
+    let th = ui.theme;
+    if th.glass {
+        ui.card(area, 0., th.sf);
+    } else {
+        ui.line(rect(area.x - 1., 0., 1., area.h), th.ln);
+    }
+    // En una ventana baja la portada se achica, para que la cola tenga lugar.
+    let side = area.w.min(ui.h * 0.46);
+    let art = rect(area.x, 0., area.w, side);
+    let Some(item) = app.now.item.clone() else {
+        ui.icon(NOTE, area.center().0, side / 2., 90., 1.2, fade(th.mu, 0.5));
+        ui.label(area.center().0, side - 40., "Elegí algo para escuchar", m(17.), th.t2, area.w - 40., Align::Center);
+        if app.now.phase != Phase::Ready {
+            let text = match app.now.phase {
+                Phase::Starting => "Abriendo el reproductor…",
+                Phase::Pairing => "Falta vincular el reproductor",
+                _ => "Falta configurar el reproductor",
+            };
+            ui.label(area.center().0, side - 10., text, n(14.), th.mu, area.w - 40., Align::Center);
+            if app.now.phase != Phase::Starting {
+                let w = ui.measure("Configurarlo", m(16.)) + 48.;
+                pill(ui, area.center().0 - w / 2., side + 18., 48., "Configurarlo", None, true, Act::SetUp);
+            }
+        }
+        return;
+    };
+    let hot = ui.hit(id("portada"), art, Act::Grow) || ui.over(art);
+    // La tapa se vuelve transparente hacia abajo: sirve para cualquier fondo.
+    playing_cover(app, ui, art, 0., 2, [1., side, side * 0.54, 0.]);
+    // Para que se lean los botones de la ventana, que van encima.
+    ui.shade(rect(area.x, 0., area.w, 72.), rgba(0x00000090), rgba(0x00000000), false);
+    let on = ui.ease(id("portada"), if hot { 1. } else { 0.75 }, 12.);
+    ui.group(on, (0., 0.), 1., (0., 0.), |ui| {
+        button(ui, area.right() - 40., 56., 44., GROW, 19., 1.8, rgb(0xffffff), None, Act::Grow);
+        ui.fill(rect(area.right() - 62., 34., 44., 44.), 22., rgba(0x000000a0));
+        ui.icon(GROW, area.right() - 40., 56., 19., 1.8, rgb(0xffffff));
+    });
+    let (x, w) = (area.x + 26., area.w - 52.);
+    let y = side - 62.;
+    ui.write(x, y + 18., &item.name, Style { track: -0.028, ..b(28.) }, th.tx, w - 100.);
+    ui.write(x, y + 48., &item.artists, n(16.), th.t2, w - 100.);
+    heart(app, ui, x + w - 23., y + 36., 46., 22., &item.uri, th.t2);
+    tag_button(app, ui, x + w - 67., y + 36., 44., 21., as_track(&item), th.t2);
+    progress(app, ui, rect(x, y + 72., w, 20.));
+    ui.write(x, y + 101., &clock(app.now.position_ms()), n(14.), th.mu, ANY);
+    ui.label(x + w, y + 101., &clock(item.ms), n(14.), th.mu, ANY, Align::Right);
+    transport(app, ui, area.center().0, y + 147., 64., 12.);
+    ui.write(x, y + 209., "Fila de reproducción", m(15.), th.tx, ANY);
+    volume(app, ui, x + w, y + 209., 84.);
+    let top = y + 230.;
+    if area.h > top + 40. {
+        queue(app, ui, rect(area.x + 20., top, area.w - 40., area.h - top), 60, QUEUE);
+    }
+}
+
+/// Biblioteca a la izquierda: angosta, y se abre al acercar el mouse.
+pub fn rail(app: &mut App, ui: &mut U) {
+    let th = ui.theme;
+    let held = id("riel");
+    let wide = ui.peek(held);
+    let over = ui.inside && ui.slide.is_none() && ui.mouse.0 < mix(RAIL, RAIL_OPEN, wide) && ui.over(rect(0., 0., RAIL_OPEN, ui.h))
+        && app.big.is_none() && app.finder.is_none() && app.step == 0;
+    let t = ui.ease(held, f32::from(u8::from(over)), 11.);
+    let area = rect(0., 0., mix(RAIL, RAIL_OPEN, t), ui.h);
+    if t > 0.01 {
+        if th.glass {
+            ui.glass_only(area, th.rail);
+        } else {
+            ui.shadow(area, 0., 30., 0., fade(th.sh, 0.7 * t));
+            ui.fill(area, 0., blend(th.bg, th.rail, t));
+        }
+    }
+    ui.block(area);
+    ui.line(rect(area.w, 0., 1., area.h), th.ln);
+    let words = ((t - 0.35) / 0.65).clamp(0., 1.);
+    let slip = (1. - words) * -10.;
+    let mut more = false;
+    ui.clipped(area, 0., |ui| {
+        ui.logo(44., 46., 34.);
+        ui.group(words, (slip, 0.), 1., (0., 0.), |ui| {
+            ui.write(74., 46., "fluify", b(20.), th.tx, ANY);
+        });
+        let source = &app.view.place.source;
+        let nav = [("Inicio", HOME, Act::Home, source.is_none()), ("Me gusta", HEART, Act::Likes, *source == Some(Source::Liked)),
+            ("Etiquetas", TAG, Act::Tags, *source == Some(Source::Tags)),
+            ("Estadísticas", CHART, Act::Stats(0), matches!(source, Some(Source::Stats(_)))),
+        ];
+        for (i, (name, icon, act, here)) in nav.into_iter().enumerate() {
+            let r = rect(16., 84. + i as f32 * 50., area.w - 32., 50.);
+            let key = id(("nav", i));
+            let hot = ui.hit(key, r, act);
+            let on = ui.ease(key, f32::from(u8::from(hot)), 16.);
+            ui.fill(r, 12., fade(th.ov, on));
+            let c = blend(th.mu, th.tx, if here { 1. } else { on });
+            ui.icon(icon, 44., r.y + 25., 22., if here && i < 2 { 0. } else { 1.8 }, if here { th.g } else { c });
+            ui.group(words, (slip, 0.), 1., (0., 0.), |ui| {
+                ui.write(77., r.y + 25., name, m(15.), c, ANY);
+            });
+        }
+        ui.line(rect(16., 294., area.w - 32., 1.), th.ln);
+        let r = rect(16., 300., area.w - 32., 50.);
+        let hot = ui.hit(id("lista nueva"), r, Act::Ask(Ask::New));
+        let on = ui.ease(id("lista nueva"), f32::from(u8::from(hot)), 16.);
+        ui.fill(r, 12., fade(th.ov, on));
+        let c = blend(th.mu, th.tx, on);
+        ui.icon(crate::menu::PLUS, 44., 325., 22., 1.8, c);
+        ui.group(words, (slip, 0.), 1., (0., 0.), |ui| {
+            ui.write(77., 325., "Nueva lista", m(15.), c, ANY);
+        });
+        let body = rect(0., 355., area.w, area.h - 355.);
+        let playing = app.now.item.as_ref().map(|i| i.album.clone()).unwrap_or_default();
+        let here = match source {
+            Some(Source::Item(uri)) => uri.clone(),
+            _ => String::new(),
+        };
+        ui.scroll(SHELF, body, |ui, at| {
+            let all = app.library.lists.iter().chain(&app.library.albums);
+            let first = (at / 62.) as usize;
+            for (i, tile) in all.enumerate().skip(first) {
+                let r = rect(16., body.y + i as f32 * 62. - at, area.w - 32., 62.);
+                if r.y > body.bottom() {
+                    break;
+                }
+                stay(ui, id(("lugar estante", &tile.uri)), r, tile, |ui, r| {
+                    let key = id(("estante", &tile.uri));
+                    let hot = ui.hit(key, r, Act::Open(tile.clone()));
+                    list_context(ui, r, tile);
+                    let on = ui.ease(key, f32::from(u8::from(hot)), 16.);
+                    ui.fill(r, 12., fade(th.ov, if here == tile.uri { 1. } else { on }));
+                    let now = !playing.is_empty() && tile.name == playing && tile.uri.starts_with("spotify:album:");
+                    let art = rect(21., r.y + 8., 46., 46.);
+                    ui.picture(art, 8., &tile.cover, 0, if now { 0.4 } else { 1. }, [0.; 4]);
+                    if now {
+                        bars(ui, 44., r.y + 31., 18., THEMES[0].g, app.now.playing);
+                    }
+                    ui.group(words, (slip, 0.), 1., (0., 0.), |ui| {
+                        let room = RAIL_OPEN - 81. - 26.;
+                        ui.write(81., r.y + 21., &tile.name, m(15.), if now { th.g } else { th.tx }, room);
+                        ui.write(81., r.y + 42., &tile.note, n(14.), th.mu, room);
+                    });
+                });
+            }
+            (app.library.lists.len() + app.library.albums.len()) as f32 * 62. + 16.
+        });
+        more = ui.near_end(SHELF);
+    });
+    if more && app.library.ready {
+        app.more_library();
+    }
+}
+
+// ---------- Portada grande ----------
+
+pub fn big(app: &mut App, ui: &mut U) {
+    let th = ui.theme;
+    let Some(big) = &app.big else { return };
+    let item = app.now.item.clone().unwrap_or_default();
+    let (since, from) = (big.since, big.from);
+    let closing = big.closing.map(|c| ui.since(c, 0., CLOSING.as_secs_f32()));
+    let all = rect(0., 0., ui.w, ui.h);
+    ui.block(all);
+
+    // Medidas pensadas para 1440×900, achicadas si la ventana es menor.
+    let side = 560f32.min(ui.h - 340.).min(ui.w * 0.42).max(220.);
+    let left = 110f32.min(ui.w * 0.076);
+    let art = rect(left, 100f32.min((ui.h - side - 200.).max(60.) / 1.4).max(60.), side, side);
+
+    let wash = match closing {
+        Some(t) => 1. - ((t - 0.44) / 0.56).clamp(0., 1.),
+        None => ui.since(since, 0., 0.45),
+    };
+    ui.fill(all, 0., fade(th.bg, wash));
+    if th.glass {
+        ui.group(wash, (0., 0.), 1., (0., 0.), |ui| ui.wall());
+    }
+    if let (Some((_, _, born, tint)), false) = (ui.covers.wall.clone(), th.glass) {
+        // Un resplandor del color de la tapa, que respira mientras suena.
+        let grow = ui.since(born, 0., 1.);
+        let c = hsl(tint.hue, (tint.saturation * 1.1).min(0.8), if th.light { 0.62 } else { 0.42 });
+        let breath = if app.now.playing { (ui.time * 1.05).sin() * 0.5 + 0.5 } else { 0.5 };
+        ui.idle |= app.now.playing;
+        let r = rect(art.center().0 - 640., art.center().1 - 640., 1280., 1280.).scaled(0.92 + 0.16 * breath);
+        ui.glow(r, fade(c, wash * grow * (0.6 + 0.25 * breath)));
+    }
+
+    apertura(app, ui, art, &item, since, from, closing);
+
+    // Lo demás entra cuando la portada ya se abrió.
+    let show = match closing {
+        Some(t) => 1. - (t / 0.4).min(1.),
+        None => ui.since(since, 0.55, 0.6),
+    };
+    if show <= 0. {
+        return;
+    }
+    ui.group(show, (0., 0.), 1., (0., 0.), |ui| {
+        button(ui, ui.w - 68., 54., 48., DOWN, 22., 1.8, th.tx, Some(th.s2), Act::Shrink);
+        button(ui, ui.w - 128., 54., 48., OUTSIDE, 20., 1.8, th.t2, None, Act::Web(api::web_link(&item.uri)));
+        let x = art.right() + 80.;
+        let w = ui.w - x - 64.;
+        let mut size = Style { track: -0.037, ..b(62.) };
+        let mut lines = ui.wrap(&item.name, size, w - 90., 9);
+        for smaller in [50., 40., 32., 26.] {
+            if lines.len() <= 2 && lines.iter().all(|l| ui.measure(l, size) <= w - 60.) {
+                break;
+            }
+            size.size = smaller;
+            lines = ui.wrap(&item.name, size, w - 60., 9);
+        }
+        lines.truncate(3);
+        let tall = size.size * 1.12;
+        // El nombre sube palabra por palabra, al abrir y al cambiar de canción.
+        let start = app.swap.as_ref().map_or(since, |s| s.since.max(since));
+        let mut y = art.y + 34.;
+        let mut nth = 0;
+        for l in &lines {
+            let mut at = x;
+            ui.clipped(rect(x - 6., y - tall * 0.12, w + 20., tall * 1.2), 0., |ui| {
+                for word in l.split(' ') {
+                    let k = curve(OUT, ui.since(start, 0.25 + nth as f32 * 0.07, 0.7));
+                    nth += 1;
+                    let wide = ui.measure(word, size);
+                    ui.group(1., (0., (1. - k) * tall * 1.3), 1., (0., 0.), |ui| {
+                        ui.write(at, y + tall / 2., word, size, th.tx, x + w - at);
+                    });
+                    at += wide + size.size * 0.26;
+                }
+            });
+            y += tall;
+        }
+        let who = if item.album.is_empty() { item.artists.clone() } else { format!("{}, {}", item.artists, item.album) };
+        ui.write(x, y + 26., &who, n(19.), th.t2, w);
+        y += 76.;
+        let bottom = ui.h - 150.;
+        if bottom > y + 90. {
+            ui.write(x, y + 10., "Fila de reproducción", m(15.), th.tx, ANY);
+            let room = ((bottom - y - 30.) / 58.).floor().max(1.);
+            queue(app, ui, rect(x - 6., y + 30., w, room * 58.), 5.min(room as usize), QUEUE ^ 0x10);
+        }
+
+        let lift = curve(OUT, ui.since(since, 0.7, 0.6));
+        let low = ui.h - 34.;
+        ui.group(lift, (0., (1. - lift) * 22.), 1., (0., 0.), |ui| {
+            let (l, r) = (art.x, ui.w - 64.);
+            progress(app, ui, rect(l, low - 102., r - l, 20.));
+            let y = low - 36.;
+            let time = format!("{} de {}", clock(app.now.position_ms()), clock(item.ms));
+            ui.write(l, y, &time, n(15.), th.t2, ANY);
+            transport(app, ui, (l + r) / 2., y, 72., 12.);
+            volume(app, ui, r, y, 120.);
+            heart(app, ui, r - 190., y, 46., 22., &item.uri, th.t2);
+            tag_button(app, ui, r - 236., y, 46., 21., as_track(&item), th.t2);
+        });
+    });
+}
+
+/// La portada aparece como una línea que vuela desde el clic y se abre hacia arriba y abajo.
+pub fn apertura(app: &App, ui: &mut U, art: Rect, item: &Item, since: std::time::Instant, from: (f32, f32), closing: Option<f32>) {
+    let center = art.center();
+    // `line`: ancho de la línea. `open`: cuánto se abrió. `fly`: cuánto falta para llegar.
+    let (line, open, fly) = match closing {
+        Some(t) => {
+            let c = [0.5, 0., 0.2, 1.];
+            let shut = curve(c, (t / 0.6).min(1.));
+            (1. - curve(c, ((t - 0.6) / 0.4).clamp(0., 1.)), 1. - shut, 0.)
+        }
+        None => {
+            let t = ui.since(since, 0., 1.15);
+            let come = curve(OPEN, (t / 0.45).min(1.));
+            (come, curve(OPEN, ((t - 0.45) / 0.55).clamp(0., 1.)), 1. - come)
+        }
+    };
+    if open >= 1. && fly <= 0. {
+        ui.shadow(art, 10., 50., 24., fade(ui.theme.sh, 0.5));
+        playing_cover(app, ui, art, 10., 2, [0.; 4]);
+        return;
+    }
+    let thin = (3. / art.h).max(0.006);
+    let (w, h) = (art.w * line, art.h * mix(thin, 1., open));
+    let at = ((from.0 - center.0) * fly, (from.1 - center.1) * fly);
+    let slit = rect(center.0 - w / 2. + at.0, center.1 - h / 2. + at.1, w, h);
+    ui.clipped(slit, 10. * open, |ui| {
+        let zoom = if closing.is_some() { 1. } else { mix(1.7, 1., open) };
+        let whole = rect(art.x + at.0, art.y + at.1, art.w, art.h).scaled(zoom);
+        ui.picture(whole, 0., &item.cover, 2, 1. + (1. - open) * 0.5, [0.; 4]);
+    });
+}
+
+pub fn hsl(hue: f32, s: f32, l: f32) -> Color {
+    let channel = |n: f32| {
+        let k = (n + hue / 30.).rem_euclid(12.);
+        l - s * l.min(1. - l) * (k - 3.).min(9. - k).clamp(-1., 1.)
+    };
+    [channel(0.), channel(8.), channel(4.), 1.]
+}
+
+// ---------- Buscador, apariencia y avisos ----------
+
+pub fn field(app: &App, ui: &mut U, which: Field, area: Rect, st: Style, hint: &str) {
+    let th = ui.theme;
+    ui.field(id(("campo", which)), area, Act::Focus(which));
+    let input = &app.inputs[&which];
+    let here = app.focus == Some(which);
+    let y = area.y + area.h / 2.;
+    let before = ui.measure(input.before(), st);
+    let whole = ui.measure(&input.text, st);
+    // Lo que se escribe queda siempre a la vista.
+    let shift = (before - area.w + 4.).max(0.);
+    ui.clipped(area, 0., |ui| {
+        if input.text.is_empty() {
+            ui.write(area.x + 1., y, hint, st, fade(th.mu, 0.85), area.w);
+        } else {
+            if input.all && here {
+                ui.fill(rect(area.x - shift, y - st.size * 0.75, whole, st.size * 1.5), 4., fade(th.g, 0.35));
+            }
+            ui.write(area.x - shift, y, &input.text, st, th.tx, ANY);
+        }
+        if here && !input.all {
+            ui.fill(rect(area.x + before - shift, y - st.size * 0.7, 2., st.size * 1.4), 1., th.g);
+        }
+    });
+}
+
+pub fn finder(app: &mut App, ui: &mut U) {
+    let th = ui.theme;
+    let Some(f) = &app.finder else { return };
+    let t = curve(OUT, ui.since(f.since, 0., 0.28));
+    let all = rect(0., 0., ui.w, ui.h);
+    ui.hit(id("fuera"), all, Act::CloseSearch);
+    ui.fill(all, 0., rgba(if th.light { 0x00000050 } else { 0x000000a8 }).map_alpha(t));
+    let (songs, tiles) = app.found();
+    let rows = songs + tiles;
+    let w = 660f32.min(ui.w - 60.);
+    let typed = !app.inputs[&Field::Search].text.trim().is_empty();
+    let extra = if rows > 0 { rows as f32 * 62. + 58. } else if typed { 60. } else { 0. };
+    let h = ui.ease(id("alto buscador"), 72. + extra, 18.);
+    let r = rect((ui.w - w) / 2., (ui.h * 0.14).min(130.), w, h);
+    ui.group(t, (0., (1. - t) * -18.), mix(0.97, 1., t), r.center(), |ui| {
+        ui.float(r, 20., th.pop);
+        ui.block(r);
+        ui.clipped(r, 20., |ui| {
+            ui.icon(LENS, r.x + 31., r.y + 36., 22., 1.8, th.t2);
+            field(app, ui, Field::Search, rect(r.x + 58., r.y + 11., w - 130., 50.), n(20.), "Canción, artista, álbum o lista");
+            key_hint(ui, r.right() - 20., r.y + 36., "Esc");
+            let f = app.finder.as_ref().unwrap();
+            for i in 0..rows {
+                let row = rect(r.x + 10., r.y + 74. + i as f32 * 62., w - 20., 62.);
+                let (cover, name, note, end, act) = if i < songs {
+                    let t = &f.page.tracks[i];
+                    (&t.cover, &t.name, &t.artists, clock(t.ms), Act::Song(List::Found, i, true))
+                } else {
+                    let t = &f.page.tiles[i - songs];
+                    let kind = match api::split(&t.uri) {
+                        Some(("artist", _)) => "Artista",
+                        Some(("album", _)) => "Álbum",
+                        _ => "Lista",
+                    };
+                    (&t.cover, &t.name, &t.note, kind.to_owned(), Act::Open(t.clone()))
+                };
+                let key = id(("hallado", i));
+                let hot = ui.hit(key, row, act);
+                if i < songs {
+                    ui.context(row, Act::Menu(f.page.tracks[i].clone(), false));
+                }
+                let on = ui.ease(key, if hot || f.sel == i { 1. } else { 0. }, 20.);
+                ui.fill(row, 12., fade(th.ov, on));
+                let round = end == "Artista";
+                ui.cover(rect(row.x + 10., row.y + 9., 44., 44.), if round { 22. } else { 5. }, cover, 0);
+                ui.write(row.x + 68., row.y + 21., name, m(16.), th.tx, w - 190.);
+                if !round {
+                    ui.write(row.x + 68., row.y + 43., note, n(14.), th.mu, w - 190.);
+                }
+                ui.label(row.right() - 12., row.y + 31., &end, n(14.), th.mu, ANY, Align::Right);
+            }
+            if rows > 0 {
+                let y = r.y + 74. + rows as f32 * 62.;
+                let row = rect(r.x + 10., y + 4., w - 20., 42.);
+                let hot = ui.hit(id("todos"), row, Act::AllResults);
+                ui.label(r.center().0, y + 25., "Ver todos los resultados", m(15.), if hot { th.tx } else { th.g }, ANY, Align::Center);
+            } else if typed {
+                if f.busy {
+                    spinner(ui, r.x + 40., r.y + 96.);
+                } else {
+                    ui.write(r.x + 22., r.y + 92., "No hay nada con ese nombre. Probá con el artista.", n(16.), th.mu, w - 40.);
+                }
+            }
+        });
+    });
+}
+
+trait Alpha {
+    fn map_alpha(self, a: f32) -> Color;
+}
+impl Alpha for Color {
+    fn map_alpha(self, a: f32) -> Color {
+        fade(self, a)
+    }
+}
+
+pub fn looks(app: &App, ui: &mut U) {
+    let th = ui.theme;
+    let Some(since) = app.looks else { return };
+    let t = curve(OUT, ui.since(since, 0., 0.3));
+    ui.hit(id("fuera"), rect(0., 0., ui.w, ui.h), Act::Looks);
+    let side = match app.account.layout {
+        1 => 24.,
+        2 => 40.,
+        _ => (ui.w * 0.278).clamp(330., 400.) + 32.,
+    };
+    let look = app.looks_tab == 0;
+    let glass = th.glass;
+    let (w, h) = (430., 560.);
+    let r = rect(ui.w - side - w, 82f32.min(ui.h - h - 10.), w, h);
+    ui.group(t, (0., (1. - t) * -18.), mix(0.97, 1., t), (r.right(), r.y), |ui| {
+        ui.float(r, 22., th.pop);
+        ui.block(r);
+        let mut x = r.x + 20.;
+        for (i, name) in ["Apariencia", "Ajustes"].into_iter().enumerate() {
+            let mark = (usize::from(app.looks_tab) == i).then_some(th.g);
+            x += chip(ui, x, r.y + 18., name, mark, Act::Tab(i as u8)) + 8.;
+        }
+        let r = rect(r.x, r.y + 60., w, h - 60.);
+        if look {
+            appearance(app, ui, r, glass);
+        } else {
+            settings(app, ui, r);
+        }
+    });
+}
+
+fn appearance(app: &App, ui: &mut U, r: Rect, glass: bool) {
+    let th = ui.theme;
+    ui.write(r.x + 20., r.y + 24., "Distribución", b(17.), th.tx, ANY);
+    for i in 0..3 {
+        plan(app, ui, i, rect(r.x + 20. + i as f32 * 132.7, r.y + 44., 124.7, 88.));
+    }
+    ui.write(r.x + 20., r.y + 160., "Tema", b(17.), th.tx, ANY);
+    for (i, theme) in THEMES.iter().enumerate() {
+        let c = rect(r.x + 20. + (i % 2) as f32 * 199., r.y + 180. + (i / 2) as f32 * 102., 191., 94.);
+        swatch(ui, c, i, theme, app.theme() == i);
+    }
+    let bar = |y: f32| rect(r.x + 20., y, r.w - 40., 24.);
+    let y = r.y + 404.;
+    ui.write(r.x + 20., y, "Transparencia del vidrio", m(15.), th.tx, ANY);
+    if glass {
+        let v = app.account.glass;
+        ui.label(r.right() - 20., y, &format!("{} %", v + 50), n(14.), th.t2, ANY, Align::Right);
+        track_bar(ui, bar(y + 12.), (v + 50) as f32 / 100., Slide::Glass, 5., true);
+    } else {
+        ui.write(r.x + 20., y + 21., "Se cambia con uno de los temas de vidrio.", n(13.), th.mu, ANY);
+    }
+    let y = y + 48.;
+    let size = app.sizing.unwrap_or(app.account.size);
+    ui.write(r.x + 20., y, "Tamaño de la interfaz", m(15.), th.tx, ANY);
+    ui.label(r.right() - 20., y, &format!("{} %", 100 + size), n(14.), th.t2, ANY, Align::Right);
+    track_bar(ui, bar(y + 12.), (size + 20) as f32 / 60., Slide::Size, 5., true);
+}
+
+fn settings(app: &App, ui: &mut U, r: Rect) {
+    let th = ui.theme;
+    let a = &app.account;
+    let waves = if !a.waves_off && app.now.playing && medidor::levels().is_none() {
+        "Windows no me está pasando el volumen"
+    } else {
+        "Siguen el volumen real de la canción"
+    };
+    type Row = (&'static str, &'static str, &'static str, Option<(bool, Act)>, Option<(&'static str, Act)>);
+    let rows: [Row; 5] = [
+        (PAD, "Modo juego", if a.game_off { "Solo si lo abrís vos" } else { "Entra solo al abrir un juego" }, Some((!a.game_off, Act::GameAuto)), Some(("Entrar", Act::Game))),
+        (WINDOW, "Mini reproductor", "Siempre a la vista", None, Some(("Abrir", Act::Mini))),
+        (MOON, "Modo ambiente", if a.ambient_off { "Solo si lo abrís vos" } else { "A los 2 minutos sin tocar nada" }, Some((!a.ambient_off, Act::AmbientAuto)), Some(("Ver", Act::Ambient))),
+        (WAVE, "Ondas con la música", waves, Some((!a.waves_off, Act::Waves)), None),
+        (POWER, "Iniciar con Windows", "Escondido junto al reloj", Some((app.startup, Act::Startup)), None),
+    ];
+    let mut y = r.y + 12.;
+    for (icon, name, note, switch, open) in rows {
+        ui.icon(icon, r.x + 32., y + 28., 24., 1.7, th.tx);
+        ui.write(r.x + 56., y + 18., name, m(15.), th.tx, ANY);
+        ui.write(r.x + 56., y + 38., note, n(13.), th.mu, ANY);
+        if let Some((on, act)) = switch {
+            toggle(ui, r.right() - 64., y + 15., on, act);
+        }
+        if let Some((text, act)) = open {
+            let wide = ui.measure(text, m(15.)) + 32.;
+            chip(ui, r.right() - 76. - wide, y + 9., text, None, act);
+        }
+        y += 62.;
+    }
+    y += 4.;
+    ui.line(rect(r.x + 20., y, r.w - 40., 1.), th.ln);
+    ui.write(r.x + 20., y + 26., &app.memory, n(14.), th.mu, r.w - 40.);
+    let mut x = r.x + 20.;
+    x += pill(ui, x, y + 46., 42., "Reproductor", None, false, Act::SetUp) + 8.;
+    pill(ui, x, y + 46., 42., "Cerrar sesión", None, false, Act::LogOut);
+    ui.write(r.x + 20., y + 112., "La música y las portadas vienen de Spotify.", n(13.), th.mu, r.w - 40.);
+}
+
+pub fn toggle(ui: &mut U, x: f32, y: f32, on: bool, act: Act) {
+    let th = ui.theme;
+    let r = rect(x, y, 44., 26.);
+    let key = id(("llave", x as i32, y as i32));
+    ui.hit(key, r, act);
+    let t = ui.ease(key, f32::from(u8::from(on)), 16.);
+    ui.fill(r, 13., blend(th.tr, th.g, t));
+    ui.fill(rect(x + 3. + 18. * t, y + 3., 20., 20.), 10., if on { th.on } else { th.tx });
+}
+
+/// Dibujo chico de cada distribución.
+pub fn plan(app: &App, ui: &mut U, i: usize, r: Rect) {
+    let th = ui.theme;
+    let key = id(("plano", i));
+    let here = app.account.layout.min(2) == i;
+    let hot = ui.hit(key, r, Act::Layout(i));
+    let on = ui.ease(key, f32::from(u8::from(hot)), 16.);
+    ui.fill(r, 14., fade(th.ov, on));
+    ui.stroke(r, 14., if here { 2. } else { 1. }, if here { th.g } else { th.ln });
+    let box_ = rect(r.x + 12., r.y + 11., r.w - 24., 42.);
+    // Lugar y tamaño en partes de cien, y cuánto resalta.
+    let parts: &[[f32; 5]] = match i {
+        0 => &[[0., 0., 8., 100., 1.], [12., 0., 54., 44., 1.], [12., 54., 54., 46., 0.45], [70., 0., 30., 100., 0.8]],
+        1 => &[[0., 0., 50., 52., 1.], [54., 0., 20., 23., 0.5], [54., 29., 20., 23., 0.7], [78., 0., 22., 76., 0.45], [0., 58., 34., 42., 0.6], [38., 58., 36., 42., 0.4]],
+        _ => &[[0., 0., 28., 46., 1.], [33., 8., 42., 12., 0.7], [33., 32., 42., 7., 0.5], [0., 56., 22., 44., 0.45], [26., 56., 48., 44., 0.7], [78., 56., 22., 44., 0.45]],
+    };
+    let ink = if here { th.g } else { th.tx };
+    for p in parts {
+        let k = (box_.w / 100., box_.h / 100.);
+        ui.fill(rect(box_.x + p[0] * k.0, box_.y + p[1] * k.1, p[2] * k.0, p[3] * k.1), 3., fade(ink, p[4]));
+    }
+    ui.write(r.x + 12., r.bottom() - 18., ["Riel", "Bloques", "Escenario"][i], m(14.), th.tx, ANY);
+}
+
+pub fn swatch(ui: &mut U, r: Rect, i: usize, theme: &Theme, here: bool) {
+    let th = ui.theme;
+    let key = id(("tema", i));
+    let hot = ui.hit(key, r, Act::Theme(i));
+    let on = ui.ease(key, f32::from(u8::from(hot)), 16.);
+    ui.fill(r, 14., fade(th.ov, on));
+    ui.stroke(r, 14., if here { 2. } else { 1. }, if here { th.g } else { th.ln });
+    let box_ = rect(r.x + 8., r.y + 8., r.w - 16., 50.);
+    let dark = !theme.light;
+    if theme.glass {
+        let (a, b) = if dark { (0x1f7a4cff, 0x2c1d52ff) } else { (0x9fe3c0ff, 0xc9b6f0ff) };
+        ui.clipped(box_, 10., |ui| ui.shade(box_, rgba(a), rgba(b), true));
+    } else {
+        ui.fill(box_, 10., theme.bg);
+    }
+    ui.stroke(box_, 10., 1., rgba(0x80808055));
+    let pane = box_.inset(6.);
+    let c = match (theme.glass, dark) {
+        (true, true) => rgba(0xffffff26),
+        (true, false) => rgba(0xffffff99),
+        (false, true) => rgb(0x1c1c1c),
+        (false, false) => rgb(0xffffff),
+    };
+    ui.fill(pane, 9., c);
+    if theme.glass {
+        ui.stroke(pane, 9., 1., rgba(0xffffff80));
+    }
+    ui.fill(rect(pane.x + 10., pane.y + 11., pane.w * 0.44, 7.), 3.5, theme.tx);
+    ui.fill(rect(pane.x + 10., pane.y + 25., pane.w * 0.26, 6.), 3., fade(theme.tx, 0.5));
+    ui.fill(rect(pane.right() - 31., pane.y + 11., 20., 20.), 10., theme.g);
+    ui.write(r.x + 12., r.bottom() - 18., theme.name, m(15.), th.tx, ANY);
+}
+
+pub fn notice(app: &App, ui: &mut U) {
+    let Some((text, since)) = &app.notice else { return };
+    let t = ui.since(*since, 0., NOTICE.as_secs_f32());
+    let come = curve(OUT, (t / 0.1).min(1.));
+    let leave = ((t - 0.88) / 0.12).clamp(0., 1.);
+    let w = (ui.measure(text, m(15.)) + 38.).min(ui.w - 40.);
+    let r = rect((ui.w - w) / 2., ui.h - 86., w, 42.);
+    // Quieto entre la entrada y la salida: no hace falta dibujar todo ese rato.
+    ui.group(come * (1. - leave), (0., (1. - come) * 20.), 1., (0., 0.), |ui| {
+        ui.fill(r, 21., ui.theme.tx);
+        ui.label(r.center().0, r.center().1, text, m(15.), if ui.theme.light { rgb(0xffffff) } else { rgb(0x000000) }, w - 30., Align::Center);
+    });
+}
+
+// ---------- Configuración ----------
+
+pub fn setup(app: &App, ui: &mut U) {
+    let th = ui.theme;
+    let all = rect(0., 0., ui.w, ui.h);
+    ui.block(all);
+    if app.step == 1 {
+        ui.fill(all, 0., th.bg);
+        ui.glow(rect(ui.w / 2. - 700., -760., 1400., 1300.), fade(th.g, if th.light { 0.18 } else { 0.16 }));
+    } else {
+        ui.fill(all, 0., rgba(if th.light { 0x00000060 } else { 0x000000c4 }));
+    }
+    let (w, h) = (600., 590.);
+    let r = rect((ui.w - w) / 2., ((ui.h - h) / 2.).max(10.), w, h);
+    ui.float(r, 24., th.pop);
+    let x = r.x + 40.;
+    let room = w - 80.;
+    // Avance: tres tramos.
+    for i in 0..3u8 {
+        let k = ui.ease(id(("tramo", i)), f32::from(u8::from(i < app.step)), 8.);
+        let part = rect(x + f32::from(i) * (room / 3. + 3.), r.y + 36., room / 3. - 6., 4.);
+        ui.fill(part, 2., th.tr);
+        ui.fill(rect(part.x, part.y, part.w * k, 4.), 2., fade(th.g, k));
+    }
+    let mut y = r.y + 78.;
+    let (title, intro) = match app.step {
+        1 => ("Conectá tu cuenta de Spotify", "Tu contraseña se escribe en la página de Spotify. Fluify nunca la ve."),
+        2 => ("Sumá el reproductor", "Soloist es el reproductor oficial de Spotify, sin ventana. Hay que bajarlo una vez y renovarlo cada 90 días."),
+        _ => ("Elegí Fluify desde Spotify", "Es una sola vez, para que Spotify sepa que este reproductor es tuyo."),
+    };
+    ui.write(x, y + 6., title, b(28.), th.tx, room);
+    y += 38.;
+    for l in ui.wrap(intro, n(15.), room, 3) {
+        ui.write(x, y + 8., &l, n(15.), th.t2, room);
+        y += 23.;
+    }
+    y += 20.;
+    match app.step {
+        1 => {
+            step(ui, x, y, 1, "Abrí el panel de Spotify y creá una app con cualquier nombre.", room);
+            pill(ui, x + 40., y + 32., 42., "Abrir el panel", Some(OUTSIDE), false, Act::Web("https://developer.spotify.com/dashboard".into()));
+            y += 96.;
+            step(ui, x, y, 2, "En Redirect URI pegá esta dirección y marcá Web API.", room);
+            let chip = rect(x + 40., y + 32., room - 40., 42.);
+            ui.card(chip, 12., th.s2);
+            ui.write(chip.x + 16., chip.y + 21., login::REDIRECT, n(15.), th.tx, chip.w - 120.);
+            let text = if app.copied { "Copiada" } else { "Copiar" };
+            let hot = ui.hit(id("copiar"), rect(chip.right() - 100., chip.y, 100., 42.), Act::CopyRedirect);
+            ui.label(chip.right() - 18., chip.y + 21., text, m(15.), if hot { th.tx } else { th.g }, ANY, Align::Right);
+            y += 96.;
+            step(ui, x, y, 3, "Copiá el Client ID de esa app y pegalo acá.", room);
+            box_field(app, ui, Field::ClientId, rect(x + 40., y + 32., room - 40., 46.), "32 letras y números");
+        }
+        2 => {
+            let text = if app.archive {
+                "Ya encontré Soloist en tu carpeta Descargas."
+            } else if player::installed() {
+                "Soloist ya está instalado. Si venció, bajá la versión nueva."
+            } else {
+                "Bajá Soloist para Windows y dejalo en tu carpeta Descargas."
+            };
+            step(ui, x, y, if app.archive { 0 } else { 1 }, text, room);
+            pill(ui, x + 40., y + 32., 42., "Ir a la descarga", Some(OUTSIDE), false, Act::Web(player::DOWNLOAD_PAGE.into()));
+            y += 96.;
+            step(ui, x, y, 2, "Creá una clave de Soloist en tu panel de Spotify.", room);
+            pill(ui, x + 40., y + 32., 42., "Conseguir la clave", Some(OUTSIDE), false, Act::Web("https://developer.spotify.com/dashboard/soloist".into()));
+            y += 96.;
+            step(ui, x, y, 3, "Pegala acá. Queda cifrada en esta PC.", room);
+            box_field(app, ui, Field::Key, rect(x + 40., y + 32., room - 40., 46.), "Clave de Soloist");
+        }
+        _ => {
+            step(ui, x, y, 1, "Abrí Spotify en tu teléfono o en esta PC, con tu cuenta.", room);
+            y += 52.;
+            step(ui, x, y, 2, "Que esté en la misma red wifi que esta PC.", room);
+            y += 52.;
+            step(ui, x, y, 3, "Poné una canción, tocá el ícono de dispositivos y elegí Fluify.", room);
+            y += 90.;
+            spinner(ui, x + 20., y + 4.);
+            let text = if app.now.phase == Phase::Starting { "Abriendo el reproductor…" } else { "Esperando a que lo elijas" };
+            ui.write(x + 50., y, text, m(15.), th.t2, room);
+        }
+    }
+    let low = r.bottom() - 40. - 50.;
+    if !app.setup_problem.is_empty() {
+        let lines = ui.wrap(&app.setup_problem, n(14.), room, 2);
+        let c = if th.light { rgb(0xa8321f) } else { rgb(0xff9b85) };
+        for (i, l) in lines.iter().enumerate() {
+            ui.write(x, low - 18. - 19. * (lines.len() - 1 - i) as f32, l, n(14.), c, room);
+        }
+    }
+    let mut at = x;
+    match app.step {
+        1 => {
+            let text = if app.logging_in { "Seguí en el navegador…" } else { "Iniciar sesión" };
+            pill(ui, at, low, 50., text, None, true, Act::LogIn);
+        }
+        2 => {
+            let text = if app.installing { "Instalando…" } else { "Continuar" };
+            at += pill(ui, at, low, 50., text, None, true, Act::Install) + 10.;
+            pill(ui, at, low, 50., "Más tarde", None, false, Act::Later);
+        }
+        _ => {
+            pill(ui, at, low, 50., "Más tarde", None, false, Act::Later);
+        }
+    }
+}
+
+pub fn step(ui: &mut U, x: f32, y: f32, number: u32, text: &str, room: f32) {
+    let th = ui.theme;
+    ui.fill(rect(x, y - 2., 26., 26.), 13., if number == 0 { th.g } else { th.ov });
+    if number == 0 {
+        ui.icon(CHECK, x + 13., y + 11., 16., 2.4, th.on);
+    } else {
+        ui.label(x + 13., y + 11., &number.to_string(), m(13.), th.tx, ANY, Align::Center);
+    }
+    ui.write(x + 40., y + 11., text, m(15.), th.tx, room - 40.);
+}
+
+pub fn box_field(app: &App, ui: &mut U, which: Field, r: Rect, hint: &str) {
+    let th = ui.theme;
+    let here = app.focus == Some(which);
+    if th.glass { ui.card(r, 12., th.s2) } else { ui.fill(r, 12., th.s2) }
+    ui.stroke(r, 12., if here { 2. } else { 1. }, if here { th.g } else { th.ln });
+    field(app, ui, which, rect(r.x + 16., r.y, r.w - 32., r.h), n(16.), hint);
+}
