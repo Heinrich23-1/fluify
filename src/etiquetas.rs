@@ -125,6 +125,13 @@ impl Tags {
         self.tidy();
     }
 
+    /// Cambió la carátula de una canción propia.
+    pub fn repaint(&mut self, uri: &str, cover: &str) {
+        for t in self.tracks.iter_mut().filter(|t| t.uri == uri) {
+            cover.clone_into(&mut t.cover);
+        }
+    }
+
     pub fn remove(&mut self, i: usize) {
         if i < self.all.len() {
             self.all.remove(i);

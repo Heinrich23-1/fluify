@@ -1,0 +1,490 @@
+# Original en español, una tabulación y la traducción.
+1 canción	1 música
+1 canción elegida	1 música selecionada
+1 ya estaba	1 já estava
+32 letras y números	32 letras e números
+A los 2 minutos sin tocar nada	Após 2 minutos sem atividade
+Abajo	Embaixo
+Abierta	Aberta
+Abre Spotify en tu teléfono o en esta PC, con tu cuenta.	Abra o Spotify no celular ou neste PC, com a sua conta.
+Abre el panel de Spotify y crea una app con cualquier nombre.	Abra o painel do Spotify e crie um app com qualquer nome.
+Abriendo el reproductor…	Abrindo o reprodutor…
+Abrir	Abrir
+Abrir Fluify	Abrir o Fluify
+Abrir el panel	Abrir o painel
+Abrir en Spotify	Abrir no Spotify
+Abrir junto con Windows	Abrir junto com o Windows
+Acceso directo en el escritorio	Atalho na área de trabalho
+Actualizando Fluify	Atualizando o Fluify
+Actualizando a la {}	Atualizando para a {}
+Actualizar Fluify	Atualizar o Fluify
+Agrega canciones que tengas en esta PC, en MP3, M4A, FLAC, WAV u OGG. Suenan aparte de las de Spotify, y los archivos quedan donde están.	Adicione músicas que você tem neste PC, em MP3, M4A, FLAC, WAV ou OGG. Elas tocam à parte das do Spotify, e os arquivos ficam onde estão.
+Agrega el reproductor	Adicione o reprodutor
+Agregar a la fila	Adicionar à fila
+Agregar a una lista	Adicionar a uma playlist
+Agregar canciones	Adicionar músicas
+Agregar carpeta	Adicionar pasta
+Agregar igual	Adicionar mesmo assim
+Ahora no	Agora não
+Ahora se llama {}	Agora se chama {}
+Ahí no encontré música que pueda abrir.	Não encontrei ali música que eu consiga abrir.
+Ahí no hay canciones para agregar.	Não há músicas para adicionar ali.
+Ajustes	Ajustes
+Aleatorio	Aleatório
+Aleatorio activado	Aleatório ativado
+Ampliar lo que suena	Ampliar o que está tocando
+Angosta	Estreita
+Anterior (Ctrl + ←)	Anterior (Ctrl + ←)
+Apariencia	Aparência
+Apariencia y ajustes	Aparência e ajustes
+Aquí no hay nada.	Não há nada aqui.
+Aquí todavía no hay nada.	Ainda não há nada aqui.
+Arriba	Em cima
+Artista	Artista
+Artistas que más escuchas	Artistas que você mais ouve
+Artistas que sigues	Artistas que você segue
+Auto	Auto
+Ayer {}	Ontem {}
+Barra lateral	Barra lateral
+Biografía	Biografia
+Blanco	Branco
+Bloques	Blocos
+Borrando el programa	Apagando o programa
+Borrar esta etiqueta	Apagar esta etiqueta
+Borrar lista	Apagar playlist
+Borrar lo escrito	Apagar o texto
+Borrar también mi cuenta y mis etiquetas	Apagar também minha conta e minhas etiquetas
+Buscando a quiénes sigues…	Buscando quem você segue…
+Buscando dispositivos…	Buscando dispositivos…
+Buscando las canciones de {}…	Buscando as músicas de {}…
+Buscando sus canciones…	Buscando as músicas…
+Buscando tus listas…	Buscando suas playlists…
+Buscando una versión nueva…	Buscando uma versão nova…
+Buscar	Buscar
+Buscar (Ctrl + K)	Buscar (Ctrl + K)
+Buscar actualizaciones	Buscar atualizações
+Buscar en esta lista	Buscar nesta lista
+Buscar, o nombre nuevo	Buscar, ou nome novo
+Cambiar	Mudar
+Cambiar carátula	Mudar capa
+Cambiar imagen	Mudar imagem
+Cambiar nombre	Mudar nome
+Cambiaste la carátula	Capa alterada
+Cambiaste la imagen de {}	Imagem de {} alterada
+Cambios	Notas
+Cancelado	Cancelado
+Cancelar	Cancelar
+Cancelaste el permiso en Spotify.	Você cancelou a permissão no Spotify.
+Canciones	Músicas
+Canciones que más escuchas	Músicas que você mais ouve
+Canción, artista, álbum o lista	Música, artista, álbum ou playlist
+Carátula de la canción	Capa da música
+Centro	Centro
+Cerrando Fluify	Fechando o Fluify
+Cerrar	Fechar
+Cerrar la fila	Fechar a fila
+Cerrar sesión	Sair da conta
+Clave de Soloist	Chave do Soloist
+Con cualquiera de ellas	Com qualquer uma delas
+Con el instalador, las próximas llegan solas.	Com o instalador, as próximas chegam sozinhas.
+Con todas a la vez	Com todas ao mesmo tempo
+Con {}	Com {}
+Conecta tu cuenta de Spotify	Conecte sua conta do Spotify
+Configurar el reproductor	Configurar o reprodutor
+Configurarlo	Configurar
+Conseguir la clave	Obter a chave
+Continuar	Continuar
+Copia el Client ID de esa app y pégalo aquí.	Copie o Client ID desse app e cole aqui.
+Copiada	Copiado
+Copiando el programa	Copiando o programa
+Copiar	Copiar
+Copiar enlace	Copiar link
+Corta	Curta
+Crea una clave de Soloist en tu panel de Spotify.	Crie uma chave do Soloist no seu painel do Spotify.
+Creando los accesos directos	Criando os atalhos
+Crear lista	Criar playlist
+Crear “{}”	Criar “{}”
+Creaste {}	Você criou {}
+Cuando salga una versión nueva, se actualiza sola.	Quando sair uma versão nova, ele se atualiza sozinho.
+Dar permiso	Dar permissão
+Dejar de elegir	Limpar seleção
+Dejar de fijar	Desafixar
+Dejar la barra abierta	Manter a barra aberta
+Dejar la barra angosta	Manter a barra estreita
+Derecha	Direita
+Descarga Soloist para Windows, o elige la carpeta donde está.	Baixe o Soloist para Windows, ou escolha a pasta onde ele está.
+Descarga la versión nueva de Soloist desde Spotify. Mientras tanto, la música sigue sonando.	Baixe a versão nova do Soloist no Spotify. Enquanto isso, a música continua tocando.
+Descargando la {}…	Baixando a {}…
+Deshacer	Desfazer
+Desinstalando	Desinstalando
+Desinstalar	Desinstalar
+Desinstalar Fluify	Desinstalar o Fluify
+Después	Depois
+Después sigue	A seguir
+Discografía	Discografia
+Disponible	Disponível
+Distribución	Layout
+Editar en Spotify	Editar no Spotify
+El archivo descargado está incompleto o dañado. Descárgalo de nuevo.	O arquivo baixado está incompleto ou danificado. Baixe de novo.
+El instalador de Fluify no pudo abrirse en esta PC.	O instalador do Fluify não conseguiu abrir neste PC.
+El instalador quedó incompleto. Fluify lo vuelve a descargar la próxima vez.	O instalador ficou incompleto. O Fluify vai baixar de novo na próxima vez.
+El reproductor está por vencer	O reprodutor está prestes a vencer
+El reproductor no pudo arrancar. {}	O reprodutor não conseguiu iniciar. {}
+El reproductor respondió: {}	O reprodutor respondeu: {}
+El reproductor vence en {}	O reprodutor vence em {}
+El reproductor vence en {}.	O reprodutor vence em {}.
+Elegir carpeta	Escolher pasta
+Elegir dónde suena	Escolher onde tocar
+Elegir otra	Escolher outra
+Elegir otra carpeta	Escolher outra pasta
+Elige Fluify desde Spotify	Escolha o Fluify no Spotify
+Elige algo para escuchar	Escolha algo para ouvir
+Elige las canciones	Escolha as músicas
+Elige una imagen	Escolha uma imagem
+En Redirect URI pega esta dirección y marca Web API.	Em Redirect URI cole este endereço e marque Web API.
+En esa carpeta no está Soloist. Elige la que tiene soloist.exe, o el zip que descargaste de Spotify.	O Soloist não está nessa pasta. Escolha a que tem soloist.exe, ou o zip que você baixou do Spotify.
+En esta PC	Neste PC
+En pausa	Em pausa
+En uso	Em uso
+En {}	Em {}
+En {}: {}	Em {}: {}
+Encontré Soloist en {}	Encontrei o Soloist em {}
+Enlace copiado	Link copiado
+Entendido	Entendi
+Entra solo al abrir un juego	Entra sozinho ao abrir um jogo
+Entrar	Entrar
+Es una sola vez, para que Spotify sepa que este reproductor es tuyo.	É só uma vez, para o Spotify saber que este reprodutor é seu.
+Esa carpeta no contiene soloist.exe.	Essa pasta não contém soloist.exe.
+Esas canciones ya estaban en Tu música.	Essas músicas já estavam em Sua música.
+Escenario	Palco
+Escribe un nombre para crear una.	Escreva um nome para criar uma.
+Ese Client ID no parece completo: son 32 letras y números. Cópialo de nuevo.	Esse Client ID não parece completo: são 32 letras e números. Copie de novo.
+Ese dispositivo no acepta esa orden.	Esse dispositivo não aceita esse comando.
+Ese dispositivo se desconectó. Elige otro, o esta PC.	Esse dispositivo se desconectou. Escolha outro, ou este PC.
+Ese dispositivo ya no está. Abre Spotify ahí e inténtalo de nuevo.	Esse dispositivo não está mais disponível. Abra o Spotify nele e tente de novo.
+Ese zip no contiene soloist.exe.	Esse zip não contém soloist.exe.
+Eso no es una lista.	Isso não é uma playlist.
+Esperando a que lo elijas	Esperando você escolher
+Esta PC	Este PC
+Esta lista es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify.	Esta playlist é de outra pessoa: ela não é apagada, só sai da sua biblioteca. Você pode salvá-la de novo no Spotify.
+Esta lista está vacía. Haz clic derecho en cualquier canción y elige Agregar a una lista.	Esta playlist está vazia. Clique com o botão direito em qualquer música e escolha Adicionar a uma playlist.
+Esta semana	Esta semana
+Esta versión de Soloist venció: Spotify las hace durar 90 días. Descarga la nueva y toca Continuar.	Esta versão do Soloist venceu: o Spotify faz com que durem 90 dias. Baixe a nova e toque em Continuar.
+Estadísticas	Estatísticas
+Este mes	Este mês
+Está sonando tu música: Spotify no permite mezclar sus canciones en esa fila.	Sua música está tocando: o Spotify não permite misturar as músicas dele nessa fila.
+Está todo listo para sonar.	Tudo pronto para tocar.
+Etiquetas	Etiquetas
+Etiquetas de la canción	Etiquetas da música
+Falta configurar el reproductor	Falta configurar o reprodutor
+Falta pegar la clave.	Falta colar a chave.
+Falta un permiso de Spotify	Falta uma permissão do Spotify
+Falta vincular el reproductor	Falta vincular o reprodutor
+Fijar arriba	Fixar no topo
+Fila de reproducción	Fila de reprodução
+Fluify no pudo abrirse en esta PC.	O Fluify não conseguiu abrir neste PC.
+Fluify se actualizó a la {}	O Fluify foi atualizado para a {}
+Fluify se cierra y se vuelve a abrir en un momento.	O Fluify fecha e abre de novo em instantes.
+Fluify sigue abierto. Ciérralo desde el ícono junto al reloj e inténtalo de nuevo.	O Fluify ainda está aberto. Feche pelo ícone ao lado do relógio e tente de novo.
+Fluify todavía no muestra ese contenido.	O Fluify ainda não mostra esse conteúdo.
+Fluify usa {} MB de RAM	O Fluify usa {} MB de RAM
+Fluify ya no está en esta PC	O Fluify não está mais neste PC
+Fluify ya no está, pero quedaron archivos en {}.	O Fluify saiu, mas ficaram arquivos em {}.
+Gracias por probarlo.	Obrigado por experimentar.
+Guardar	Salvar
+Guardar en Me gusta	Salvar em Curtidas
+Hace más de un mes	Há mais de um mês
+Hay una versión nueva, la {}	Há uma versão nova, a {}
+Historial	Histórico
+Hola, {}	Olá, {}
+Hoy {}	Hoje {}
+Idioma	Idioma
+Imagen de la lista	Imagem da playlist
+Imágenes JPG y PNG	Imagens JPG e PNG
+Iniciar con Windows	Iniciar com o Windows
+Iniciar sesión	Entrar
+Inicio	Início
+Instalando	Instalando
+Instalando…	Instalando…
+Instalar	Instalar
+Instalar Fluify	Instalar o Fluify
+Instalar ahora	Instalar agora
+Instalar la versión {}	Instalar a versão {}
+Ir a la descarga	Ir para o download
+Ir al artista	Ir para o artista
+Ir al álbum	Ir para o álbum
+Izquierda	Esquerda
+La música viene de Spotify.	A música vem do Spotify.
+La {} está lista para instalar	A {} está pronta para instalar
+La última vez no se pudo instalar. Inténtalo de nuevo.	Não foi possível instalar da última vez. Tente de novo.
+Larga	Longa
+Las encuentras en Ajustes.	Elas ficam em Ajustes.
+Las {} canciones ya están en {}	As {} músicas já estão em {}
+Leyendo archivos: {} de {}	Lendo arquivos: {} de {}
+Lista	Playlist
+Lista de {}	Playlist de {}
+Lista nueva	Playlist nova
+Listo	Pronto
+Listo. Ya puedes volver a Fluify y cerrar esta pestaña.	Pronto. Você já pode voltar ao Fluify e fechar esta aba.
+Lo que más escuchas, según Spotify	O que você mais ouve, segundo o Spotify
+Lo último	O mais recente
+Lo último de los artistas que sigues	O mais recente dos artistas que você segue
+Lo último que sonó en tu cuenta	O que tocou por último na sua conta
+Maximizar	Maximizar
+Me gusta	Curtidas
+Mezcla lista. Dejé fuera una que ya sonó hoy	Mix pronto. Deixei de fora uma que já tocou hoje
+Mezcla lista. Dejé fuera {} que ya sonaron hoy	Mix pronto. Deixei de fora {} que já tocaram hoje
+Mezcla sin repetir artista seguido	Mix sem repetir artista em seguida
+Mezclar y reproducir	Misturar e reproduzir
+Mini reproductor	Miniplayer
+Minimizar	Minimizar
+Mirando artistas: {} de {}	Vendo artistas: {} de {}
+Mirando si ya está…	Vendo se já está…
+Modo ambiente	Modo ambiente
+Modo juego	Modo jogo
+Más opciones	Mais opções
+Más tarde	Mais tarde
+Música	Música
+Negro	Preto
+Ninguna	Nenhuma
+Ninguna canción cumple con esa combinación.	Nenhuma música atende a essa combinação.
+Ninguna coincide	Nenhuma encontrada
+No encontré nada con ese nombre.	Não encontrei nada com esse nome.
+No estaban en Me gusta	Não estavam em Curtidas
+No está	Não está
+No está ninguna	Não está nenhuma
+No hay nada con ese nombre. Prueba con el artista.	Não há nada com esse nome. Tente pelo artista.
+No pude abrir Soloist: {}	Não consegui abrir o Soloist: {}
+No pude abrir el archivo de {}. ¿Se movió o se borró?	Não consegui abrir o arquivo de {}. Foi movido ou apagado?
+No pude abrir el instalador: {}	Não consegui abrir o instalador: {}
+No pude abrir esa imagen. Prueba con otra, en JPG o PNG.	Não consegui abrir essa imagem. Tente outra, em JPG ou PNG.
+No pude buscar una versión nueva	Não consegui buscar uma versão nova
+No pude copiar Fluify en {}: {}	Não consegui copiar o Fluify para {}: {}
+No pude crear el acceso directo del escritorio.	Não consegui criar o atalho na área de trabalho.
+No pude crear el acceso directo del menú Inicio.	Não consegui criar o atalho no menu Iniciar.
+No pude guardar esa imagen.	Não consegui salvar essa imagem.
+No pude guardar tu cuenta: {}	Não consegui salvar sua conta: {}
+No pude guardar tu música: {}	Não consegui salvar sua música: {}
+No pude guardar tus etiquetas: {}	Não consegui salvar suas etiquetas: {}
+No pude instalar Soloist: {}	Não consegui instalar o Soloist: {}
+No pude ver cuánto lugar queda en ese disco	Não consegui ver quanto espaço há nesse disco
+No queda lugar en ese disco. Elige otro.	Não há espaço nesse disco. Escolha outro.
+No reconozco ese enlace de Spotify.	Não reconheço esse link do Spotify.
+No salió nada en los últimos dos meses, o todavía no sigues a ningún artista en Spotify.	Não saiu nada nos últimos dois meses, ou você ainda não segue nenhum artista no Spotify.
+No se deja manejar desde otras apps	Não aceita controle de outros apps
+No se pudo	Não foi possível
+No se pudo iniciar sesión. Vuelve a Fluify para ver qué pasó.	Não foi possível entrar. Volte ao Fluify para ver o que aconteceu.
+No sigue nada	Nada a seguir
+No sigue nada. Arrastra canciones hasta aquí.	Nada a seguir. Arraste músicas até aqui.
+No suena nada	Nada tocando
+Nombre de la lista	Nome da playlist
+Novedades	Lançamentos
+Nueva etiqueta y Enter	Etiqueta nova e Enter
+Nueva lista	Nova playlist
+Ocultar	Ocultar
+Oculto junto al reloj	Oculto ao lado do relógio
+Ondas con la música	Ondas com a música
+Opciones	Opções
+Otro programa está usando el puerto 8989. Ciérralo e inténtalo de nuevo.	Outro programa está usando a porta 8989. Feche e tente de novo.
+Para crear, cambiar o borrar listas, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	Para criar, mudar ou apagar playlists, o Spotify pede que você aceite uma vez no navegador. Depois o Fluify termina o que você escolheu.
+Para mostrar las novedades de los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	Para mostrar os lançamentos dos artistas que você segue, o Spotify pede uma permissão que o Fluify antes não usava.
+Para mostrar lo que más escuchas y los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	Para mostrar o que você mais ouve e os artistas que segue, o Spotify pede uma permissão que o Fluify antes não usava.
+Para mostrar lo que más escuchas, Spotify pide un permiso que Fluify antes no usaba. Toca el botón, acepta en el navegador y vuelve.	Para mostrar o que você mais ouve, o Spotify pede uma permissão que o Fluify antes não usava. Toque no botão, aceite no navegador e volte.
+Para que aparezca otro, abre Spotify ahí con tu cuenta.	Para aparecer outro, abra o Spotify nele com a sua conta.
+Pasa el mouse por una canción, toca el ícono de etiqueta y pon un nombre, por ejemplo gym o noche.	Passe o mouse por uma música, toque no ícone de etiqueta e dê um nome, por exemplo treino ou noite.
+Pasando la música a {}	Passando a música para {}
+Pasaron cinco minutos sin respuesta de Spotify. Inténtalo de nuevo.	Passaram cinco minutos sem resposta do Spotify. Tente de novo.
+Pausar	Pausar
+Pausar (espacio)	Pausar (espaço)
+Pon algo a sonar para llenarla.	Coloque algo para tocar e ela se enche.
+Pon una canción, toca el ícono de dispositivos y elige Fluify.	Toque uma música, abra o ícone de dispositivos e escolha Fluify.
+Primero hay que configurar el reproductor de esta PC.	Primeiro é preciso configurar o reprodutor deste PC.
+Primero hay que configurar el reproductor.	Primeiro é preciso configurar o reprodutor.
+Primero pon algo a sonar.	Primeiro coloque algo para tocar.
+Puesto {}	{}º lugar
+Pégala aquí. Queda cifrada en esta PC.	Cole aqui. Fica criptografada neste PC.
+Que esté en la misma red wifi que esta PC.	Precisa estar na mesma rede wifi que este PC.
+Queda siempre a la vista.	Fica sempre à vista.
+Quedan {} libres: no alcanza. Elige otro disco.	Restam {} livres: não basta. Escolha outro disco.
+Quitando los accesos directos	Removendo os atalhos
+Quitar	Remover
+Quitar de Me gusta	Remover de Curtidas
+Quitar de Tu música	Remover de Sua música
+Quitar de esta lista	Remover desta playlist
+Quitar de la fila	Remover da fila
+Quitar de tu biblioteca	Remover da sua biblioteca
+Qué cambió en Fluify	O que mudou no Fluify
+Recopilación	Coletânea
+Recopilación de {}	Coletânea de {}
+Reducir lo que suena	Reduzir o que está tocando
+Renovarlo	Renovar
+Renueva el reproductor	Renove o reprodutor
+Repetir	Repetir
+Repitiendo esta canción	Repetindo esta música
+Repitiendo todo	Repetindo tudo
+Reproducir	Reproduzir
+Reproducir (espacio)	Reproduzir (espaço)
+Reproductor	Reprodutor
+Restaurar	Restaurar
+Resultados de “{}”	Resultados de “{}”
+Salir	Sair
+Salió de Me gusta	Removida de Curtidas
+Se abre al acercar el mouse.	Abre ao aproximar o mouse.
+Se agregaron {} canciones a Tu música	{} músicas adicionadas a Sua música
+Se agregó una canción a Tu música	Uma música adicionada a Sua música
+Se cambia con uno de los temas de vidrio.	Funciona com um dos temas de vidro.
+Se cortó la conexión con Soloist.	A conexão com o Soloist caiu.
+Se instala sola cuando cierres Fluify.	Ela se instala sozinha quando você fechar o Fluify.
+Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar listas borradas desde la página de tu cuenta.	Ela sai da sua biblioteca em todos os seus dispositivos. Quem mais a segue continua com ela. O Spotify permite recuperar playlists apagadas na página da sua conta.
+Seis meses	Seis meses
+Sencillo	Single
+Sencillo de {}	Single de {}
+Siempre a la vista	Sempre à vista
+Sigue en el navegador…	Continue no navegador…
+Sigue sonando	Tocando agora
+Siguen el volumen real de la canción	Seguem o volume real da música
+Siguiente	Próxima
+Siguiente (Ctrl + →)	Próxima (Ctrl + →)
+Sin {}	Sem {}
+Solo los íconos.	Só os ícones.
+Solo si lo abres tú	Só se você abrir
+Soloist es el reproductor oficial de Spotify, sin ventana. Hay que descargarlo una vez y renovarlo cada 90 días.	O Soloist é o reprodutor oficial do Spotify, sem janela. É preciso baixar uma vez e renovar a cada 90 dias.
+Soloist no respondió al arrancar.	O Soloist não respondeu ao iniciar.
+Soloist se cerró sin decir por qué.	O Soloist fechou sem dizer por quê.
+Soloist ya está instalado. Si venció, descarga la versión nueva.	O Soloist já está instalado. Se venceu, baixe a versão nova.
+Sonido	Som
+Spotify no deja ver las canciones de esta lista desde otras apps, pero puedes escucharla con Reproducir.	O Spotify não deixa outros apps verem as músicas desta playlist, mas você pode ouvi-la com Reproduzir.
+Spotify no devolvió la lista nueva.	O Spotify não devolveu a playlist nova.
+Spotify no lo permite: {}	O Spotify não permite: {}
+Spotify no reconoce ese Client ID. Cópialo de nuevo desde tu panel.	O Spotify não reconhece esse Client ID. Copie de novo do seu painel.
+Spotify no ve el reproductor de esta PC.	O Spotify não vê o reprodutor deste PC.
+Spotify no ve el reproductor.	O Spotify não vê o reprodutor.
+Spotify pide renovarlo cada 90 días. Descárgalo ahora y no te quedarás sin música.	O Spotify pede para renovar a cada 90 dias. Baixe agora e não fique sem música.
+Spotify respondió con un error ({}): {}	O Spotify respondeu com um erro ({}): {}
+Spotify respondió: {}	O Spotify respondeu: {}
+Suelta en una lista	Solte em uma playlist
+Suena ahí	Tocando ali
+Suena aquí	Tocando aqui
+Tamaño de la interfaz	Tamanho da interface
+Tema	Tema
+Terminando	Terminando
+Tienes la versión {}	Você tem a versão {}
+Tienes la última, la {}	Você tem a mais recente, a {}
+Toca Continuar. Tu clave y tu cuenta siguen siendo las mismas.	Toque em Continuar. Sua chave e sua conta continuam as mesmas.
+Toca otra vez para borrarla	Toque de novo para apagar
+Toca una etiqueta para ver solo sus canciones. Tócala otra vez para esconderlas.	Toque em uma etiqueta para ver só as músicas dela. Toque de novo para ocultá-las.
+Todavía no encuentro Soloist en Descargas. Si está en otro lugar, toca Elegir carpeta.	Ainda não encontro o Soloist em Downloads. Se estiver em outro lugar, toque em Escolher pasta.
+Todavía no encuentro una versión más nueva en Descargas. Si está en otro lugar, toca Elegir carpeta.	Ainda não encontro uma versão mais nova em Downloads. Se estiver em outro lugar, toque em Escolher pasta.
+Todavía no escuchaste nada. Busca una canción arriba.	Você ainda não ouviu nada. Busque uma música acima.
+Todavía no marcaste ninguna canción. Toca el corazón de una y aparece aquí.	Você ainda não curtiu nenhuma música. Toque no coração de uma e ela aparece aqui.
+Traer la música	Trazer a música
+Transición entre canciones	Transição entre músicas
+Transparencia del vidrio	Transparência do vidro
+Trayendo la música a esta PC	Trazendo a música para este PC
+Tu biblioteca	Sua biblioteca
+Tu contraseña se escribe en la página de Spotify. Fluify nunca la ve.	Sua senha é digitada na página do Spotify. O Fluify nunca a vê.
+Tu música	Sua música
+Tu música de Spotify, liviana	Sua música do Spotify, leve
+Tu música de Spotify, liviana.	Sua música do Spotify, leve.
+Tu música suena aparte: Spotify no permite mezclarla en su fila.	Sua música toca à parte: o Spotify não permite misturá-la na fila dele.
+Tu música suena solo en esta PC.	Sua música só toca neste PC.
+Tu perfil	Seu perfil
+Tu perfil de Spotify	Seu perfil do Spotify
+Tus listas	Suas playlists
+Tus listas y tu música siguen en Spotify.	Suas playlists e sua música continuam no Spotify.
+Un año	Um ano
+Una baja al terminar y la otra sube. Spotify no permite que se superpongan.	Uma baixa ao terminar e a outra sobe. O Spotify não permite que se sobreponham.
+Una canción	Uma música
+Una canción quedó en Me gusta	Uma música ficou em Curtidas
+Una canción salió de Me gusta	Uma música saiu de Curtidas
+Una canción, {}	Uma música, {}
+Ver	Ver
+Ver el álbum	Ver o álbum
+Ver en grande	Ver em tela grande
+Ver la fila (Ctrl + J)	Ver a fila (Ctrl + J)
+Ver menos	Ver menos
+Ver todos los resultados	Ver todos os resultados
+Ver {}	Ver {}
+Versión {}	Versão {}
+Versión {}. No pide permisos de administrador.	Versão {}. Não pede permissão de administrador.
+Vidrio blanco	Vidro branco
+Vidrio negro	Vidro preto
+Volver	Voltar
+Vuelve a escuchar	Ouça de novo
+Windows no deja escribir en {}. Elige otra carpeta.	O Windows não deixa gravar em {}. Escolha outra pasta.
+Windows no me dejó borrar el programa. Cierra Fluify e inténtalo de nuevo.	O Windows não me deixou apagar o programa. Feche o Fluify e tente de novo.
+Windows no me dejó cambiarlo.	O Windows não me deixou mudar.
+Windows no me está pasando el volumen	O Windows não está me passando o volume
+Windows no pudo cifrar los datos	O Windows não conseguiu criptografar os dados
+Windows no tiene dónde reproducir el sonido.	O Windows não tem onde reproduzir o som.
+Ya encontré Soloist en tu PC.	Já encontrei o Soloist no seu PC.
+Ya encontré la versión nueva en tu PC.	Já encontrei a versão nova no seu PC.
+Ya estaban en Me gusta	Já estavam em Curtidas
+Ya está 1 de {}	1 de {} já está
+Ya está en esta lista	Já está nesta playlist
+Ya están todas	Já estão todas
+Ya están {} de {}	{} de {} já estão
+Ya puedes escuchar	Já pode ouvir
+abril	abril
+agosto	agosto
+diciembre	dezembro
+el sistema no da números aleatorios	o sistema não fornece números aleatórios
+enero	janeiro
+febrero	fevereiro
+julio	julho
+junio	junho
+marzo	março
+mayo	maio
+más de {} canciones	mais de {} músicas
+noviembre	novembro
+octubre	outubro
+primer álbum	primeiro álbum
+sencillo o EP	single ou EP
+sencillos y EP	singles e EPs
+septiembre	setembro
+sin código	sem código
+un día	um dia
+{} MB de RAM, y {} MB el audio	{} MB de RAM, e {} MB o áudio
+{} canciones	{} músicas
+{} canciones elegidas	{} músicas selecionadas
+{} canciones quedaron en Me gusta	{} músicas ficaram em Curtidas
+{} canciones salieron de Me gusta	{} músicas saíram de Curtidas
+{} canciones salieron de Tu música. Los archivos siguen en tu PC.	{} músicas saíram de Sua música. Os arquivos continuam no seu PC.
+{} canciones se agregaron a {}	{} músicas adicionadas a {}
+{} canciones se quitaron de {}	{} músicas removidas de {}
+{} canciones van a la fila de reproducción	{} músicas vão para a fila
+{} canciones volvieron a {}	{} músicas voltaram para {}
+{} canciones, {}	{} músicas, {}
+{} de {}	{} de {}
+{} de {} de {}	{} de {} de {}
+{} días	{} dias
+{} libres en ese disco	{} livres nesse disco
+{} quedó fijada arriba	{} foi fixada no topo
+{} salió de Tu música. El archivo sigue en tu PC.	{} saiu de Sua música. O arquivo continua no seu PC.
+{} salió de la fila	{} saiu da fila
+{} se agregó a {}	{} foi adicionada a {}
+{} se quitó de {}	{} foi removida de {}
+{} va a la fila de reproducción	{} vai para a fila
+{} volvió a {}	{} voltou para {}
+{} y más	{} e mais
+{} ya estaban	{} já estavam
+{} ya está en {}	{} já está em {}
+{} ya no está en tu biblioteca	{} não está mais na sua biblioteca
+{} ya no está fijada	{} não está mais fixada
+{}/{}	{}/{}
+{}/{} {}	{}/{} {}
+¿Borrar “{}”?	Apagar “{}”?
+¿Desinstalar Fluify?	Desinstalar o Fluify?
+¿Dónde instalar Fluify?	Onde instalar o Fluify?
+¿Dónde quieres escuchar?	Onde você quer ouvir?
+¿En qué carpeta está Soloist?	Em que pasta está o Soloist?
+¿En qué carpeta está tu música?	Em que pasta está sua música?
+¿Quitar “{}”?	Remover “{}”?
+Álbum	Álbum
+Álbum de {}	Álbum de {}
+Último mes	Último mês
+álbum	álbum
+álbumes	álbuns
+Riel	Trilho
+Sonido al abrir	Som ao abrir
+Acompaña la animación del logo	Acompanha a animação do logo

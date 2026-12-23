@@ -16,6 +16,10 @@ pub const fn tier_pixels(tier: usize) -> u32 {
 pub const fn tier_slots(tier: usize) -> u32 {
     [96, 20, 3][tier]
 }
+/// Hasta cuántas puede crecer cada tamaño, si la ventana muestra más.
+const MOST: [u32; 3] = [384, 160, 3];
+/// Veces que se insiste con una portada que no baja.
+const TRIES: u8 = 6;
 
 pub type Color = [f32; 4];
 
@@ -130,11 +134,24 @@ struct Slot {
     /// Cuándo llegó la imagen. `None` mientras se baja.
     ready: Option<Instant>,
     failed: bool,
+    asked: Instant,
+    tries: u8,
+}
+
+impl Slot {
+    fn new(url: &str, used: u64) -> Self {
+        Self { url: url.to_owned(), used, ready: None, failed: false, asked: Instant::now(), tries: 0 }
+    }
 }
 
 pub struct Covers {
     loader: Loader,
     slots: [Vec<Slot>; 3],
+    /// Lugares de cada tamaño, y a cuántos hay que llegar porque no alcanzan.
+    room: [u32; 3],
+    wanted: [u32; 3],
+    /// Hay portadas a la vista que todavía no llegaron.
+    waiting: bool,
     pub wall: Option<(String, u32, Instant, Tint)>,
     asked: String,
 }
@@ -144,9 +161,23 @@ impl Covers {
         Self {
             loader,
             slots: Default::default(),
+            room: std::array::from_fn(tier_slots),
+            wanted: std::array::from_fn(tier_slots),
+            waiting: false,
             wall: None,
             asked: String::new(),
         }
+    }
+
+    /// Tamaños que necesitan más lugar en la placa de video, y cuánto.
+    pub fn growth(&self) -> impl Iterator<Item = (usize, u32)> + use<> {
+        let (room, wanted) = (self.room, self.wanted);
+        (0..3).filter(move |t| wanted[*t] > room[*t]).map(move |t| (t, wanted[t]))
+    }
+
+    /// La placa de video hizo el lugar pedido, o no pudo.
+    pub fn grown(&mut self, tier: usize, done: bool) {
+        if done { self.room[tier] = self.wanted[tier] } else { self.wanted[tier] = self.room[tier] }
     }
 
     /// Capa donde está la portada y hace cuánto llegó.
@@ -156,25 +187,45 @@ impl Covers {
         }
         let slots = &mut self.slots[tier];
         if let Some(i) = slots.iter().position(|s| s.url == url) {
-            slots[i].used = frame;
-            return slots[i].ready.map(|t| (i as u32, t.elapsed().as_secs_f32()));
+            let s = &mut slots[i];
+            s.used = frame;
+            if let Some(t) = s.ready {
+                return Some((i as u32, t.elapsed().as_secs_f32()));
+            }
+            // Falló, o la cola la olvidó: se vuelve a pedir, cada vez más espaciado.
+            let pause = if s.failed { 1 << s.tries } else { 2 };
+            if s.tries < TRIES {
+                self.waiting = true;
+                if s.asked.elapsed().as_secs() >= pause {
+                    s.tries += u8::from(s.failed);
+                    (s.failed, s.asked) = (false, Instant::now());
+                    self.order(url, tier);
+                }
+            }
+            return None;
         }
-        let fresh = Slot { url: url.to_owned(), used: frame, ready: None, failed: false };
-        if slots.len() < tier_slots(tier) as usize {
+        let fresh = Slot::new(url, frame);
+        if slots.len() < self.room[tier] as usize {
             slots.push(fresh);
         } else {
             // La que hace más que no se ve. Las que están en pantalla no se tocan.
             let oldest = slots.iter_mut().min_by_key(|s| s.used)?;
             if oldest.used + 2 > frame {
+                self.wanted[tier] = (self.room[tier] * 2).min(MOST[tier]);
+                self.waiting = true;
                 return None;
             }
             *oldest = fresh;
         }
+        self.order(url, tier);
+        None
+    }
+
+    fn order(&self, url: &str, tier: usize) {
         self.loader.request(
             Request { url: url.to_owned(), size: tier_pixels(tier), tint: false },
             if tier == 0 { 60 } else { 200 },
         );
-        None
     }
 
     /// Pide el fondo difuminado y el color de la portada que suena.
@@ -224,6 +275,8 @@ impl Covers {
     /// La placa de video se reinició y perdió las imágenes.
     pub fn forget(&mut self) {
         self.slots = Default::default();
+        self.room = std::array::from_fn(tier_slots);
+        self.wanted = self.room;
         self.wall = None;
         self.asked.clear();
     }
@@ -232,7 +285,6 @@ impl Covers {
 // ---------- Temas ----------
 
 pub struct Theme {
-    pub name: &'static str,
     pub light: bool,
     pub glass: bool,
     pub bg: Color,
@@ -262,7 +314,6 @@ pub struct Theme {
 
 pub static THEMES: [Theme; 4] = [
     Theme {
-        name: "Negro",
         light: false,
         glass: false,
         bg: rgb(0x000000),
@@ -283,7 +334,6 @@ pub static THEMES: [Theme; 4] = [
         wall: [0.; 3],
     },
     Theme {
-        name: "Blanco",
         light: true,
         glass: false,
         bg: rgb(0xf3f5f4),
@@ -304,7 +354,6 @@ pub static THEMES: [Theme; 4] = [
         wall: [0.; 3],
     },
     Theme {
-        name: "Vidrio negro",
         light: false,
         glass: true,
         bg: rgb(0x0a0c0b),
@@ -325,7 +374,6 @@ pub static THEMES: [Theme; 4] = [
         wall: [1.4, 0.42, 0.],
     },
     Theme {
-        name: "Vidrio blanco",
         light: true,
         glass: true,
         bg: rgb(0xeef1ef),
@@ -385,6 +433,9 @@ struct Scroll {
     used: u64,
     area: Rect,
     moved: f32,
+    /// En qué orden se dibujó, y cuántos botones había al terminar.
+    order: usize,
+    hits: usize,
 }
 
 #[derive(Clone, Copy)]
@@ -393,6 +444,19 @@ pub enum Align {
     Center,
     Right,
 }
+
+/// Desplazarse con la rueda apretada: la lista avanza según cuánto se aleja el mouse.
+#[derive(Clone, Copy)]
+pub struct Roam {
+    key: u64,
+    pub from: (f32, f32),
+    pub since: Instant,
+    /// Ya se movió: soltar la rueda termina.
+    pub moved: bool,
+}
+
+/// Cuánto hay que dejar el mouse quieto sobre un ícono para leer qué hace, en segundos.
+const PATIENCE: f32 = 0.55;
 
 pub struct Ui<A> {
     pub quads: Vec<Quad>,
@@ -449,6 +513,20 @@ pub struct Ui<A> {
     /// Cuándo se sacó algo: lo demás se corre a su lugar nuevo.
     settling: Option<(Instant, u64)>,
     slots: HashMap<u64, (Rect, u64)>,
+    /// Paneles que había bajo el mouse en el cuadro anterior, por orden de dibujo.
+    panels: Vec<usize>,
+    pub roam: Option<Roam>,
+    /// Botones sin texto: al rato de estar encima se dice qué hacen.
+    named: Vec<u64>,
+    /// Sobre cuál está el mouse, y desde cuándo.
+    rest: (u64, Instant),
+    /// Se tocó: no hace falta explicarlo hasta volver.
+    hushed: bool,
+    telling: bool,
+    /// Cuándo se vio la última explicación.
+    told: Option<Instant>,
+    /// Texto que flota arriba de un punto.
+    pub tip: Option<((f32, f32), String)>,
 }
 
 pub fn id(parts: impl std::hash::Hash) -> u64 {
@@ -501,6 +579,14 @@ impl<A: Clone> Ui<A> {
             leaving: Vec::new(),
             settling: None,
             slots: HashMap::new(),
+            panels: Vec::new(),
+            roam: None,
+            named: Vec::new(),
+            rest: (0, Instant::now()),
+            hushed: false,
+            telling: false,
+            told: None,
+            tip: None,
         }
     }
 
@@ -520,10 +606,14 @@ impl<A: Clone> Ui<A> {
         self.jolts.retain(|_, since| since.elapsed().as_secs_f32() < JOLT);
         self.hot = match self.slide {
             Some(_) => self.pressed,
-            None if self.dragging => 0,
+            None if self.dragging || self.roam.is_some() => 0,
             None => self.top().map_or(0, |h| h.id),
         };
+        let all = self.hits.iter().enumerate();
+        self.panels = all.filter(|(_, h)| h.area.has(self.mouse) && self.panel(h)).map(|(i, _)| i).collect();
         self.hits.clear();
+        self.named.clear();
+        self.tip = None;
         self.menus.clear();
         self.grips.clear();
         self.landing = self.targets.iter().rposition(|t| t.0.has(self.mouse)).filter(|_| self.inside);
@@ -531,6 +621,7 @@ impl<A: Clone> Ui<A> {
         if self.dragging {
             self.push_scroll();
         }
+        self.push_roam();
         let frame = self.frame;
         self.scrolls.retain(|_, s| s.used + 600 > frame);
         for s in self.scrolls.values_mut() {
@@ -545,6 +636,7 @@ impl<A: Clone> Ui<A> {
         let frame = self.frame;
         self.anims.retain(|_, a| a.1 + 2 > frame);
         self.covers.retry(frame);
+        self.idle |= std::mem::take(&mut self.covers.waiting);
         self.moving |= self.text.full;
     }
 
@@ -559,7 +651,7 @@ impl<A: Clone> Ui<A> {
 
     /// Devuelve la barra que se empezó a arrastrar, si la hay.
     pub fn press(&mut self) -> Option<Slide> {
-        self.down = true;
+        (self.down, self.hushed) = (true, true);
         let hit = self.top().map(|h| (h.id, h.slide, h.area));
         self.pressed = hit.map_or(0, |h| h.0);
         self.slide = hit.and_then(|h| Some((h.1?, h.2)));
@@ -588,16 +680,37 @@ impl<A: Clone> Ui<A> {
 
     /// Al arrastrar cerca del borde de una lista, la lista avanza sola.
     fn push_scroll(&mut self) {
-        let (mouse, frame) = (self.mouse, self.frame);
-        let area = self.scrolls.values_mut().filter(|s| s.used + 2 > frame && s.area.has(mouse));
-        let Some(s) = area.min_by(|a, b| (a.area.w * a.area.h).total_cmp(&(b.area.w * b.area.h))) else {
-            return;
-        };
+        let mouse = self.mouse;
+        let Some(s) = self.scroll_here().and_then(|key| self.scrolls.get_mut(&key)) else { return };
         let edge = 70f32.min(s.area.h * 0.2);
         let near = |gap: f32| (1. - gap / edge).clamp(0., 1.);
         let push = near(s.area.bottom() - mouse.1) - near(mouse.1 - s.area.y);
         s.goal = (s.goal + push * 900. * self.dt).clamp(0., s.most);
         self.moving |= push != 0.;
+    }
+
+    /// Empieza a desplazarse con la rueda apretada, si hay una lista larga bajo el mouse.
+    pub fn start_roam(&mut self) -> bool {
+        let key = self.scroll_here().filter(|key| self.inside && self.scrolls[key].most > 1.);
+        self.roam = key.map(|key| Roam { key, from: self.mouse, since: Instant::now(), moved: false });
+        self.roam.is_some()
+    }
+
+    fn push_roam(&mut self) {
+        let Some(roam) = &mut self.roam else { return };
+        let Some(s) = self.scrolls.get_mut(&roam.key).filter(|s| s.used + 3 > self.frame) else {
+            self.roam = None;
+            return;
+        };
+        self.moving = true;
+        let gap = self.mouse.1 - roam.from.1;
+        let far = gap.abs() - 12.;
+        if far > 0. {
+            roam.moved = true;
+            let speed = (far.powf(1.45) * 1.6).min(12_000.).copysign(gap);
+            s.goal = (s.goal + speed * self.dt).clamp(0., s.most);
+            s.at = s.goal;
+        }
     }
 
     pub fn release(&mut self) -> Option<A> {
@@ -614,8 +727,11 @@ impl<A: Clone> Ui<A> {
         act
     }
 
-    /// 1: botón. 2: texto para escribir. 0: nada.
+    /// 1: botón. 2: texto para escribir. 3: desplazarse. 0: nada.
     pub fn cursor(&self) -> u8 {
+        if self.roam.is_some() {
+            return 3;
+        }
         if self.dragging {
             return 1;
         }
@@ -631,21 +747,84 @@ impl<A: Clone> Ui<A> {
         self.top().map_or(0, |h| h.id)
     }
 
-    pub fn wheel(&mut self, by: f32) -> bool {
-        let mouse = self.mouse;
-        let frame = self.frame;
-        let area = self.scrolls.iter_mut().filter(|s| s.1.used + 2 > frame && s.1.area.has(mouse));
-        // Si hay varias superpuestas, la más chica es la de arriba.
-        let Some((_, s)) = area.min_by(|a, b| (a.1.area.w * a.1.area.h).total_cmp(&(b.1.area.w * b.1.area.h))) else {
-            return false;
+    /// La lista que se ve bajo el mouse: la última que se dibujó, si no la tapa un panel.
+    fn scroll_here(&self) -> Option<u64> {
+        let here = self.scrolls.iter().filter(|(_, s)| s.used + 2 > self.frame && s.area.has(self.mouse));
+        let (key, s) = here.max_by_key(|(_, s)| (s.used, s.order))?;
+        (!self.covered(s.hits)).then_some(*key)
+    }
+
+    /// Un panel dibujado después de los primeros `from` botones tapa lo que hay bajo el mouse.
+    fn covered(&self, from: usize) -> bool {
+        self.hits.iter().skip(from).any(|h| h.area.has(self.mouse) && self.panel(h))
+    }
+
+    fn panel(&self, h: &Hit<A>) -> bool {
+        h.act.is_none() && h.slide.is_none() || h.area.w * h.area.h > self.w * self.h * 0.95
+    }
+
+    /// El botón que recibiría un clic ahora.
+    pub fn under(&self) -> u64 {
+        self.top().map_or(0, |h| h.id)
+    }
+
+    // ---------- Explicaciones ----------
+
+    /// El botón `id` no tiene texto: al rato de estar encima se explica.
+    pub fn named(&mut self, id: u64) {
+        self.named.push(id);
+    }
+
+    /// Botón sin texto sobre el que el mouse lleva un rato: dónde está y qué hace.
+    pub fn puzzled(&mut self) -> Option<(Rect, A)> {
+        let busy = self.down || self.dragging || self.slide.is_some() || self.roam.is_some();
+        let top = self.top().filter(|h| !busy && h.id != 0 && self.named.contains(&h.id));
+        let Some((key, area, act)) = top.and_then(|h| Some((h.id, h.area, h.act.clone()?))) else {
+            self.quiet(0);
+            self.hushed &= self.down;
+            return None;
         };
+        if key != self.rest.0 {
+            self.quiet(key);
+        }
+        if self.hushed {
+            self.telling = false;
+            return None;
+        }
+        // Recién se leyó otra: la siguiente no se hace esperar.
+        let soon = self.told.is_some_and(|t| t.elapsed().as_secs_f32() < 0.5);
+        self.telling |= soon || self.rest.1.elapsed().as_secs_f32() >= PATIENCE;
+        self.idle |= !self.telling;
+        self.telling.then_some((area, act))
+    }
+
+    fn quiet(&mut self, key: u64) {
+        if std::mem::take(&mut self.telling) {
+            self.told = Some(Instant::now());
+        }
+        self.rest = (key, Instant::now());
+    }
+
+    /// El campo de texto que está bajo el mouse.
+    pub fn field_here(&self) -> Option<&A> {
+        self.top().filter(|h| h.text)?.act.as_ref()
+    }
+
+    pub fn wheel(&mut self, by: f32) -> bool {
+        let Some(s) = self.scroll_here().and_then(|key| self.scrolls.get_mut(&key)) else { return false };
         s.goal = (s.goal + by).clamp(0., s.most);
         true
     }
 
+    pub fn to_top(&mut self, id: u64) {
+        if let Some(s) = self.scrolls.get_mut(&id) {
+            s.goal = 0.;
+        }
+    }
+
     /// Hay una lista bajo el mouse que todavía puede subir.
     pub fn can_rise(&self) -> bool {
-        self.scrolls.values().any(|s| s.used + 2 > self.frame && s.area.has(self.mouse) && s.goal > 0.)
+        self.scroll_here().is_some_and(|key| self.scrolls[&key].goal > 0.)
     }
 
     /// Mueve una lista arrastrando su barra. `y` va de 0 a 1.
@@ -1119,9 +1298,7 @@ impl<A: Clone> Ui<A> {
     /// El clic derecho donde está el mouse, si no lo tapa un panel.
     pub fn secondary(&self) -> Option<A> {
         let (_, act, from) = self.menus.iter().rev().find(|m| self.inside && m.0.has(self.mouse))?;
-        let panel = |h: &Hit<A>| h.act.is_none() && h.slide.is_none() || h.area.w * h.area.h > self.w * self.h * 0.95;
-        let covered = self.hits[*from..].iter().any(|h| h.area.has(self.mouse) && panel(h));
-        (!covered).then(|| act.clone())
+        (!self.covered(*from)).then(|| act.clone())
     }
 
     /// Tapa lo que hay debajo sin hacer nada.
@@ -1138,8 +1315,13 @@ impl<A: Clone> Ui<A> {
         self.hot == id
     }
 
-    /// Está encima de `r`, sin nada que lo tape.
+    /// Está encima de `r`, sin un panel que lo tape.
     pub fn over(&self, r: Rect) -> bool {
+        self.within(r) && self.roam.is_none() && !self.panels.iter().any(|i| *i > self.hits.len())
+    }
+
+    /// Está encima de `r`, aunque haya algo adelante.
+    pub fn within(&self, r: Rect) -> bool {
         self.inside && !self.dragging && self.map(r).cut(&self.clips.last().unwrap().area).has(self.mouse)
     }
 
@@ -1152,10 +1334,13 @@ impl<A: Clone> Ui<A> {
     /// Llama a `f` con el corrimiento. `f` devuelve el alto total del contenido.
     pub fn scroll(&mut self, id: u64, area: Rect, f: impl FnOnce(&mut Self, f32) -> f32) {
         let mut s = self.scrolls.get(&id).copied().unwrap_or_default();
-        (s.used, s.area) = (self.frame, self.map(area));
+        (s.used, s.area, s.order) = (self.frame, self.map(area), self.hits.len());
+        // Dos listas sin botones entre medio: la de adentro va después.
+        s.order = s.order * 8 + self.clips.len().min(7);
         let mut total = 0.;
         self.clipped(area, 0., |ui| total = f(ui, s.at));
         s.most = (total - area.h).max(0.);
+        s.hits = self.hits.len();
         if s.goal > s.most {
             s.goal = s.most;
             s.at = s.at.min(s.most);

@@ -2,33 +2,56 @@
 
 Fluify muestra estas notas después de actualizarse. Cada versión va con su número, y cada cambio en una línea con su título en negrita.
 
+## 0.6.0
+
+- **Un comienzo nuevo:** el logo se llena, suena y da paso a la interfaz. La ventana para vincular ya no aparece si no hace falta. El sonido se apaga en Sonido.
+- **Idiomas:** Fluify está en español neutro, inglés, portugués, francés, italiano y alemán. Usa el de Windows, y se cambia en Ajustes.
+- **Tu música:** agrega canciones que tengas en la PC. Suenan aparte de las de Spotify, y puedes cambiarles la carátula.
+- **Transición suave:** cada canción baja de a poco al terminar y la siguiente sube. Se elige en Sonido.
+- **Tus listas, en tu orden:** arrástralas para cambiarlas de lugar, o fija arriba las que más usas con clic derecho.
+- **Buscar en una lista:** escribe arriba de las canciones o usa Ctrl + F.
+- **Sin esperas:** cada lista dice cuántas canciones tiene desde el principio, y al volver a una ya está cargada.
+- **Ondas nuevas:** la barra de la canción se mueve con la música, como en el instalador.
+- **Artistas:** cuántos discos tienen, desde cuándo, lo último que sacaron y sus canciones.
+- **Barra lateral a elección:** en Riel, que se abra sola, que quede abierta o solo los íconos.
+- **Modo ambiente:** suma el nombre, el artista, por dónde va y la canción que sigue, con su portada y su artista.
+- **Más a mano:** porcentaje de volumen, explicación de cada ícono, rueda del mouse para desplazarse, botón de mezclar y clic derecho en los álbumes.
+- **Arreglado:** portadas que quedaban vacías, el tiempo encimado en Escenario, lo de atrás que se movía al usar la barra izquierda y los artistas repetidos del perfil que se animaban a la vez.
+
+## 0.5.2
+
+- **Arrastrar lo que suena:** lleva la portada de la canción a la lista que quieras.
+- **Arrastrar desde el buscador:** suelta en una lista cualquier canción que encuentres, o un álbum o una lista enteros.
+- **Elegir texto:** al escribir, selecciona con el mouse, con doble clic o con Ctrl + A. En el buscador, una cruz borra todo.
+- **Arreglado:** la fila ampliada se desplaza bien con el mouse en cualquier parte.
+
 ## 0.5.1
 
-- **Elegí dónde está Soloist:** al configurar, el botón Elegir carpeta te deja marcarlo si Fluify no lo encuentra.
+- **Elige dónde está Soloist:** al configurar, el botón Elegir carpeta te deja marcarlo si Fluify no lo encuentra.
 - **Lo encuentra mejor:** busca también en el escritorio, en Descargas aunque esté en otro disco, y con el archivo renombrado.
 - **Actualizaciones sin configurar:** Fluify busca versiones nuevas desde la primera pantalla, antes de conectar tu cuenta.
 
 ## 0.5.0
 
 - **La fila a la vista:** un panel a la derecha muestra todo lo que sigue. Se abre y se cierra con su botón o con Ctrl + J.
-- **Ordenar la fila:** arrastrá las canciones para cambiar el orden, sumá otras desde cualquier lista o quitá las que no quieras.
+- **Ordenar la fila:** arrastra las canciones para cambiar el orden, agrega otras desde cualquier lista o quita las que no quieras.
 - **Deshacer:** al quitar canciones de una lista, de la fila o de Me gusta, un aviso deja volver atrás durante unos segundos. También con Ctrl + Z.
-- **Sin repetidas:** al agregar una canción, cada lista te dice si ya está. Si la elegís igual, Fluify te pregunta antes de repetirla.
+- **Sin repetidas:** al agregar una canción, cada lista te dice si ya está. Si la eliges igual, Fluify te pregunta antes de repetirla.
 - **Arreglado:** en Ajustes ya no se corta el texto del vencimiento del reproductor.
 
 ## 0.4.0
 
 - **Instalador propio:** instala, actualiza y desinstala Fluify sin pedir permisos de administrador.
-- **Elegí dónde instalar:** podés cambiar la carpeta y ves cuánto lugar libre tiene cada disco. Las portadas guardadas también van ahí.
+- **Elige dónde instalar:** puedes cambiar la carpeta y ves cuánto lugar libre tiene cada disco. Las portadas guardadas también van ahí.
 - **Se actualiza sola:** busca una versión nueva al abrir. Si estás escuchando música, espera a que cierres.
-- **Notas de cada versión:** después de actualizarse, Fluify te cuenta qué cambió. Las volvés a ver en Ajustes, con el botón Cambios.
-- **Arrastrar canciones:** para ordenar una lista o soltarlas en otra. Con Ctrl o Mayús elegís varias.
-- **Cambiar de dispositivo:** pasá la música al teléfono, a un parlante o de vuelta a la PC.
-- **Novedades:** los discos nuevos de los artistas que seguís, en una sola página.
+- **Notas de cada versión:** después de actualizarse, Fluify te cuenta qué cambió. Las vuelves a ver en Ajustes, con el botón Cambios.
+- **Arrastrar canciones:** para ordenar una lista o soltarlas en otra. Con Ctrl o Mayús eliges varias.
+- **Cambiar de dispositivo:** pasa la música al teléfono, a un parlante o de vuelta a la PC.
+- **Novedades:** los discos nuevos de los artistas que sigues, en una sola página.
 - **Aviso del reproductor:** Fluify te avisa unos días antes de que venza.
 
 ## 0.3.0
 
-- **Tu perfil de Spotify:** nombre, foto, listas, lo que más escuchás y los artistas que seguís.
+- **Tu perfil de Spotify:** nombre, foto, listas, lo que más escuchas y los artistas que sigues.
 - **Imagen de tus listas:** se cambia con clic derecho, con recorte y vista previa.
 - **Borrar una lista:** ahora tiembla y se esfuma.

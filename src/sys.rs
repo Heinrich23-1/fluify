@@ -10,7 +10,7 @@ mod imp {
     use std::path::{Path, PathBuf};
     use windows_sys::Win32::System::Com::{CoTaskMemFree, COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
     use windows_sys::Win32::UI::Controls::Dialogs::{
-        GetOpenFileNameW, OFN_EXPLORER, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR, OPENFILENAMEW,
+        GetOpenFileNameW, OFN_EXPLORER, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_ALLOWMULTISELECT, OFN_NOCHANGEDIR, OPENFILENAMEW,
     };
     use std::os::windows::process::CommandExt;
     use std::process::{Child, Command};
@@ -114,10 +114,18 @@ mod imp {
 
     /// Pide una imagen con el explorador de Windows. Espera hasta que se elige o se cancela.
     pub fn choose_image() -> Option<PathBuf> {
-        let class = wide(super::CLASS);
-        let title = wide("Elegí una imagen para la lista");
-        let kinds = wide("Imágenes JPG y PNG\0*.jpg;*.jpeg;*.png\0");
-        let mut path = [0u16; 4096];
+        choose(crate::idioma::tr("Elige una imagen"), &format!("{}\0*.jpg;*.jpeg;*.png\0", crate::idioma::tr("Imágenes JPG y PNG")), false)?.into_iter().next()
+    }
+
+    pub fn choose_music() -> Option<Vec<PathBuf>> {
+        let kinds: Vec<String> = crate::archivos::KINDS.iter().map(|k| format!("*.{k}")).collect();
+        choose(crate::idioma::tr("Elige las canciones"), &format!("{}\0{}\0", crate::idioma::tr("Música"), kinds.join(";")), true)
+    }
+
+    fn choose(title: &str, kinds: &str, many: bool) -> Option<Vec<PathBuf>> {
+        let (class, title, kinds) = (wide(super::CLASS), wide(title), wide(kinds));
+        // Con varios archivos vienen todos los nombres juntos.
+        let mut path = vec![0u16; if many { 1 << 18 } else { 4096 }];
         // SAFETY: las cadenas viven toda la llamada, y el tamaño es el de `path`.
         unsafe {
             // El explorador carga extensiones que lo necesitan.
@@ -129,7 +137,7 @@ mod imp {
             ask.lpstrTitle = title.as_ptr();
             ask.lpstrFile = path.as_mut_ptr();
             ask.nMaxFile = path.len() as u32;
-            ask.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
+            ask.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | if many { OFN_ALLOWMULTISELECT } else { 0 };
             let chosen = GetOpenFileNameW(&mut ask) != 0;
             if com >= 0 {
                 CoUninitialize();
@@ -138,8 +146,19 @@ mod imp {
                 return None;
             }
         }
-        let end = path.iter().position(|c| *c == 0)?;
-        Some(std::ffi::OsString::from_wide(&path[..end]).into())
+        // Uno solo viene con su ruta. Varios, la carpeta primero y después cada nombre.
+        let mut parts = path.split(|c| *c == 0).take_while(|p| !p.is_empty()).map(|p| PathBuf::from(std::ffi::OsString::from_wide(p)));
+        let first = parts.next()?;
+        let names: Vec<PathBuf> = parts.map(|name| first.join(name)).collect();
+        Some(if names.is_empty() { vec![first] } else { names })
+    }
+
+    /// El idioma de Windows, como "es-AR".
+    pub fn language() -> String {
+        let mut name = [0u16; 85];
+        // SAFETY: el tamaño es el de `name`.
+        let long = unsafe { windows_sys::Win32::Globalization::GetUserDefaultLocaleName(name.as_mut_ptr(), name.len() as i32) };
+        String::from_utf16_lossy(&name[..(long.max(1) - 1) as usize])
     }
 
     /// Descargas y el escritorio, también si se movieron a otro disco o a OneDrive.
@@ -519,6 +538,10 @@ mod imp {
 mod imp {
     pub fn choose_image() -> Option<std::path::PathBuf> {
         None
+    }
+
+    pub fn language() -> String {
+        std::env::var("LANG").unwrap_or_default()
     }
 
     pub fn usual_folders() -> Vec<std::path::PathBuf> {

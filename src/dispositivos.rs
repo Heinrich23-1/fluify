@@ -1,8 +1,10 @@
 //! Llevar la música a otro dispositivo de la cuenta, y manejarla desde acá mientras suena allá.
 
+use crate::tf;
 use crate::api::{self, Api, Device};
 use crate::app::{Act, App, item_of, job, post, serial};
 use crate::player::{self, Now, Phase, Repeat};
+use crate::idioma::tr;
 use crate::ui::*;
 use crate::view::*;
 use std::time::{Duration, Instant};
@@ -72,12 +74,15 @@ impl App {
 
     fn send_to(&mut self, device: Device) {
         self.picker = None;
+        if self.is_own_playing() {
+            return self.say(tr("Tu música suena solo en esta PC."));
+        }
         if self.away.as_ref().is_some_and(|a| a.device.id == device.id) {
             return;
         }
         let now = Instant::now();
         let id = device.id.clone();
-        self.say(&format!("Pasando la música a {}", device.name));
+        self.say(&tf!("Pasando la música a {}", device.name));
         self.now.volume = device.volume.unwrap_or(self.now.volume);
         let before = self.away.take().map(|a| a.device);
         self.away = Some(Away { device, since: now, due: now + SETTLE, busy: false, turn: 0, queued: String::new() });
@@ -97,7 +102,7 @@ impl App {
                         _ => app.away = None,
                     }
                     app.say(&match e {
-                        api::Error::Status(404, _) => "Ese dispositivo ya no está. Abrí Spotify ahí y probá de nuevo.".into(),
+                        api::Error::Status(404, _) => tr("Ese dispositivo ya no está. Abre Spotify ahí e inténtalo de nuevo.").into(),
                         e => e.to_string(),
                     });
                 }
@@ -111,10 +116,10 @@ impl App {
             return;
         }
         if self.now.phase != Phase::Ready {
-            return self.say("Primero hay que configurar el reproductor de esta PC.");
+            return self.say(tr("Primero hay que configurar el reproductor de esta PC."));
         }
         let Some(api) = self.api.clone() else { return };
-        self.say("Trayendo la música a esta PC");
+        self.say(tr("Trayendo la música a esta PC"));
         self.player.say("activate");
         let play = self.now.playing;
         serial(move || {
@@ -191,8 +196,8 @@ impl App {
                 }
                 if let Err(e) = result {
                     app.say(&match e {
-                        api::Error::Status(404, _) => "Ese dispositivo se desconectó. Elegí otro, o esta PC.".into(),
-                        api::Error::Status(403, _) => "Ese dispositivo no acepta esa orden.".into(),
+                        api::Error::Status(404, _) => tr("Ese dispositivo se desconectó. Elige otro, o esta PC.").into(),
+                        api::Error::Status(403, _) => tr("Ese dispositivo no acepta esa orden.").into(),
                         e => e.to_string(),
                     });
                 }
@@ -307,7 +312,7 @@ fn home(api: &Api) -> Result<String, api::Error> {
             return Ok(id);
         }
     }
-    Err(api::Error::Other("Spotify no ve el reproductor de esta PC.".into()))
+    Err(api::Error::Other(tr("Spotify no ve el reproductor de esta PC.").into()))
 }
 
 /// Botón que abre la lista. En verde si la música suena en otro lado.
@@ -320,8 +325,8 @@ pub fn places(app: &App, ui: &mut U, x: f32, y: f32, size: f32) {
 pub fn label(app: &App, ui: &mut U, x: f32, y: f32, room: f32) {
     let th = ui.theme;
     let text = match &app.away {
-        Some(a) => format!("En {}", a.device.name),
-        None => "En esta PC".into(),
+        Some(a) => tf!("En {}", a.device.name),
+        None => tr("En esta PC").into(),
     };
     let st = m(13.);
     let w = (ui.measure(&text, st) + 44.).min(room);
@@ -343,7 +348,7 @@ pub fn picker(app: &App, ui: &mut U) {
     let t = curve(OUT, ui.since(since, 0., 0.25));
     let here = app.away.is_none();
     let rows = app.around.len() + 1;
-    let hint = "Para que aparezca otro, abrí Spotify ahí con tu cuenta.";
+    let hint = tr("Para que aparezca otro, abre Spotify ahí con tu cuenta.");
     let (w, h) = (330., 62. + rows.min(6) as f32 * 58. + 66.);
     let up = from.1 > ui.h / 2.;
     let x = (from.0 - w / 2.).clamp(12., (ui.w - w - 12.).max(12.));
@@ -353,7 +358,7 @@ pub fn picker(app: &App, ui: &mut U) {
     ui.group(t, (0., (1. - t) * slip), mix(0.96, 1., t), from, |ui| {
         ui.float(r, 20., th.pop);
         ui.block(r);
-        ui.write(r.x + 20., r.y + 32., "¿Dónde querés escuchar?", b(18.), th.tx, ANY);
+        ui.write(r.x + 20., r.y + 32., tr("¿Dónde quieres escuchar?"), b(18.), th.tx, ANY);
         let body = rect(r.x + 8., r.y + 58., w - 16., rows.min(6) as f32 * 58.);
         ui.scroll(id("dispositivos"), body, |ui, at| {
             let line = |ui: &mut U, i: usize, name: &str, note: &str, icon: &'static str, on: bool, open: bool, act: Act| {
@@ -373,24 +378,24 @@ pub fn picker(app: &App, ui: &mut U) {
                 }
             };
             let ready = app.now.phase == Phase::Ready;
-            let note = if here && ready { "Suena acá" } else if ready { "Traer la música" } else { "Falta configurar el reproductor" };
-            line(ui, 0, "Esta PC", note, DESK, here, ready, if here { Act::Devices } else { Act::BringBack });
+            let note = if here && ready { tr("Suena aquí") } else if ready { tr("Traer la música") } else { tr("Falta configurar el reproductor") };
+            line(ui, 0, tr("Esta PC"), note, DESK, here, ready, if here { Act::Devices } else { Act::BringBack });
             for (i, d) in app.around.iter().enumerate() {
                 let on = app.away.as_ref().is_some_and(|a| a.device.id == d.id);
                 let note = if d.closed {
-                    "No se deja manejar desde otras apps"
+                    tr("No se deja manejar desde otras apps")
                 } else if on {
-                    "Suena ahí"
+                    tr("Suena ahí")
                 } else if d.active {
-                    "En uso"
+                    tr("En uso")
                 } else {
-                    "Disponible"
+                    tr("Disponible")
                 };
                 line(ui, i + 1, &d.name, note, icon(&d.kind), on, !d.closed, Act::SendTo(d.clone()));
             }
             rows as f32 * 58.
         });
-        let text = if app.around_known { hint } else { "Buscando dispositivos…" };
+        let text = if app.around_known { hint } else { tr("Buscando dispositivos…") };
         for (i, l) in ui.wrap(text, n(13.), w - 40., 2).iter().enumerate() {
             ui.write(r.x + 20., body.bottom() + 24. + i as f32 * 18., l, n(13.), th.mu, w - 36.);
         }

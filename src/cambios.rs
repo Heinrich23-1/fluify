@@ -1,6 +1,8 @@
 //! Qué cambió en cada versión: la ventana que aparece después de actualizar.
 //! Las notas salen de CAMBIOS.md, que va adentro del programa.
 
+use crate::idioma::tr;
+use crate::tf;
 use crate::actualizar::{CURRENT, newer};
 use crate::app::{Act, App};
 use crate::text::{LOGO, Style};
@@ -9,6 +11,18 @@ use crate::view::{ANY, CLOSE, U, b, button, m, n, pill};
 use std::time::Instant;
 
 const NOTES: &str = include_str!("../CAMBIOS.md");
+
+/// Las notas en el idioma elegido. Traducidas están desde la 0.6.0.
+fn notes() -> &'static str {
+    match crate::idioma::now() {
+        "en" => include_str!("../idiomas/cambios-en.md"),
+        "pt" => include_str!("../idiomas/cambios-pt.md"),
+        "fr" => include_str!("../idiomas/cambios-fr.md"),
+        "it" => include_str!("../idiomas/cambios-it.md"),
+        "de" => include_str!("../idiomas/cambios-de.md"),
+        _ => NOTES,
+    }
+}
 
 #[derive(Debug, PartialEq)]
 pub struct Version {
@@ -19,7 +33,7 @@ pub struct Version {
 
 pub struct Open {
     versions: Vec<Version>,
-    since: Instant,
+    pub since: Instant,
 }
 
 fn read(notes: &'static str) -> Vec<Version> {
@@ -44,7 +58,7 @@ fn capital(text: &str) -> String {
 /// Lo que cambió desde la última versión que se vio. Si no se sabe cuál fue, solo lo de esta.
 fn since(seen: &str) -> Vec<Version> {
     let fresh = |v: &Version| !newer(v.number, CURRENT) && if seen.is_empty() { v.number == CURRENT } else { newer(v.number, seen) };
-    read(NOTES).into_iter().filter(fresh).collect()
+    read(notes()).into_iter().filter(fresh).collect()
 }
 
 impl App {
@@ -63,7 +77,7 @@ impl App {
 
     pub fn show_changes(&mut self) {
         self.looks = None;
-        self.changes = Some(Open { versions: read(NOTES), since: Instant::now() });
+        self.changes = Some(Open { versions: read(notes()), since: Instant::now() });
     }
 
     pub fn close_changes(&mut self) {
@@ -118,8 +132,8 @@ pub fn draw(app: &App, ui: &mut U) {
             ui.filled(LOGO, x, y, 64., full, th.g);
         }
         let number = open.versions.first().map_or(CURRENT, |v| v.number);
-        ui.write(r.x + 122., r.y + 62., "Qué cambió en Fluify", b(26.), th.tx, w - 190.);
-        ui.write(r.x + 122., r.y + 92., &format!("Versión {number}"), m(15.), th.g, ANY);
+        ui.write(r.x + 122., r.y + 62., tr("Qué cambió en Fluify"), b(26.), th.tx, w - 190.);
+        ui.write(r.x + 122., r.y + 92., &tf!("Versión {}", number), m(15.), th.g, ANY);
         button(ui, r.right() - 34., r.y + 34., 36., CLOSE, 15., 1.9, th.t2, None, Act::ChangesClose);
 
         let area = rect(r.x, r.y + head - 14., w, h - head - foot + 14.);
@@ -132,7 +146,7 @@ pub fn draw(app: &App, ui: &mut U) {
                 }
                 ui.group(come, (0., (1. - come) * 14.), 1., (0., 0.), |ui| {
                     if !number.is_empty() {
-                        ui.write(r.x + 40., y + 12., &format!("Versión {number}"), m(15.), th.g, ANY);
+                        ui.write(r.x + 40., y + 12., &tf!("Versión {}", number), m(15.), th.g, ANY);
                         return;
                     }
                     ui.fill(rect(r.x + 40., y + 6., 8., 8.), 4., th.g);
@@ -150,9 +164,9 @@ pub fn draw(app: &App, ui: &mut U) {
             tall + 14.
         });
         let y = r.bottom() - 70.;
-        let wide = ui.measure("Entendido", b(16.)) + 48.;
-        pill(ui, r.right() - 36. - wide, y, 46., "Entendido", None, true, Act::ChangesClose);
-        ui.label(r.x + 40., y + 23., "Las encontrás en Ajustes.", n(14.), th.mu, ANY, Align::Left);
+        let wide = ui.measure(tr("Entendido"), b(16.)) + 48.;
+        pill(ui, r.right() - 36. - wide, y, 46., tr("Entendido"), None, true, Act::ChangesClose);
+        ui.label(r.x + 40., y + 23., tr("Las encuentras en Ajustes."), n(14.), th.mu, ANY, Align::Left);
     });
 }
 
@@ -166,6 +180,16 @@ mod tests {
         assert_eq!(all[0].number, CURRENT);
         assert!(all.iter().all(|v| !v.changes.is_empty()));
         assert!(all.iter().flat_map(|v| &v.changes).all(|c| !c.0.is_empty() && !c.1.is_empty()));
+    }
+
+    #[test]
+    fn las_notas_estan_en_todos_los_idiomas() {
+        let here = read(NOTES).remove(0);
+        for (code, _) in crate::idioma::all().skip(1) {
+            let there = read(std::fs::read_to_string(format!("idiomas/cambios-{code}.md")).unwrap().leak()).remove(0);
+            assert_eq!((there.number, there.changes.len()), (CURRENT, here.changes.len()), "{code}");
+            assert!(there.changes.iter().all(|c| !c.0.is_empty()), "{code}");
+        }
     }
 
     #[test]

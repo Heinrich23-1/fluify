@@ -1,0 +1,490 @@
+# Original en español, una tabulación y la traducción.
+1 canción	1 Song
+1 canción elegida	1 Song ausgewählt
+1 ya estaba	1 war schon drin
+32 letras y números	32 Buchstaben und Zahlen
+A los 2 minutos sin tocar nada	Nach 2 Minuten ohne Eingabe
+Abajo	Unten
+Abierta	Offen
+Abre Spotify en tu teléfono o en esta PC, con tu cuenta.	Öffne Spotify auf deinem Handy oder diesem PC, mit deinem Konto.
+Abre el panel de Spotify y crea una app con cualquier nombre.	Öffne das Spotify-Dashboard und erstelle eine App mit beliebigem Namen.
+Abriendo el reproductor…	Player wird geöffnet…
+Abrir	Öffnen
+Abrir Fluify	Fluify öffnen
+Abrir el panel	Dashboard öffnen
+Abrir en Spotify	In Spotify öffnen
+Abrir junto con Windows	Mit Windows starten
+Acceso directo en el escritorio	Verknüpfung auf dem Desktop
+Actualizando Fluify	Fluify wird aktualisiert
+Actualizando a la {}	Aktualisierung auf {}
+Actualizar Fluify	Fluify aktualisieren
+Agrega canciones que tengas en esta PC, en MP3, M4A, FLAC, WAV u OGG. Suenan aparte de las de Spotify, y los archivos quedan donde están.	Füge Songs von diesem PC hinzu: MP3, M4A, FLAC, WAV oder OGG. Sie laufen getrennt von denen aus Spotify, und die Dateien bleiben, wo sie sind.
+Agrega el reproductor	Player hinzufügen
+Agregar a la fila	Zur Warteschlange
+Agregar a una lista	Zu einer Playlist hinzufügen
+Agregar canciones	Songs hinzufügen
+Agregar carpeta	Ordner hinzufügen
+Agregar igual	Trotzdem hinzufügen
+Ahora no	Nicht jetzt
+Ahora se llama {}	Heißt jetzt {}
+Ahí no encontré música que pueda abrir.	Dort habe ich keine Musik gefunden, die ich öffnen kann.
+Ahí no hay canciones para agregar.	Dort gibt es keine Songs zum Hinzufügen.
+Ajustes	Einstellungen
+Aleatorio	Zufall
+Aleatorio activado	Zufall an
+Ampliar lo que suena	Aktuelle Wiedergabe vergrößern
+Angosta	Schmal
+Anterior (Ctrl + ←)	Zurück (Strg + ←)
+Apariencia	Aussehen
+Apariencia y ajustes	Aussehen und Einstellungen
+Aquí no hay nada.	Hier ist nichts.
+Aquí todavía no hay nada.	Hier ist noch nichts.
+Arriba	Oben
+Artista	Künstler
+Artistas que más escuchas	Deine Top-Künstler
+Artistas que sigues	Künstler, denen du folgst
+Auto	Auto
+Ayer {}	Gestern {}
+Barra lateral	Seitenleiste
+Biografía	Biografie
+Blanco	Weiß
+Bloques	Blöcke
+Borrando el programa	Programm wird gelöscht
+Borrar esta etiqueta	Diesen Tag löschen
+Borrar lista	Playlist löschen
+Borrar lo escrito	Text löschen
+Borrar también mi cuenta y mis etiquetas	Auch mein Konto und meine Tags löschen
+Buscando a quiénes sigues…	Suche, wem du folgst…
+Buscando dispositivos…	Geräte werden gesucht…
+Buscando las canciones de {}…	Songs aus {} werden geholt…
+Buscando sus canciones…	Songs werden geholt…
+Buscando tus listas…	Deine Playlists werden geholt…
+Buscando una versión nueva…	Neue Version wird gesucht…
+Buscar	Suchen
+Buscar (Ctrl + K)	Suchen (Strg + K)
+Buscar actualizaciones	Nach Updates suchen
+Buscar en esta lista	In dieser Liste suchen
+Buscar, o nombre nuevo	Suchen oder neuer Name
+Cambiar	Ändern
+Cambiar carátula	Cover ändern
+Cambiar imagen	Bild ändern
+Cambiar nombre	Umbenennen
+Cambiaste la carátula	Cover geändert
+Cambiaste la imagen de {}	Bild von {} geändert
+Cambios	Neu
+Cancelado	Abgebrochen
+Cancelar	Abbrechen
+Cancelaste el permiso en Spotify.	Du hast die Berechtigung in Spotify abgebrochen.
+Canciones	Songs
+Canciones que más escuchas	Deine Top-Songs
+Canción, artista, álbum o lista	Song, Künstler, Album oder Playlist
+Carátula de la canción	Cover des Songs
+Centro	Mitte
+Cerrando Fluify	Fluify wird geschlossen
+Cerrar	Schließen
+Cerrar la fila	Warteschlange schließen
+Cerrar sesión	Abmelden
+Clave de Soloist	Soloist-Schlüssel
+Con cualquiera de ellas	Mit irgendeinem davon
+Con el instalador, las próximas llegan solas.	Mit dem Installer kommen die nächsten von selbst.
+Con todas a la vez	Mit allen zugleich
+Con {}	Mit {}
+Conecta tu cuenta de Spotify	Verbinde dein Spotify-Konto
+Configurar el reproductor	Player einrichten
+Configurarlo	Einrichten
+Conseguir la clave	Schlüssel holen
+Continuar	Weiter
+Copia el Client ID de esa app y pégalo aquí.	Kopiere die Client ID dieser App und füge sie hier ein.
+Copiada	Kopiert
+Copiando el programa	Programm wird kopiert
+Copiar	Kopieren
+Copiar enlace	Link kopieren
+Corta	Kurz
+Crea una clave de Soloist en tu panel de Spotify.	Erstelle einen Soloist-Schlüssel in deinem Spotify-Dashboard.
+Creando los accesos directos	Verknüpfungen werden erstellt
+Crear lista	Playlist erstellen
+Crear “{}”	„{}“ erstellen
+Creaste {}	{} wurde erstellt
+Cuando salga una versión nueva, se actualiza sola.	Neue Versionen installieren sich von selbst.
+Dar permiso	Erlauben
+Dejar de elegir	Auswahl aufheben
+Dejar de fijar	Nicht mehr anheften
+Dejar la barra abierta	Leiste offen lassen
+Dejar la barra angosta	Leiste schmal lassen
+Derecha	Rechts
+Descarga Soloist para Windows, o elige la carpeta donde está.	Lade Soloist für Windows herunter oder wähle den Ordner, in dem es liegt.
+Descarga la versión nueva de Soloist desde Spotify. Mientras tanto, la música sigue sonando.	Lade die neue Version von Soloist bei Spotify herunter. Die Musik läuft solange weiter.
+Descargando la {}…	{} wird heruntergeladen…
+Deshacer	Rückgängig
+Desinstalando	Wird deinstalliert
+Desinstalar	Deinstallieren
+Desinstalar Fluify	Fluify deinstallieren
+Después	Später
+Después sigue	Danach
+Discografía	Diskografie
+Disponible	Verfügbar
+Distribución	Anordnung
+Editar en Spotify	In Spotify bearbeiten
+El archivo descargado está incompleto o dañado. Descárgalo de nuevo.	Die heruntergeladene Datei ist unvollständig oder beschädigt. Lade sie noch einmal herunter.
+El instalador de Fluify no pudo abrirse en esta PC.	Der Fluify-Installer konnte auf diesem PC nicht geöffnet werden.
+El instalador quedó incompleto. Fluify lo vuelve a descargar la próxima vez.	Der Installer war unvollständig. Fluify lädt ihn beim nächsten Mal neu.
+El reproductor está por vencer	Der Player läuft bald ab
+El reproductor no pudo arrancar. {}	Der Player konnte nicht starten. {}
+El reproductor respondió: {}	Antwort des Players: {}
+El reproductor vence en {}	Der Player läuft in {} ab
+El reproductor vence en {}.	Der Player läuft in {} ab.
+Elegir carpeta	Ordner wählen
+Elegir dónde suena	Wiedergabegerät wählen
+Elegir otra	Anderes wählen
+Elegir otra carpeta	Anderen Ordner wählen
+Elige Fluify desde Spotify	Wähle Fluify in Spotify aus
+Elige algo para escuchar	Wähle etwas zum Hören
+Elige las canciones	Songs auswählen
+Elige una imagen	Bild auswählen
+En Redirect URI pega esta dirección y marca Web API.	Füge bei Redirect URI diese Adresse ein und aktiviere Web API.
+En esa carpeta no está Soloist. Elige la que tiene soloist.exe, o el zip que descargaste de Spotify.	In diesem Ordner ist kein Soloist. Wähle den mit soloist.exe oder die von Spotify geladene Zip-Datei.
+En esta PC	Auf diesem PC
+En pausa	Pausiert
+En uso	In Benutzung
+En {}	Auf {}
+En {}: {}	Auf {}: {}
+Encontré Soloist en {}	Soloist gefunden in {}
+Enlace copiado	Link kopiert
+Entendido	Verstanden
+Entra solo al abrir un juego	Startet, wenn du ein Spiel öffnest
+Entrar	Starten
+Es una sola vez, para que Spotify sepa que este reproductor es tuyo.	Nur einmal nötig, damit Spotify weiß, dass dieser Player dir gehört.
+Esa carpeta no contiene soloist.exe.	Dieser Ordner enthält keine soloist.exe.
+Esas canciones ya estaban en Tu música.	Diese Songs waren schon in Deine Musik.
+Escenario	Bühne
+Escribe un nombre para crear una.	Gib einen Namen ein, um eine zu erstellen.
+Ese Client ID no parece completo: son 32 letras y números. Cópialo de nuevo.	Diese Client ID wirkt unvollständig: Sie hat 32 Buchstaben und Zahlen. Kopiere sie noch einmal.
+Ese dispositivo no acepta esa orden.	Dieses Gerät nimmt den Befehl nicht an.
+Ese dispositivo se desconectó. Elige otro, o esta PC.	Dieses Gerät ist getrennt. Wähle ein anderes oder diesen PC.
+Ese dispositivo ya no está. Abre Spotify ahí e inténtalo de nuevo.	Dieses Gerät ist nicht mehr da. Öffne dort Spotify und versuche es noch einmal.
+Ese zip no contiene soloist.exe.	Diese Zip-Datei enthält keine soloist.exe.
+Eso no es una lista.	Das ist keine Playlist.
+Esperando a que lo elijas	Warte auf deine Auswahl
+Esta PC	Dieser PC
+Esta lista es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify.	Diese Playlist gehört jemand anderem: Sie wird nicht gelöscht, sondern nur aus deiner Bibliothek entfernt. In Spotify kannst du sie wieder speichern.
+Esta lista está vacía. Haz clic derecho en cualquier canción y elige Agregar a una lista.	Diese Playlist ist leer. Klicke mit rechts auf einen Song und wähle Zu einer Playlist hinzufügen.
+Esta semana	Diese Woche
+Esta versión de Soloist venció: Spotify las hace durar 90 días. Descarga la nueva y toca Continuar.	Diese Version von Soloist ist abgelaufen: Bei Spotify gelten sie 90 Tage. Lade die neue herunter und drücke Weiter.
+Estadísticas	Statistik
+Este mes	Dieser Monat
+Está sonando tu música: Spotify no permite mezclar sus canciones en esa fila.	Deine Musik läuft gerade: Spotify erlaubt nicht, seine Songs in diese Warteschlange zu mischen.
+Está todo listo para sonar.	Alles ist bereit.
+Etiquetas	Tags
+Etiquetas de la canción	Tags des Songs
+Falta configurar el reproductor	Player noch nicht eingerichtet
+Falta pegar la clave.	Der Schlüssel fehlt noch.
+Falta un permiso de Spotify	Eine Spotify-Berechtigung fehlt
+Falta vincular el reproductor	Player noch nicht verbunden
+Fijar arriba	Oben anheften
+Fila de reproducción	Warteschlange
+Fluify no pudo abrirse en esta PC.	Fluify konnte auf diesem PC nicht geöffnet werden.
+Fluify se actualizó a la {}	Fluify wurde auf {} aktualisiert
+Fluify se cierra y se vuelve a abrir en un momento.	Fluify schließt sich und öffnet sich gleich wieder.
+Fluify sigue abierto. Ciérralo desde el ícono junto al reloj e inténtalo de nuevo.	Fluify ist noch offen. Schließe es über das Symbol neben der Uhr und versuche es noch einmal.
+Fluify todavía no muestra ese contenido.	Fluify zeigt diesen Inhalt noch nicht an.
+Fluify usa {} MB de RAM	Fluify nutzt {} MB RAM
+Fluify ya no está en esta PC	Fluify ist nicht mehr auf diesem PC
+Fluify ya no está, pero quedaron archivos en {}.	Fluify ist weg, aber in {} sind noch Dateien.
+Gracias por probarlo.	Danke fürs Ausprobieren.
+Guardar	Speichern
+Guardar en Me gusta	Zu Lieblingssongs hinzufügen
+Hace más de un mes	Vor über einem Monat
+Hay una versión nueva, la {}	Es gibt eine neue Version: {}
+Historial	Verlauf
+Hola, {}	Hallo, {}
+Hoy {}	Heute {}
+Idioma	Sprache
+Imagen de la lista	Bild der Playlist
+Imágenes JPG y PNG	JPG- und PNG-Bilder
+Iniciar con Windows	Mit Windows starten
+Iniciar sesión	Anmelden
+Inicio	Start
+Instalando	Wird installiert
+Instalando…	Wird installiert…
+Instalar	Installieren
+Instalar Fluify	Fluify installieren
+Instalar ahora	Jetzt installieren
+Instalar la versión {}	Version {} installieren
+Ir a la descarga	Zum Download
+Ir al artista	Zum Künstler
+Ir al álbum	Zum Album
+Izquierda	Links
+La música viene de Spotify.	Die Musik kommt von Spotify.
+La {} está lista para instalar	{} ist bereit zur Installation
+La última vez no se pudo instalar. Inténtalo de nuevo.	Beim letzten Mal klappte die Installation nicht. Versuche es noch einmal.
+Larga	Lang
+Las encuentras en Ajustes.	Du findest sie in den Einstellungen.
+Las {} canciones ya están en {}	Alle {} Songs sind schon in {}
+Leyendo archivos: {} de {}	Dateien werden gelesen: {} von {}
+Lista	Playlist
+Lista de {}	Playlist von {}
+Lista nueva	Neue Playlist
+Listo	Fertig
+Listo. Ya puedes volver a Fluify y cerrar esta pestaña.	Fertig. Du kannst zu Fluify zurückkehren und diesen Tab schließen.
+Lo que más escuchas, según Spotify	Was du am meisten hörst, laut Spotify
+Lo último	Neuestes
+Lo último de los artistas que sigues	Neues von Künstlern, denen du folgst
+Lo último que sonó en tu cuenta	Zuletzt auf deinem Konto gespielt
+Maximizar	Maximieren
+Me gusta	Lieblingssongs
+Mezcla lista. Dejé fuera una que ya sonó hoy	Mix fertig. Ein heute schon gespielter Song bleibt draußen
+Mezcla lista. Dejé fuera {} que ya sonaron hoy	Mix fertig. {} heute schon gespielte Songs bleiben draußen
+Mezcla sin repetir artista seguido	Mix ohne denselben Künstler direkt hintereinander
+Mezclar y reproducir	Mischen und abspielen
+Mini reproductor	Mini-Player
+Minimizar	Minimieren
+Mirando artistas: {} de {}	Künstler werden geprüft: {} von {}
+Mirando si ya está…	Prüfe, ob schon enthalten…
+Modo ambiente	Ambiente-Modus
+Modo juego	Spielmodus
+Más opciones	Weitere Optionen
+Más tarde	Später
+Música	Musik
+Negro	Schwarz
+Ninguna	Keiner
+Ninguna canción cumple con esa combinación.	Kein Song passt zu dieser Kombination.
+Ninguna coincide	Keine Treffer
+No encontré nada con ese nombre.	Nichts mit diesem Namen gefunden.
+No estaban en Me gusta	Waren nicht in den Lieblingssongs
+No está	Nicht enthalten
+No está ninguna	Keiner enthalten
+No hay nada con ese nombre. Prueba con el artista.	Nichts mit diesem Namen. Versuche es mit dem Künstler.
+No pude abrir Soloist: {}	Soloist ließ sich nicht öffnen: {}
+No pude abrir el archivo de {}. ¿Se movió o se borró?	Die Datei von {} ließ sich nicht öffnen. Wurde sie verschoben oder gelöscht?
+No pude abrir el instalador: {}	Der Installer ließ sich nicht öffnen: {}
+No pude abrir esa imagen. Prueba con otra, en JPG o PNG.	Das Bild ließ sich nicht öffnen. Versuche ein anderes, als JPG oder PNG.
+No pude buscar una versión nueva	Suche nach neuer Version fehlgeschlagen
+No pude copiar Fluify en {}: {}	Fluify ließ sich nicht nach {} kopieren: {}
+No pude crear el acceso directo del escritorio.	Die Verknüpfung auf dem Desktop ließ sich nicht erstellen.
+No pude crear el acceso directo del menú Inicio.	Die Verknüpfung im Startmenü ließ sich nicht erstellen.
+No pude guardar esa imagen.	Das Bild ließ sich nicht speichern.
+No pude guardar tu cuenta: {}	Dein Konto ließ sich nicht speichern: {}
+No pude guardar tu música: {}	Deine Musik ließ sich nicht speichern: {}
+No pude guardar tus etiquetas: {}	Deine Tags ließen sich nicht speichern: {}
+No pude instalar Soloist: {}	Soloist ließ sich nicht installieren: {}
+No pude ver cuánto lugar queda en ese disco	Freier Speicherplatz nicht lesbar
+No queda lugar en ese disco. Elige otro.	Dieses Laufwerk ist voll. Wähle ein anderes.
+No reconozco ese enlace de Spotify.	Diesen Spotify-Link kenne ich nicht.
+No salió nada en los últimos dos meses, o todavía no sigues a ningún artista en Spotify.	In den letzten zwei Monaten ist nichts erschienen, oder du folgst auf Spotify noch keinem Künstler.
+No se deja manejar desde otras apps	Nicht aus anderen Apps steuerbar
+No se pudo	Hat nicht geklappt
+No se pudo iniciar sesión. Vuelve a Fluify para ver qué pasó.	Anmeldung fehlgeschlagen. Kehre zu Fluify zurück, um zu sehen, was passiert ist.
+No sigue nada	Nichts als Nächstes
+No sigue nada. Arrastra canciones hasta aquí.	Nichts als Nächstes. Ziehe Songs hierher.
+No suena nada	Nichts läuft
+Nombre de la lista	Name der Playlist
+Novedades	Neuheiten
+Nueva etiqueta y Enter	Neuer Tag, dann Enter
+Nueva lista	Neue Playlist
+Ocultar	Ausblenden
+Oculto junto al reloj	Versteckt neben der Uhr
+Ondas con la música	Wellen zur Musik
+Opciones	Optionen
+Otro programa está usando el puerto 8989. Ciérralo e inténtalo de nuevo.	Ein anderes Programm nutzt Port 8989. Schließe es und versuche es noch einmal.
+Para crear, cambiar o borrar listas, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	Um Playlists zu erstellen, zu ändern oder zu löschen, musst du einmal im Browser zustimmen. Danach erledigt Fluify den Rest.
+Para mostrar las novedades de los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	Für Neuheiten von Künstlern, denen du folgst, verlangt Spotify eine Berechtigung, die Fluify bisher nicht nutzte.
+Para mostrar lo que más escuchas y los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	Für deine Top-Musik und die Künstler, denen du folgst, verlangt Spotify eine Berechtigung, die Fluify bisher nicht nutzte.
+Para mostrar lo que más escuchas, Spotify pide un permiso que Fluify antes no usaba. Toca el botón, acepta en el navegador y vuelve.	Für deine Top-Musik verlangt Spotify eine Berechtigung, die Fluify bisher nicht nutzte. Drücke den Knopf, stimme im Browser zu und komm zurück.
+Para que aparezca otro, abre Spotify ahí con tu cuenta.	Damit ein anderes erscheint, öffne dort Spotify mit deinem Konto.
+Pasa el mouse por una canción, toca el ícono de etiqueta y pon un nombre, por ejemplo gym o noche.	Fahre über einen Song, drücke das Tag-Symbol und gib einen Namen ein, zum Beispiel Sport oder Nacht.
+Pasando la música a {}	Musik wechselt zu {}
+Pasaron cinco minutos sin respuesta de Spotify. Inténtalo de nuevo.	Fünf Minuten ohne Antwort von Spotify. Versuche es noch einmal.
+Pausar	Pause
+Pausar (espacio)	Pause (Leertaste)
+Pon algo a sonar para llenarla.	Spiele etwas ab, um sie zu füllen.
+Pon una canción, toca el ícono de dispositivos y elige Fluify.	Spiele einen Song, drücke das Geräte-Symbol und wähle Fluify.
+Primero hay que configurar el reproductor de esta PC.	Richte zuerst den Player dieses PCs ein.
+Primero hay que configurar el reproductor.	Richte zuerst den Player ein.
+Primero pon algo a sonar.	Spiele zuerst etwas ab.
+Puesto {}	Platz {}
+Pégala aquí. Queda cifrada en esta PC.	Füge ihn hier ein. Er bleibt verschlüsselt auf diesem PC.
+Que esté en la misma red wifi que esta PC.	Es muss im selben WLAN sein wie dieser PC.
+Queda siempre a la vista.	Immer sichtbar.
+Quedan {} libres: no alcanza. Elige otro disco.	{} frei: zu wenig. Wähle ein anderes Laufwerk.
+Quitando los accesos directos	Verknüpfungen werden entfernt
+Quitar	Entfernen
+Quitar de Me gusta	Aus Lieblingssongs entfernen
+Quitar de Tu música	Aus Deine Musik entfernen
+Quitar de esta lista	Aus dieser Playlist entfernen
+Quitar de la fila	Aus Warteschlange entfernen
+Quitar de tu biblioteca	Aus deiner Bibliothek entfernen
+Qué cambió en Fluify	Neu in Fluify
+Recopilación	Compilation
+Recopilación de {}	Compilation von {}
+Reducir lo que suena	Aktuelle Wiedergabe verkleinern
+Renovarlo	Erneuern
+Renueva el reproductor	Player erneuern
+Repetir	Wiederholen
+Repitiendo esta canción	Dieser Song wird wiederholt
+Repitiendo todo	Alles wird wiederholt
+Reproducir	Abspielen
+Reproducir (espacio)	Abspielen (Leertaste)
+Reproductor	Player
+Restaurar	Wiederherstellen
+Resultados de “{}”	Ergebnisse für „{}“
+Salir	Beenden
+Salió de Me gusta	Aus Lieblingssongs entfernt
+Se abre al acercar el mouse.	Öffnet sich, wenn die Maus näher kommt.
+Se agregaron {} canciones a Tu música	{} Songs zu Deine Musik hinzugefügt
+Se agregó una canción a Tu música	Ein Song zu Deine Musik hinzugefügt
+Se cambia con uno de los temas de vidrio.	Geht mit einem der Glas-Themen.
+Se cortó la conexión con Soloist.	Die Verbindung zu Soloist ist abgebrochen.
+Se instala sola cuando cierres Fluify.	Sie installiert sich, wenn du Fluify schließt.
+Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar listas borradas desde la página de tu cuenta.	Sie verschwindet auf allen Geräten aus deiner Bibliothek. Wer ihr sonst folgt, behält sie. Gelöschte Playlists kannst du auf deiner Spotify-Kontoseite wiederherstellen.
+Seis meses	Sechs Monate
+Sencillo	Single
+Sencillo de {}	Single von {}
+Siempre a la vista	Immer sichtbar
+Sigue en el navegador…	Weiter im Browser…
+Sigue sonando	Läuft gerade
+Siguen el volumen real de la canción	Sie folgen der Lautstärke des Songs
+Siguiente	Weiter
+Siguiente (Ctrl + →)	Weiter (Strg + →)
+Sin {}	Ohne {}
+Solo los íconos.	Nur die Symbole.
+Solo si lo abres tú	Nur wenn du ihn öffnest
+Soloist es el reproductor oficial de Spotify, sin ventana. Hay que descargarlo una vez y renovarlo cada 90 días.	Soloist ist der offizielle Player von Spotify, ohne Fenster. Du lädst ihn einmal herunter und erneuerst ihn alle 90 Tage.
+Soloist no respondió al arrancar.	Soloist hat beim Start nicht geantwortet.
+Soloist se cerró sin decir por qué.	Soloist hat sich ohne Angabe von Gründen geschlossen.
+Soloist ya está instalado. Si venció, descarga la versión nueva.	Soloist ist schon installiert. Falls es abgelaufen ist, lade die neue Version herunter.
+Sonido	Ton
+Spotify no deja ver las canciones de esta lista desde otras apps, pero puedes escucharla con Reproducir.	Spotify zeigt anderen Apps die Songs dieser Playlist nicht, aber mit Abspielen kannst du sie hören.
+Spotify no devolvió la lista nueva.	Spotify hat die neue Playlist nicht zurückgegeben.
+Spotify no lo permite: {}	Spotify erlaubt das nicht: {}
+Spotify no reconoce ese Client ID. Cópialo de nuevo desde tu panel.	Spotify kennt diese Client ID nicht. Kopiere sie noch einmal aus deinem Dashboard.
+Spotify no ve el reproductor de esta PC.	Spotify sieht den Player dieses PCs nicht.
+Spotify no ve el reproductor.	Spotify sieht den Player nicht.
+Spotify pide renovarlo cada 90 días. Descárgalo ahora y no te quedarás sin música.	Spotify verlangt alle 90 Tage eine Erneuerung. Lade ihn jetzt herunter, damit die Musik weiterläuft.
+Spotify respondió con un error ({}): {}	Spotify meldet einen Fehler ({}): {}
+Spotify respondió: {}	Antwort von Spotify: {}
+Suelta en una lista	Auf eine Playlist ziehen
+Suena ahí	Läuft dort
+Suena aquí	Läuft hier
+Tamaño de la interfaz	Größe der Oberfläche
+Tema	Thema
+Terminando	Wird abgeschlossen
+Tienes la versión {}	Du hast Version {}
+Tienes la última, la {}	Du hast die neueste: {}
+Toca Continuar. Tu clave y tu cuenta siguen siendo las mismas.	Drücke Weiter. Schlüssel und Konto bleiben gleich.
+Toca otra vez para borrarla	Zum Löschen noch einmal drücken
+Toca una etiqueta para ver solo sus canciones. Tócala otra vez para esconderlas.	Drücke einen Tag, um nur seine Songs zu sehen. Noch einmal, um sie auszublenden.
+Todavía no encuentro Soloist en Descargas. Si está en otro lugar, toca Elegir carpeta.	Soloist ist noch nicht in Downloads. Liegt es woanders, drücke Ordner wählen.
+Todavía no encuentro una versión más nueva en Descargas. Si está en otro lugar, toca Elegir carpeta.	Noch keine neuere Version in Downloads. Liegt sie woanders, drücke Ordner wählen.
+Todavía no escuchaste nada. Busca una canción arriba.	Du hast noch nichts gehört. Suche oben nach einem Song.
+Todavía no marcaste ninguna canción. Toca el corazón de una y aparece aquí.	Du hast noch keinen Lieblingssong. Drücke bei einem Song das Herz, und er erscheint hier.
+Traer la música	Musik hierher holen
+Transición entre canciones	Übergang zwischen Songs
+Transparencia del vidrio	Transparenz des Glases
+Trayendo la música a esta PC	Musik wechselt zu diesem PC
+Tu biblioteca	Deine Bibliothek
+Tu contraseña se escribe en la página de Spotify. Fluify nunca la ve.	Dein Passwort gibst du auf der Seite von Spotify ein. Fluify sieht es nie.
+Tu música	Deine Musik
+Tu música de Spotify, liviana	Deine Spotify-Musik, ganz leicht
+Tu música de Spotify, liviana.	Deine Spotify-Musik, ganz leicht.
+Tu música suena aparte: Spotify no permite mezclarla en su fila.	Deine Musik läuft getrennt: Spotify erlaubt nicht, sie in seine Warteschlange zu mischen.
+Tu música suena solo en esta PC.	Deine Musik läuft nur auf diesem PC.
+Tu perfil	Dein Profil
+Tu perfil de Spotify	Dein Spotify-Profil
+Tus listas	Deine Playlists
+Tus listas y tu música siguen en Spotify.	Deine Playlists und deine Musik bleiben bei Spotify.
+Un año	Ein Jahr
+Una baja al terminar y la otra sube. Spotify no permite que se superpongan.	Einer wird am Ende leiser, der nächste lauter. Überlappen erlaubt Spotify nicht.
+Una canción	Ein Song
+Una canción quedó en Me gusta	Ein Song ist in den Lieblingssongs
+Una canción salió de Me gusta	Ein Song aus Lieblingssongs entfernt
+Una canción, {}	Ein Song, {}
+Ver	Zeigen
+Ver el álbum	Album ansehen
+Ver en grande	Groß anzeigen
+Ver la fila (Ctrl + J)	Warteschlange zeigen (Strg + J)
+Ver menos	Weniger
+Ver todos los resultados	Alle Ergebnisse
+Ver {}	Alle {}
+Versión {}	Version {}
+Versión {}. No pide permisos de administrador.	Version {}. Keine Administratorrechte nötig.
+Vidrio blanco	Weißes Glas
+Vidrio negro	Schwarzes Glas
+Volver	Zurück
+Vuelve a escuchar	Noch einmal hören
+Windows no deja escribir en {}. Elige otra carpeta.	Windows erlaubt kein Schreiben in {}. Wähle einen anderen Ordner.
+Windows no me dejó borrar el programa. Cierra Fluify e inténtalo de nuevo.	Windows ließ das Löschen nicht zu. Schließe Fluify und versuche es noch einmal.
+Windows no me dejó cambiarlo.	Windows ließ die Änderung nicht zu.
+Windows no me está pasando el volumen	Windows gibt die Lautstärke nicht weiter
+Windows no pudo cifrar los datos	Windows konnte die Daten nicht verschlüsseln
+Windows no tiene dónde reproducir el sonido.	Windows hat kein Gerät für die Tonausgabe.
+Ya encontré Soloist en tu PC.	Soloist wurde auf deinem PC gefunden.
+Ya encontré la versión nueva en tu PC.	Die neue Version wurde auf deinem PC gefunden.
+Ya estaban en Me gusta	Waren schon in den Lieblingssongs
+Ya está 1 de {}	1 von {} schon enthalten
+Ya está en esta lista	Schon in dieser Playlist
+Ya están todas	Alle schon enthalten
+Ya están {} de {}	{} von {} schon enthalten
+Ya puedes escuchar	Du kannst loshören
+abril	April
+agosto	August
+diciembre	Dezember
+el sistema no da números aleatorios	das System liefert keine Zufallszahlen
+enero	Januar
+febrero	Februar
+julio	Juli
+junio	Juni
+marzo	März
+mayo	Mai
+más de {} canciones	über {} Songs
+noviembre	November
+octubre	Oktober
+primer álbum	erstes Album
+sencillo o EP	Single oder EP
+sencillos y EP	Singles und EPs
+septiembre	September
+sin código	kein Code
+un día	einem Tag
+{} MB de RAM, y {} MB el audio	{} MB RAM, dazu {} MB für den Ton
+{} canciones	{} Songs
+{} canciones elegidas	{} Songs ausgewählt
+{} canciones quedaron en Me gusta	{} Songs sind in den Lieblingssongs
+{} canciones salieron de Me gusta	{} Songs aus Lieblingssongs entfernt
+{} canciones salieron de Tu música. Los archivos siguen en tu PC.	{} Songs aus Deine Musik entfernt. Die Dateien bleiben auf deinem PC.
+{} canciones se agregaron a {}	{} Songs zu {} hinzugefügt
+{} canciones se quitaron de {}	{} Songs aus {} entfernt
+{} canciones van a la fila de reproducción	{} Songs in der Warteschlange
+{} canciones volvieron a {}	{} Songs sind wieder in {}
+{} canciones, {}	{} Songs, {}
+{} de {}	{} {}
+{} de {} de {}	{}. {} {}
+{} días	{} Tagen
+{} libres en ese disco	{} auf diesem Laufwerk frei
+{} quedó fijada arriba	{} ist jetzt oben angeheftet
+{} salió de Tu música. El archivo sigue en tu PC.	{} ist nicht mehr in Deine Musik. Die Datei bleibt auf deinem PC.
+{} salió de la fila	{} ist nicht mehr in der Warteschlange
+{} se agregó a {}	{} zu {} hinzugefügt
+{} se quitó de {}	{} aus {} entfernt
+{} va a la fila de reproducción	{} ist in der Warteschlange
+{} volvió a {}	{} ist wieder in {}
+{} y más	{} und mehr
+{} ya estaban	{} waren schon drin
+{} ya está en {}	{} ist schon in {}
+{} ya no está en tu biblioteca	{} ist nicht mehr in deiner Bibliothek
+{} ya no está fijada	{} ist nicht mehr angeheftet
+{}/{}	{}.{}.
+{}/{} {}	{}.{}. {}
+¿Borrar “{}”?	„{}“ löschen?
+¿Desinstalar Fluify?	Fluify deinstallieren?
+¿Dónde instalar Fluify?	Wo soll Fluify installiert werden?
+¿Dónde quieres escuchar?	Wo möchtest du hören?
+¿En qué carpeta está Soloist?	In welchem Ordner liegt Soloist?
+¿En qué carpeta está tu música?	In welchem Ordner liegt deine Musik?
+¿Quitar “{}”?	„{}“ entfernen?
+Álbum	Album
+Álbum de {}	Album von {}
+Último mes	Letzter Monat
+álbum	Album
+álbumes	Alben
+Riel	Schiene
+Sonido al abrir	Startklang
+Acompaña la animación del logo	Begleitet die Logo-Animation

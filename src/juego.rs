@@ -1,6 +1,7 @@
 //! Modo juego: mientras se juega, Fluify es una barra chica, sin animaciones, que se
 //! maneja con atajos de teclado.
 
+use crate::idioma::tr;
 use crate::app::{Act, App, post};
 use crate::sys;
 use crate::ui::*;
@@ -110,7 +111,7 @@ pub fn draw(app: &App, ui: &mut U) {
     go(ui, id("tocar barra"), right - 84., y, 38., icon, Act::Toggle);
     button(ui, right - 126., y, 40., PREV, 20., 0., th.tx, None, Act::Previous);
     let Some(item) = &app.now.item else {
-        ui.write(18., y, "Nada sonando", m(15.), th.t2, ANY);
+        ui.write(18., y, tr("No suena nada"), m(15.), th.t2, ANY);
         return;
     };
     ui.cover(rect(10., 9., 46., 46.), 8., &as_track(item).cover, 0);

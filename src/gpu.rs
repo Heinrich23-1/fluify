@@ -285,6 +285,33 @@ impl Gpu {
         }
     }
 
+    /// Agranda el lugar para portadas de un tamaño, con las que ya estaban.
+    pub fn grow(&mut self, tier: usize, slots: u32) -> bool {
+        let (mut texture, mut view) = (None, None);
+        // SAFETY: las dos texturas tienen el mismo formato y los mismos niveles, y la nueva
+        // tiene más capas que la vieja, así que cada copia cae adentro.
+        unsafe {
+            let old = &self.textures[tier + 1];
+            let mut desc = D3D11_TEXTURE2D_DESC::default();
+            old.GetDesc(&mut desc);
+            let parts = desc.ArraySize * desc.MipLevels;
+            desc.ArraySize = slots;
+            if self.device.CreateTexture2D(&desc, None, Some(&mut texture)).is_err() {
+                return false;
+            }
+            let texture: ID3D11Texture2D = texture.unwrap();
+            if self.device.CreateShaderResourceView(&texture, None, Some(&mut view)).is_err() {
+                return false;
+            }
+            for part in 0..parts {
+                self.context.CopySubresourceRegion(&texture, part, 0, 0, 0, old, part, None);
+            }
+            self.textures[tier + 1] = texture;
+            self.views[tier + 1] = view;
+        }
+        true
+    }
+
     /// Prepara o suelta la memoria del vidrio según el tema.
     pub fn use_glass(&mut self, on: bool) -> Result<()> {
         if !on {

@@ -1,23 +1,30 @@
 //! Estado de la app y lo que hace cada botón. No dibuja: eso está en `view`.
 
+use crate::tf;
 use crate::actualizar::{self, Release};
 use crate::api::{self, Api, Move, Page, Play, Source, Tile, Track};
 use crate::arrastre::Drag;
 use crate::dispositivos::Away;
 use crate::novedades::News;
+use crate::orden::arrange;
 use crate::covers::Loaded;
 use crate::foto::Photo;
 use crate::fila::{Line, Undo};
 use crate::repetidas::Inside;
 use crate::etiquetas::Tags;
 use crate::mezcla;
+use crate::fundido;
+use crate::idioma::tr;
+use crate::inicio::Intro;
+use crate::musica::{Music, is_own};
 use crate::player::{self, Now, Phase, Player, Repeat};
 use crate::store::Account;
 use crate::ui::THEMES;
 use crate::ultimo::Last;
-use crate::{hora, login, sys};
-use std::cell::Cell;
+use crate::{busca, hora, login, sys};
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
@@ -25,6 +32,8 @@ use std::time::{Duration, Instant};
 
 /// Tope de canciones sueltas que se mandan juntas a reproducir.
 const BATCH: usize = 100;
+/// Pasado este rato, al volver a algo ya cargado se pide de nuevo por atrás.
+const STALE: Duration = Duration::from_secs(600);
 /// Sin tocar nada este rato, con música, empieza el modo ambiente.
 const QUIET: Duration = Duration::from_secs(120);
 
@@ -42,6 +51,8 @@ pub enum Act {
     Layout(usize),
     /// Achica o agranda lo que suena en Escenario.
     Fold,
+    /// Cómo queda la barra lateral de Riel: automática, abierta o angosta.
+    Rail(u8),
     Open(Tile),
     /// Reproduce una lista o un álbum desde el principio.
     PlayTile(String),
@@ -138,6 +149,10 @@ pub enum Act {
     /// Cierra el aviso de abajo.
     Hush,
     UpdateNow,
+    /// Vacía el buscador.
+    ClearSearch,
+    /// Arrastrar un álbum o una lista enteros.
+    DragTile(Tile),
     /// Buscar ahora una versión nueva de Fluify.
     UpdateLook,
     /// Elegir a mano dónde está Soloist.
@@ -151,6 +166,21 @@ pub enum Act {
     LineDrop(usize),
     LineRemove(usize),
     Undo,
+    /// Fija una lista arriba de las demás, o la suelta.
+    Pin(Tile),
+    /// Cambiar de lugar una lista: levantarla, y soltarla adelante de otra.
+    ListLift(Tile),
+    ListBefore(usize),
+    /// Idioma y transición entre canciones.
+    /// La música propia: abrirla, sumar archivos o una carpeta, y sacar canciones.
+    Own,
+    OwnAdd(bool),
+    OwnRemove(Vec<Track>),
+    /// Borra lo escrito para buscar en la lista.
+    ClearFilter,
+    Language(&'static str),
+    Blend(u8),
+    Chime,
 }
 
 /// Un cambio en las listas de la cuenta.
@@ -187,6 +217,8 @@ pub enum List {
     View,
     Liked,
     Found,
+    /// Lo que suena.
+    Now,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -196,6 +228,8 @@ pub enum Field {
     Key,
     Tag,
     List,
+    /// Buscar en la lista que se está viendo.
+    Filter,
 }
 
 /// Texto que se está escribiendo.
@@ -204,53 +238,98 @@ pub struct Input {
     pub text: String,
     /// Posición del cursor, en letras.
     pub at: usize,
-    pub all: bool,
+    /// Donde empezó la selección, si hay. Termina en el cursor.
+    from: Option<usize>,
 }
 
 impl Input {
     pub fn new(text: &str) -> Self {
-        Self { text: text.to_owned(), at: text.chars().count(), all: false }
+        Self { text: text.to_owned(), at: text.chars().count(), from: None }
     }
 
     fn byte(&self, at: usize) -> usize {
         self.text.char_indices().nth(at).map_or(self.text.len(), |c| c.0)
     }
 
+    fn long(&self) -> usize {
+        self.text.chars().count()
+    }
+
     pub fn before(&self) -> &str {
         &self.text[..self.byte(self.at)]
     }
 
+    /// Lo elegido, en bytes de `text`.
+    pub fn chosen(&self) -> Option<std::ops::Range<usize>> {
+        let from = self.from.filter(|f| *f != self.at)?;
+        Some(self.byte(from.min(self.at))..self.byte(from.max(self.at)))
+    }
+
+    pub fn choose_all(&mut self) {
+        (self.from, self.at) = (Some(0), self.long());
+    }
+
+    /// Elige la palabra que está en `at`.
+    pub fn choose_word(&mut self, at: usize) {
+        let all: Vec<char> = self.text.chars().collect();
+        let part = |c: &char| !c.is_whitespace();
+        let start = at - all[..at].iter().rev().take_while(|c| part(c)).count();
+        let end = at + all[at..].iter().take_while(|c| part(c)).count();
+        (self.from, self.at) = (Some(start), end);
+    }
+
+    /// Saca lo elegido. Devuelve si había algo.
+    pub fn cut(&mut self) -> bool {
+        let chosen = self.chosen();
+        let from = self.from.take();
+        let Some(range) = chosen else { return false };
+        self.at = self.at.min(from.unwrap_or(self.at));
+        self.text.replace_range(range, "");
+        true
+    }
+
     pub fn insert(&mut self, new: &str) {
-        if std::mem::take(&mut self.all) {
-            *self = Self::default();
-        }
+        self.cut();
         let new: String = new.chars().filter(|c| !c.is_control()).take(300).collect();
         let at = self.byte(self.at);
         self.text.insert_str(at, &new);
         self.at += new.chars().count();
     }
 
-    /// Borra una letra: la anterior, o la siguiente si `ahead`.
-    pub fn erase(&mut self, ahead: bool) {
-        if std::mem::take(&mut self.all) {
-            *self = Self::default();
+    /// Borra lo elegido o una letra: la anterior, o la siguiente si `ahead`. `word`: hasta el final de la palabra.
+    pub fn erase(&mut self, ahead: bool, word: bool) {
+        if self.cut() {
             return;
         }
-        if !ahead {
-            if self.at == 0 {
-                return;
-            }
-            self.at -= 1;
-        }
-        if self.at < self.text.chars().count() {
-            let at = self.byte(self.at);
-            self.text.remove(at);
-        }
+        self.go(if ahead { 1 } else { -1 }, word, true);
+        self.cut();
     }
 
-    pub fn go(&mut self, to: isize) {
-        self.all = false;
-        self.at = self.at.saturating_add_signed(to).min(self.text.chars().count());
+    /// Mueve el cursor. `keep`: elige lo que va pasando.
+    pub fn go(&mut self, to: isize, word: bool, keep: bool) {
+        let goal = if word {
+            let all: Vec<char> = self.text.chars().collect();
+            let mut at = self.at;
+            let step = |at: usize| if to < 0 { at.checked_sub(1) } else { (at < all.len()).then_some(at) };
+            for blank in [true, false] {
+                while let Some(i) = step(at).filter(|i| all[*i].is_whitespace() == blank) {
+                    at = if to < 0 { i } else { i + 1 };
+                }
+            }
+            at
+        } else if !keep && let Some(from) = self.from.filter(|f| *f != self.at) && to.abs() == 1 {
+            // Con algo elegido, la flecha lleva a esa punta.
+            if to < 0 { from.min(self.at) } else { from.max(self.at) }
+        } else {
+            self.at.saturating_add_signed(to)
+        };
+        self.put(goal, keep);
+    }
+
+    /// Pone el cursor en una letra.
+    pub fn put(&mut self, at: usize, keep: bool) {
+        self.from = keep.then(|| self.from.unwrap_or(self.at));
+        self.at = at.min(self.long());
     }
 }
 
@@ -267,6 +346,10 @@ impl Place {
     fn home() -> Self {
         Self { source: None, title: String::new(), note: String::new(), cover: String::new() }
     }
+
+    pub fn own() -> Self {
+        Self { source: Some(Source::Own), title: tr("Tu música").into(), ..Self::home() }
+    }
 }
 
 pub struct View {
@@ -281,11 +364,56 @@ pub struct View {
     pub unfolded: Vec<&'static str>,
     /// Hay más para mostrar si se da un permiso.
     pub partial: bool,
+    /// De la página de un artista.
+    pub about: Option<api::About>,
     /// Cuántas tiene la lista en Spotify.
     pub total: usize,
     pub since: Instant,
+    /// Cuándo se terminó de pedir, para saber si conviene mirar de nuevo.
+    born: Instant,
+    /// Falló una página de las que se piden solas: se espera un poco.
+    rest: Option<Instant>,
     /// Las respuestas de una vista que ya se cerró traen otro número y se descartan.
     ticket: u64,
+}
+
+impl View {
+    fn new(place: Place, ticket: u64) -> Self {
+        // El inicio y las etiquetas no se piden como una lista.
+        let local = matches!(place.source, None | Some(Source::Tags | Source::News | Source::Own));
+        Self {
+            place,
+            tiles: Vec::new(),
+            tracks: Vec::new(),
+            next: if local { None } else { Some(0) },
+            loading: false,
+            problem: String::new(),
+            groups: Vec::new(),
+            unfolded: Vec::new(),
+            partial: false,
+            about: None,
+            total: 0,
+            since: Instant::now(),
+            born: Instant::now(),
+            rest: None,
+            ticket,
+        }
+    }
+
+    /// Una lista, un álbum o Me gusta: se traen enteros, sin esperar a llegar al final.
+    pub fn whole(&self) -> bool {
+        match &self.place.source {
+            Some(Source::Liked) => true,
+            Some(Source::Item(uri)) => !uri.starts_with("spotify:artist:"),
+            _ => false,
+        }
+    }
+
+    /// Vale la pena guardarla para cuando se vuelva.
+    fn worth(&self) -> bool {
+        let source = matches!(self.place.source, Some(Source::Liked | Source::Item(_) | Source::Stats(_) | Source::Profile | Source::Search(_)));
+        source && self.problem.is_empty() && !self.partial && !(self.tracks.is_empty() && self.tiles.is_empty() && self.groups.is_empty())
+    }
 }
 
 #[derive(Default)]
@@ -372,6 +500,20 @@ pub struct App {
     pub now: Now,
     pub view: View,
     pub history: Vec<Place>,
+    /// Lo que ya se abrió, de lo más viejo a lo más nuevo: al volver no se carga otra vez.
+    seen: Vec<View>,
+    /// Canciones que coinciden con lo que se busca en la lista, y para qué se calcularon.
+    sifted: RefCell<(String, u64, usize, Rc<Vec<usize>>)>,
+    pub music: Music,
+    pub playing_own: Option<crate::propias::Playing>,
+    pub own_turn: u64,
+    pub deck: Option<crate::tocador::Deck>,
+    /// Archivos leídos y por leer.
+    pub reading_own: Option<(usize, usize)>,
+    /// La canción que suena entró detrás de otra que terminó.
+    born: Option<Instant>,
+    /// Cambios en listas que Spotify todavía no confirmó.
+    editing: usize,
     pub library: Library,
     pub likes: HashMap<String, bool>,
     asked: HashSet<String>,
@@ -380,7 +522,7 @@ pub struct App {
     pub focus: Option<Field>,
     pub big: Option<Big>,
     pub swap: Option<Swap>,
-    ahead: bool,
+    pub ahead: bool,
     pub looks: Option<Instant>,
     pub looks_tab: u8,
     /// Tamaño que se está eligiendo; se aplica al soltar.
@@ -415,7 +557,7 @@ pub struct App {
     pub denied: Option<(Edit, Instant)>,
     pub profile: api::Profile,
     /// El explorador de archivos está abierto.
-    choosing: bool,
+    pub choosing: bool,
     /// Imágenes recién cambiadas. Spotify puede tardar en devolver la nueva.
     painted: HashMap<String, (String, Instant)>,
     /// Listas borradas que todavía se están yendo, y desde cuándo.
@@ -429,6 +571,9 @@ pub struct App {
     heard: HashMap<String, i64>,
     mixing: bool,
     pub setup_hidden: bool,
+    pub intro: Option<Intro>,
+    /// Desde cuándo Soloist dice que no está vinculado.
+    pub unlinked: Option<Instant>,
     pub setup_problem: String,
     pub logging_in: bool,
     pub installing: bool,
@@ -490,7 +635,13 @@ pub struct App {
     /// Lo que no entró al pasarle la fila.
     pub tail: Vec<String>,
     pub asked_line: String,
+    /// Canciones de la fila que se le preguntaron a la cuenta. Vacía: todavía no contestó.
+    pub known: HashMap<String, Option<player::Item>>,
     pub undo: Option<Undo>,
+    /// Se soltó un álbum o una lista y todavía están llegando sus canciones.
+    pub awaited: Option<(Act, crate::arrastre::Drag)>,
+    /// Dónde empieza el texto de cada campo, y su letra: para saber qué letra se toca.
+    pub written: RefCell<HashMap<Field, (f32, crate::text::Style)>>,
     /// Qué hay adentro de cada lista que se puede cambiar.
     pub inside: HashMap<String, Inside>,
     pub reading: bool,
@@ -498,7 +649,7 @@ pub struct App {
     pub look_from: Cell<usize>,
     /// Hay que cerrar la ventana.
     pub quit: bool,
-    born: Instant,
+    opened: Instant,
 }
 
 type Job = Box<dyn FnOnce() + Send>;
@@ -560,39 +711,37 @@ pub fn serial(f: impl FnOnce() + Send + 'static) {
 fn new_player() -> Player {
     Player::new(
         |now| post(move |app| app.player_changed(now)),
-        |error| post(move |app| app.say(&format!("El reproductor respondió: {error}"))),
+        |error| post(move |app| app.say(&tf!("El reproductor respondió: {}", error))),
     )
 }
 
 impl App {
     pub fn new() -> Self {
         let account = Account::load();
+        crate::idioma::set(&account.language);
         let inputs = HashMap::from([
             (Field::Search, Input::default()),
             (Field::ClientId, Input::new(&account.client_id)),
             (Field::Key, Input::new(&account.soloist_key)),
             (Field::Tag, Input::default()),
             (Field::List, Input::default()),
+            (Field::Filter, Input::default()),
         ]);
         let mut app = Self {
             api: None,
             player: new_player(),
             now: Now::default(),
-            view: View {
-                place: Place::home(),
-                tiles: Vec::new(),
-                tracks: Vec::new(),
-                next: None,
-                loading: false,
-                problem: String::new(),
-                groups: Vec::new(),
-                unfolded: Vec::new(),
-                partial: false,
-                total: 0,
-                since: Instant::now(),
-                ticket: 0,
-            },
+            view: View::new(Place::home(), 0),
             history: Vec::new(),
+            seen: Vec::new(),
+            sifted: RefCell::default(),
+            music: Music::load(),
+            playing_own: None,
+            own_turn: 0,
+            deck: None,
+            reading_own: None,
+            born: None,
+            editing: 0,
             library: Library::default(),
             likes: HashMap::new(),
             asked: HashSet::new(),
@@ -635,6 +784,8 @@ impl App {
             heard: HashMap::new(),
             mixing: false,
             setup_hidden: false,
+            intro: Some(Intro::new()),
+            unlinked: None,
             setup_problem: String::new(),
             logging_in: false,
             installing: false,
@@ -677,12 +828,15 @@ impl App {
             line: None,
             tail: Vec::new(),
             asked_line: String::new(),
+            known: HashMap::new(),
             undo: None,
+            awaited: None,
+            written: RefCell::default(),
             inside: HashMap::new(),
             reading: false,
             look_from: Cell::new(0),
             quit: false,
-            born: Instant::now(),
+            opened: Instant::now(),
             account,
         };
         if !app.account.refresh_token.is_empty() {
@@ -716,6 +870,8 @@ impl App {
 
     /// Cuánto falta para el próximo cambio que no avisa nadie. Hace lo que ya tocaba.
     pub fn tick(&mut self) -> Duration {
+        self.blend();
+        self.follow_intro();
         let now = Instant::now();
         if self.notice.as_ref().is_some_and(|n| n.1.elapsed() > self.notice_time()) {
             (self.notice, self.undo) = (None, None);
@@ -746,6 +902,9 @@ impl App {
             }
             if self.library.again.is_some_and(|a| a.elapsed() > Duration::from_secs(10)) {
                 self.load_library();
+            }
+            if self.view.whole() && !self.view.tracks.is_empty() {
+                self.fetch();
             }
             self.watch_updates();
             // Al prender la PC la red puede tardar más que Fluify.
@@ -786,7 +945,20 @@ impl App {
         Duration::from_millis(wait)
     }
 
+    /// Cuenta cuándo termina lo que suena, para que baje de a poco.
+    fn blend(&mut self) {
+        let long = fundido::long(self.account.blend).filter(|_| self.now.playing && !self.now.buffering && self.away.is_none() && !self.is_own_playing());
+        let ms = self.now.item.as_ref().map_or(0, |i| i.ms);
+        fundido::follow(long.filter(|_| ms > 20_000 && self.now.pid != 0).map(|long| fundido::Plan {
+            process: self.now.pid,
+            ends: Instant::now() + Duration::from_millis(ms.saturating_sub(self.now.position_ms())),
+            born: self.born.filter(|b| b.elapsed().as_secs_f32() < long),
+            long,
+        }));
+    }
+
     pub fn close(mut self) {
+        fundido::follow(None);
         self.keep();
         if self.now.phase == Phase::Ready && self.account.volume != Some(self.now.volume) {
             self.account.volume = Some(self.now.volume);
@@ -803,7 +975,7 @@ impl App {
             Act::Home => self.show(Place::home()),
             Act::Likes => self.show(Place {
                 source: Some(Source::Liked),
-                title: "Me gusta".into(),
+                title: tr("Me gusta").into(),
                 ..Place::home()
             }),
             Act::Back => {
@@ -818,7 +990,7 @@ impl App {
                 self.close_search();
                 if !query.is_empty() {
                     self.show(Place {
-                        title: format!("Resultados de “{query}”"),
+                        title: tf!("Resultados de “{}”", query),
                         source: Some(Source::Search(query)),
                         ..Place::home()
                     });
@@ -843,6 +1015,10 @@ impl App {
                 }
             }
             Act::Fold => self.low = !self.low,
+            Act::Rail(how) => {
+                self.account.rail = how;
+                self.save();
+            }
             Act::Open(tile) => {
                 self.close_search();
                 self.shrink();
@@ -858,14 +1034,16 @@ impl App {
             Act::Mix => self.mix(),
             Act::Song(list, i, grow) => self.song(list, i, grow),
             Act::Enqueue(t) => {
-                if self.ready() {
-                    self.line_up(&t.uri);
-                    self.say(&format!("{} va a la fila de reproducción", t.name));
+                if self.enqueue(std::slice::from_ref(&t)) {
+                    self.say(&tf!("{} va a la fila de reproducción", t.name));
                 }
             }
             Act::Like(uri) => self.toggle_like(uri),
             Act::Queue(i) => {
                 self.ahead = true;
+                if self.is_own_playing() {
+                    return self.jump_own(i);
+                }
                 if self.line.is_some() {
                     return self.jump_line(i);
                 }
@@ -889,9 +1067,11 @@ impl App {
             }
             Act::Web(url) => sys::open(&url),
             Act::Focus(f) => {
-                self.focus = Some(f);
-                let input = self.inputs.get_mut(&f).unwrap();
-                input.go(isize::MAX);
+                // Con el mouse, el cursor ya quedó donde se tocó.
+                if self.focus != Some(f) {
+                    self.focus = Some(f);
+                    self.inputs.get_mut(&f).unwrap().go(isize::MAX, false, false);
+                }
             }
             Act::LogIn => self.log_in(),
             Act::LogOut => self.log_out(),
@@ -912,7 +1092,7 @@ impl App {
                 self.copied = true;
             }
             Act::Nothing => {}
-            Act::Tags => self.show(Place { source: Some(Source::Tags), title: "Etiquetas".into(), ..Place::home() }),
+            Act::Tags => self.show(Place { source: Some(Source::Tags), title: tr("Etiquetas").into(), ..Place::home() }),
             Act::TagTurn(i) => {
                 self.tags.turn(i);
                 self.doomed = None;
@@ -955,8 +1135,8 @@ impl App {
             Act::Stats(range) => {
                 let place = Place {
                     source: Some(Source::Stats(range)),
-                    title: "Estadísticas".into(),
-                    note: if range == 3 { "Lo último que sonó en tu cuenta" } else { "Lo que más escuchás, según Spotify" }.into(),
+                    title: tr("Estadísticas").into(),
+                    note: if range == 3 { tr("Lo último que sonó en tu cuenta") } else { tr("Lo que más escuchas, según Spotify") }.into(),
                     ..Place::home()
                 };
                 // Pasar de un período a otro no suma pasos para volver.
@@ -1049,7 +1229,7 @@ impl App {
             Act::Deny => self.denied = None,
             Act::CopyLink(uri) => {
                 sys::copy(&api::web_link(&uri));
-                self.say("Enlace copiado");
+                self.say(tr("Enlace copiado"));
             }
             Act::Window(i) => self.window = Some(i),
             Act::Tab(i) => self.looks_tab = i,
@@ -1058,7 +1238,7 @@ impl App {
                 self.looks = None;
                 self.touched = Instant::now();
             }
-            Act::News => self.show(Place { source: Some(Source::News), title: "Novedades".into(), note: "Lo último de los artistas que seguís".into(), ..Place::home() }),
+            Act::News => self.show(Place { source: Some(Source::News), title: tr("Novedades").into(), note: tr("Lo último de los artistas que sigues").into(), ..Place::home() }),
             Act::Renew => {
                 sys::open(player::DOWNLOAD_PAGE);
                 (self.hushed.0, self.renewing, self.setup_hidden) = (true, true, false);
@@ -1068,9 +1248,31 @@ impl App {
                 if self.expiring().is_some() { self.hushed.0 = true } else { self.hushed.1 = true }
             }
             Act::UpdateNow => self.update_now(),
+            Act::ClearSearch => {
+                self.inputs.insert(Field::Search, Input::default());
+                self.focus = Some(Field::Search);
+                self.typed();
+            }
+            Act::DragTile(tile) => self.lift_tile(tile),
             Act::UpdateLook => self.look_updates(),
             Act::FindPlayer => self.pick_player(),
             Act::Shelf | Act::LineLift(_) | Act::LineDrop(_) | Act::LineRemove(_) | Act::Undo => self.act_line(act),
+            Act::Pin(_) | Act::ListLift(_) | Act::ListBefore(_) => self.act_order(act),
+            Act::Own | Act::OwnAdd(_) | Act::OwnRemove(_) => self.act_own(act),
+            Act::ClearFilter => {
+                self.inputs.insert(Field::Filter, Input::default());
+                self.focus = None;
+            }
+            Act::Language(code) => self.speak(code),
+            Act::Chime => {
+                self.account.chime_off = !self.account.chime_off;
+                self.save();
+            }
+            Act::Blend(how) => {
+                self.account.blend = how;
+                self.blend_own();
+                self.save();
+            }
             Act::Changes => self.show_changes(),
             Act::ChangesClose => self.close_changes(),
             Act::UpdateAuto => {
@@ -1097,7 +1299,7 @@ impl App {
                 if own_startup(!self.startup) {
                     self.startup = !self.startup;
                 } else {
-                    self.say("Windows no me dejó cambiarlo.");
+                    self.say(tr("Windows no me dejó cambiarlo."));
                 }
             }
         }
@@ -1121,9 +1323,26 @@ impl App {
         self.load_library();
     }
 
+    /// Cambia el idioma. Lo que ya se trajo tiene textos en el anterior: se pide de nuevo.
+    fn speak(&mut self, code: &'static str) {
+        self.account.language = code.into();
+        crate::idioma::set(code);
+        // Los avisos guardados quedaron en el idioma de antes.
+        self.update_note.clear();
+        self.save();
+        self.history.clear();
+        self.seen.clear();
+        self.open(Place::home());
+        self.seen.clear();
+        if self.api.is_some() {
+            self.load_library();
+        }
+        self.measure();
+    }
+
     pub fn save(&mut self) {
         if let Err(e) = self.account.save() {
-            self.say(&format!("No pude guardar tu cuenta: {e}"));
+            self.say(&tf!("No pude guardar tu cuenta: {}", e));
         }
     }
 
@@ -1131,7 +1350,7 @@ impl App {
         let id = self.inputs[&Field::ClientId].text.trim().to_owned();
         if id.len() != 32 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
             self.setup_problem =
-                "Ese Client ID no parece completo: son 32 letras y números. Copialo de nuevo.".into();
+                tr("Ese Client ID no parece completo: son 32 letras y números. Cópialo de nuevo.").into();
             return;
         }
         self.setup_problem.clear();
@@ -1169,13 +1388,14 @@ impl App {
             if let Ok(who) = api.profile()
                 && !who.name.is_empty()
             {
-                post(move |app| app.say(&format!("Hola, {}", who.name)));
+                post(move |app| app.say(&tf!("Hola, {}", who.name)));
             }
         });
     }
 
     fn log_out(&mut self) {
         self.api = None;
+        self.seen.clear();
         self.account.refresh_token.clear();
         self.history.clear();
         self.library = Library::default();
@@ -1209,16 +1429,16 @@ impl App {
             return;
         }
         if key.is_empty() {
-            self.setup_problem = "Falta pegar la clave.".into();
+            self.setup_problem = tr("Falta pegar la clave.").into();
             return;
         }
         let archive = self.found_player();
         if self.renewing && archive.is_none() {
-            self.setup_problem = "Todavía no encuentro una versión más nueva en Descargas. Si está en otro lado, tocá Elegir carpeta.".into();
+            self.setup_problem = tr("Todavía no encuentro una versión más nueva en Descargas. Si está en otro lugar, toca Elegir carpeta.").into();
             return;
         }
         if archive.is_none() && !player::installed() {
-            self.setup_problem = "Todavía no encuentro Soloist en Descargas. Si está en otro lado, tocá Elegir carpeta.".into();
+            self.setup_problem = tr("Todavía no encuentro Soloist en Descargas. Si está en otro lugar, toca Elegir carpeta.").into();
             return;
         }
         self.account.soloist_key = key;
@@ -1274,17 +1494,16 @@ impl App {
             match &self.now.phase {
                 Phase::Ready => 0,
                 Phase::Starting if before == 0 => 0,
+                Phase::Pairing if before == 0 && self.may_be_linked() => 0,
                 Phase::Starting | Phase::Pairing => 3,
                 Phase::Missing => 2,
                 Phase::Expired => {
-                    self.setup_problem = "Esta versión de Soloist venció: Spotify las hace durar 90 días. \
-                        Descargá la nueva y tocá Continuar."
-                        .into();
+                    self.setup_problem = tr("Esta versión de Soloist venció: Spotify las hace durar 90 días. Descarga la nueva y toca Continuar.").into();
                     2
                 }
                 Phase::Failed(why) => {
                     if self.setup_problem.is_empty() {
-                        self.setup_problem = format!("El reproductor no pudo arrancar. {why}");
+                        self.setup_problem = tf!("El reproductor no pudo arrancar. {}", why);
                     }
                     2
                 }
@@ -1353,10 +1572,10 @@ impl App {
         let mb = |bytes: u64| bytes / (1024 * 1024);
         let own = mb(sys::memory_of(std::process::id()));
         self.memory = if self.now.pid == 0 {
-            format!("Fluify usa {own} MB de RAM")
+            tf!("Fluify usa {} MB de RAM", own)
         } else {
             let sound = mb(sys::memory_of(self.now.pid));
-            format!("{own} MB de RAM, y {sound} MB el audio")
+            tf!("{} MB de RAM, y {} MB el audio", own, sound)
         };
     }
 
@@ -1394,6 +1613,7 @@ impl App {
                 l.ready = !matches!(liked, Err(api::Error::Net));
                 if let Ok(page) = lists {
                     (l.lists, l.more[0]) = (page.tiles, page.next);
+                    arrange(&mut l.lists, &app.account.pins, &app.account.order);
                 }
                 if let Ok(page) = albums {
                     (l.albums, l.more[1]) = (page.tiles, page.next);
@@ -1404,8 +1624,16 @@ impl App {
                     }
                     l.liked = page.tracks;
                 }
+                app.rest_of_lists();
             });
         });
+    }
+
+    /// Para ordenarlas hacen falta todas: las que faltan se piden enseguida.
+    fn rest_of_lists(&mut self) {
+        if self.library.more[0].is_some() {
+            self.more_library();
+        }
     }
 
     fn known(&mut self, who: api::Profile) {
@@ -1430,11 +1658,11 @@ impl App {
 
     /// La página del perfil.
     fn own_place(&self) -> Place {
-        let name = if self.profile.name.is_empty() { "Tu perfil" } else { &self.profile.name };
+        let name = if self.profile.name.is_empty() { tr("Tu perfil") } else { &self.profile.name };
         Place {
             source: Some(Source::Profile),
             title: name.to_owned(),
-            note: "Tu perfil de Spotify".into(),
+            note: tr("Tu perfil de Spotify").into(),
             cover: self.profile.photo.clone(),
         }
     }
@@ -1461,12 +1689,18 @@ impl App {
                 let l = &mut app.library;
                 l.busy = false;
                 l.more[which] = page.next;
-                if which == 0 { &mut l.lists } else { &mut l.albums }.extend(page.tiles);
+                if which == 0 {
+                    l.lists.extend(page.tiles);
+                    app.arrange_lists();
+                    app.rest_of_lists();
+                } else {
+                    l.albums.extend(page.tiles);
+                }
             });
         });
     }
 
-    fn show(&mut self, place: Place) {
+    pub fn show(&mut self, place: Place) {
         if place == self.view.place {
             return;
         }
@@ -1478,31 +1712,112 @@ impl App {
     }
 
     fn open(&mut self, place: Place) {
-        // El inicio y las etiquetas no se piden como una lista.
-        let local = matches!(place.source, None | Some(Source::Tags | Source::News));
         self.picks.clear();
-        self.view = View {
-            place,
-            tiles: Vec::new(),
-            tracks: Vec::new(),
-            next: if local { None } else { Some(0) },
-            loading: false,
-            problem: String::new(),
-            groups: Vec::new(),
-            unfolded: Vec::new(),
-            partial: false,
-            total: 0,
-            since: Instant::now(),
-            ticket: self.view.ticket + 1,
-        };
         self.doomed = None;
+        let ticket = self.view.ticket + 1;
+        let found = self.seen.iter().position(|v| v.place.source == place.source).map(|i| self.seen.remove(i));
+        let back = found.is_some();
+        let new = match found {
+            // El nombre o la imagen pudieron cambiar; la foto de un artista la trajo su página.
+            Some(old) => {
+                let cover = old.about.as_ref().map(|a| a.photo.clone()).filter(|p| !p.is_empty()).unwrap_or(place.cover);
+                View { place: Place { cover, ..place }, loading: false, since: Instant::now(), ticket, ..old }
+            }
+            None => View::new(place, ticket),
+        };
+        let old = std::mem::replace(&mut self.view, new);
+        if old.worth() && old.place.source != self.view.place.source {
+            self.seen.push(old);
+            // Con canciones sueltas ocupa poco, pero no hace falta guardar todo.
+            while self.seen.len() > 16 || self.seen.iter().map(|v| v.tracks.len()).sum::<usize>() > 20_000 {
+                self.seen.remove(0);
+            }
+        }
         if self.view.place.source == Some(Source::Tags) {
             self.refresh_tags();
         }
         if self.view.place.source == Some(Source::News) {
             self.open_news();
         }
-        self.fetch();
+        self.refresh_own();
+        self.inputs.insert(Field::Filter, Input::default());
+        if self.focus == Some(Field::Filter) {
+            self.focus = None;
+        }
+        if back {
+            self.look_again();
+        }
+        if !back || self.view.whole() {
+            self.fetch();
+        }
+    }
+
+    /// Lo que se ve ya estaba cargado: mira sin molestar si cambió en Spotify.
+    fn look_again(&mut self) {
+        let (Some(api), Some(source)) = (self.api.clone(), self.view.place.source.clone()) else { return };
+        let old = self.view.born.elapsed() > STALE;
+        let list = self.view.whole() && !matches!(&source, Source::Item(uri) if uri.starts_with("spotify:album:"));
+        if !list && !old {
+            return;
+        }
+        let ticket = self.view.ticket;
+        let (total, whole) = (self.view.total, self.view.next.is_none());
+        let first: Vec<(usize, String)> = self.view.tracks.iter().take_while(|t| t.pos < 50).map(|t| (t.pos, t.uri.clone())).collect();
+        job(move || {
+            let Ok(mut all) = api.page(&source, 0) else { return };
+            let same = all.total == total && all.tracks.iter().map(|t| (t.pos, &t.uri)).eq(first.iter().map(|f| (f.0, &f.1)));
+            if same && !old {
+                return;
+            }
+            // Estaba entera: se cambia entera, para no perder el lugar.
+            while let Some(from) = all.next.filter(|_| whole) {
+                let Ok(more) = api.page(&source, from) else { return };
+                all.tracks.extend(more.tracks);
+                all.tiles.extend(more.tiles);
+                all.next = more.next.filter(|n| *n > from);
+            }
+            post(move |app| {
+                if app.view.ticket != ticket || app.editing > 0 {
+                    return;
+                }
+                app.picks.clear();
+                let v = &mut app.view;
+                (v.ticket, v.loading, v.born) = (ticket + 1, false, Instant::now());
+                v.tracks.clear();
+                v.tiles.clear();
+                v.groups.clear();
+                app.arrived(Ok(all));
+            });
+        });
+    }
+
+    /// Lo que se está buscando en la lista. Vacío si nada.
+    pub fn filter(&self) -> &str {
+        self.inputs[&Field::Filter].text.trim()
+    }
+
+    /// Lugares de las canciones a la vista, si se está buscando.
+    pub fn sifted(&self) -> Option<Rc<Vec<usize>>> {
+        let query = self.filter();
+        if query.is_empty() || !self.searchable() {
+            return None;
+        }
+        let mut old = self.sifted.borrow_mut();
+        if old.0 != query || old.1 != self.view.ticket || old.2 != self.view.tracks.len() {
+            *old = (query.to_owned(), self.view.ticket, self.view.tracks.len(), Rc::new(busca::sift(&self.view.tracks, query)));
+        }
+        Some(old.3.clone())
+    }
+
+    /// Lo que se está viendo es una lista de canciones donde se puede buscar.
+    pub fn searchable(&self) -> bool {
+        let source = self.view.whole() || matches!(self.view.place.source, Some(Source::Own | Source::Tags | Source::Stats(_)));
+        source && !self.view.tracks.is_empty()
+    }
+
+    /// Una lista cambió sin estar a la vista: la próxima vez se pide de nuevo.
+    fn outdated(&mut self, list: &str) {
+        self.seen.retain(|v| !matches!(&v.place.source, Some(Source::Item(uri)) if uri == list));
     }
 
     /// Trae la página siguiente de lo que se está viendo.
@@ -1512,6 +1827,10 @@ impl App {
         else {
             return;
         };
+        // Con un cambio a mitad de camino, los lugares de las canciones no son los de antes.
+        if self.editing > 0 || self.view.rest.is_some_and(|r| r.elapsed() < Duration::from_secs(15)) {
+            return;
+        }
         self.view.loading = true;
         let ticket = self.view.ticket;
         job(move || {
@@ -1535,26 +1854,40 @@ impl App {
                 } else {
                     self.ask_likes(&page.tracks);
                 }
+                self.view.rest = None;
                 self.view.next = page.next;
                 self.view.total = page.total;
                 self.view.groups.extend(page.groups);
                 self.view.partial |= page.partial;
+                if let Some(about) = page.about {
+                    // Desde el menú de una canción se llega con la tapa del disco.
+                    if !about.photo.is_empty() {
+                        self.view.place.cover.clone_from(&about.photo);
+                    }
+                    self.view.about = Some(about);
+                }
                 self.view.tiles.extend(page.tiles);
                 let first = self.view.tracks.len();
                 self.view.tracks.extend(page.tracks.into_iter().enumerate().map(|(i, t)| Track { mark: first + i, ..t }));
+                if self.view.whole() {
+                    self.fetch();
+                }
             }
             Err(e) => {
+                if self.view.whole() && !self.view.tracks.is_empty() && !matches!(e, api::Error::LoggedOut) {
+                    // Lo que ya llegó sirve igual. Lo que falta se pide en un rato.
+                    self.view.rest = Some(Instant::now());
+                    return;
+                }
                 self.view.next = None;
                 if matches!((&self.view.place.source, &e), (Some(Source::Stats(0..=2)), api::Error::Status(401 | 403, _))) {
-                    self.view.problem = PERMISSION.into();
+                    self.view.problem = permission();
                     return;
                 }
                 let private = matches!(&self.view.place.source, Some(Source::Item(uri)) if uri.starts_with("spotify:playlist:"))
                     && matches!(e, api::Error::Status(403 | 404, _));
                 if private && self.view.tracks.is_empty() {
-                    self.view.problem = "Spotify no deja ver las canciones de esta lista desde otras apps, \
-                        pero podés escucharla con Reproducir."
-                        .into();
+                    self.view.problem = tr("Spotify no deja ver las canciones de esta lista desde otras apps, pero puedes escucharla con Reproducir.").into();
                     return;
                 }
                 if self.view.tracks.is_empty() && self.view.tiles.is_empty() {
@@ -1649,7 +1982,7 @@ impl App {
         std::thread::spawn(|| {
             let owner = windows::Win32::Foundation::HWND(sys::main_window());
             let near = sys::usual_folders().into_iter().next().unwrap_or_default().join("soloist");
-            let folder = crate::instalador::choose_folder(owner, &near, "¿En qué carpeta está Soloist?");
+            let folder = crate::instalador::choose_folder(owner, &near, tr("¿En qué carpeta está Soloist?"));
             let found = folder.map(|f| player::find_in(&f));
             post(move |app| {
                 app.choosing = false;
@@ -1658,7 +1991,7 @@ impl App {
                         app.setup_problem.clear();
                         (app.chosen_player, app.archive) = (Some(path), true);
                     }
-                    Some(None) => app.setup_problem = "En esa carpeta no está Soloist. Elegí la que tiene soloist.exe, o el zip que bajaste de Spotify.".into(),
+                    Some(None) => app.setup_problem = tr("En esa carpeta no está Soloist. Elige la que tiene soloist.exe, o el zip que descargaste de Spotify.").into(),
                     None => {}
                 }
             });
@@ -1691,22 +2024,22 @@ impl App {
         }
         (self.checked, self.checking) = (Some(Instant::now()), true);
         self.failed_check = false;
-        self.update_note = "Buscando una versión nueva…".into();
+        self.update_note = tr("Buscando una versión nueva…").into();
         // Hilo propio: bajar el instalador puede tardar.
         std::thread::spawn(|| {
             let found = actualizar::check();
             if let Ok(Some(release)) = &found {
                 let version = release.version.clone();
-                post(move |app| app.update_note = format!("Bajando la {version}…"));
+                post(move |app| app.update_note = tf!("Descargando la {}…", version));
             }
             let ready = found.map(|r| r.map(|r| (actualizar::download(&r), r)));
             post(move |app| {
                 app.checking = false;
                 app.failed_check = !matches!(ready, Ok(None) | Ok(Some((Some(_), _))));
                 app.update_note = match &ready {
-                    Ok(None) => format!("Tenés la última, la {}", actualizar::CURRENT),
-                    Ok(Some((Some(_), r))) => format!("La {} está lista para instalar", r.version),
-                    _ => "No pude buscar una versión nueva".into(),
+                    Ok(None) => tf!("Tienes la última, la {}", actualizar::CURRENT),
+                    Ok(Some((Some(_), r))) => tf!("La {} está lista para instalar", r.version),
+                    _ => tr("No pude buscar una versión nueva").into(),
                 };
                 if matches!(ready, Ok(None)) {
                     // Ya no hace falta el instalador de la versión que está andando.
@@ -1732,7 +2065,7 @@ impl App {
             return;
         }
         let Some((release, _)) = &self.update else { return };
-        let early = self.born.elapsed() < Duration::from_secs(60) && self.history.is_empty() && self.finder.is_none();
+        let early = self.opened.elapsed() < Duration::from_secs(60) && self.history.is_empty() && self.finder.is_none();
         // En la configuración, mientras no se haya empezado a completar.
         let same = |field: Field, kept: &str| self.inputs[&field].text == kept;
         let fresh = !self.logging_in && !self.installing && !self.choosing && self.chosen_player.is_none()
@@ -1764,7 +2097,7 @@ impl App {
         self.account.tried.clone_from(&release.version);
         self.save();
         if !actualizar::intact(&path, &release) {
-            return self.say("El instalador quedó incompleto. Fluify lo vuelve a bajar la próxima vez.");
+            return self.say(tr("El instalador quedó incompleto. Fluify lo vuelve a descargar la próxima vez."));
         }
         let mut program = std::process::Command::new(path);
         program.arg(format!("{}{}", crate::instalador::AFTER, std::process::id()));
@@ -1778,7 +2111,7 @@ impl App {
         }
         match program.spawn() {
             Ok(_) => self.quit = true,
-            Err(e) => self.say(&format!("No pude abrir el instalador: {e}")),
+            Err(e) => self.say(&tf!("No pude abrir el instalador: {}", e)),
         }
     }
 
@@ -1794,7 +2127,7 @@ impl App {
 
     fn save_tags(&mut self) {
         if let Err(e) = self.tags.save() {
-            self.say(&format!("No pude guardar tus etiquetas: {e}"));
+            self.say(&tf!("No pude guardar tus etiquetas: {}", e));
         }
         self.refresh_tags();
     }
@@ -1824,6 +2157,11 @@ impl App {
         let name: String = self.inputs[&Field::List].text.trim().chars().take(100).collect();
         let edit = match &self.ask {
             Some((Ask::Drop(tile), _)) => Edit::Drop { list: tile.uri.clone(), name: tile.name.clone() },
+            Some((Ask::Picture(tile, photo), _)) if is_own(&tile.uri) => {
+                let (uri, photo) = (tile.uri.clone(), photo.clone());
+                self.close_ask();
+                return self.paint_own(&uri, &photo);
+            }
             Some((Ask::Picture(tile, photo), _)) => Edit::Picture { list: tile.uri.clone(), name: tile.name.clone(), photo: photo.clone() },
             // Sin nombre no se cierra: falta escribirlo.
             Some(_) if name.is_empty() => return,
@@ -1862,7 +2200,7 @@ impl App {
                 app.choosing = false;
                 match photo {
                     Some(Some(photo)) => app.act(Act::Ask(Ask::Picture(tile, photo))),
-                    Some(None) => app.say("No pude abrir esa imagen. Probá con otra, en JPG o PNG."),
+                    Some(None) => app.say(tr("No pude abrir esa imagen. Prueba con otra, en JPG o PNG.")),
                     None => {}
                 }
             });
@@ -1887,6 +2225,10 @@ impl App {
             }
         }
         let uris = |tracks: &[Track]| tracks.iter().map(|t| t.uri.clone()).collect::<Vec<_>>();
+        // Lo que estaba en camino se vuelve a pedir después: el cambio corre los lugares.
+        self.editing += 1;
+        self.view.ticket += 1;
+        self.view.loading = false;
         serial(move || {
             let result = match &mut edit {
                 Edit::Add { tracks, list, .. } => api.add_to_list(list, &uris(tracks)).map(|()| None),
@@ -1898,7 +2240,9 @@ impl App {
                 Edit::Picture { list, photo, .. } => api.picture(list, &photo.jpeg).map(|()| None),
                 Edit::Drop { list, .. } => api.drop_list(list).map(|()| None),
             };
-            post(move |app| match result {
+            post(move |app| {
+                app.editing -= 1;
+                match result {
                 Ok(new) => app.edited(edit, new),
                 Err(e) => {
                     let mut edit = edit;
@@ -1913,6 +2257,10 @@ impl App {
                         app.failed(&e);
                     }
                 }
+                }
+                if app.view.whole() || app.view.tracks.is_empty() {
+                    app.fetch();
+                }
             });
         });
     }
@@ -1920,6 +2268,9 @@ impl App {
     /// Spotify ya hizo el cambio: se ve sin volver a pedir la lista.
     fn edited(&mut self, edit: Edit, new: Option<Tile>) {
         let here = |app: &Self, uri: &str| app.view.place.source == Some(Source::Item(uri.to_owned()));
+        if let Edit::Add { list, .. } | Edit::Remove { list, .. } | Edit::Restore { list, .. } | Edit::Order { list, .. } | Edit::Drop { list, .. } = &edit {
+            self.outdated(list);
+        }
         match edit {
             Edit::Create { tracks, name } => {
                 let Some(mut tile) = new else { return };
@@ -1928,19 +2279,20 @@ impl App {
                     tile.cover.clone_from(&track.cover);
                 }
                 self.library.lists.insert(0, tile.clone());
+                self.arrange_lists();
                 // Hay una más adelante de las que faltan traer.
                 if let Some(next) = &mut self.library.more[0] {
                     *next += 1;
                 }
                 if tracks.is_empty() {
-                    self.say(&format!("Creaste {name}"));
+                    self.say(&tf!("Creaste {}", name));
                     self.act(Act::Open(tile));
                 } else {
                     self.edit(Edit::Add { tracks, list, name, old: Some(Vec::new()) });
                 }
             }
             Edit::Rename { list, name } => {
-                self.say(&format!("Ahora se llama {name}"));
+                self.say(&tf!("Ahora se llama {}", name));
                 if let Some(tile) = self.library.lists.iter_mut().find(|l| l.uri == list) {
                     tile.name.clone_from(&name);
                 }
@@ -1950,7 +2302,7 @@ impl App {
                 }
             }
             Edit::Picture { list, name, photo } => {
-                self.say(&format!("Cambiaste la imagen de {name}"));
+                self.say(&tf!("Cambiaste la imagen de {}", name));
                 self.painted.insert(list.clone(), (photo.url.clone(), Instant::now()));
                 if let Some(tile) = self.library.lists.iter_mut().find(|l| l.uri == list) {
                     tile.cover.clone_from(&photo.url);
@@ -1961,7 +2313,7 @@ impl App {
                 }
             }
             Edit::Drop { list, name } => {
-                self.say(&format!("{name} ya no está en tu biblioteca"));
+                self.say(&tf!("{} ya no está en tu biblioteca", name));
                 let source = Some(Source::Item(list.clone()));
                 // Si se la estaba mirando, primero se vuelve al inicio.
                 let open = self.view.place.source == source;
@@ -1976,17 +2328,20 @@ impl App {
             Edit::Add { tracks, list, name, old } => {
                 self.note_inside(&list, &tracks, true);
                 let text = match &tracks[..] {
-                    [one] => format!("{} se agregó a {name}", one.name),
-                    all => format!("{} canciones se agregaron a {name}", all.len()),
+                    [one] => tf!("{} se agregó a {}", one.name, name),
+                    all => tf!("{} canciones se agregaron a {}", all.len(), name),
                 };
                 match old.unwrap_or_default() {
                     old if old.is_empty() => self.say(&text),
                     old => {
-                        let rest = if old.len() == 1 { "1 ya estaba".to_owned() } else { format!("{} ya estaban", old.len()) };
-                        self.say_undo(&format!("{text}, {rest}"), Undo::Again { tracks: old, list: list.clone(), name });
+                        let rest = if old.len() == 1 { tr("1 ya estaba").to_owned() } else { tf!("{} ya estaban", old.len()) };
+                        self.say_undo(&format!("{}, {}", text, rest), Undo::Again { tracks: old, list: list.clone(), name });
                     }
                 }
-                if here(self, &list) && self.view.next.is_none() && !self.view.loading {
+                if here(self, &list) && self.view.next.is_some() {
+                    // Van al final, en lo que falta traer.
+                    self.view.total += tracks.len();
+                } else if here(self, &list) {
                     for track in tracks {
                         self.view.tracks.push(Track { pos: self.view.total, mark: usize::MAX - self.view.total, at: 0, ..track });
                         self.view.total += 1;
@@ -2001,9 +2356,9 @@ impl App {
             Edit::Restore { tracks, list, name } => {
                 self.note_inside(&list, &tracks, true);
                 self.say(&match &tracks[..] {
-                    [one] => format!("{} volvió a {name}", one.name),
-                    all if all.iter().all(|t| t.uri == all[0].uri) => format!("{} volvió a {name}", all[0].name),
-                    all => format!("{} canciones volvieron a {name}", all.len()),
+                    [one] => tf!("{} volvió a {}", one.name, name),
+                    all if all.iter().all(|t| t.uri == all[0].uri) => tf!("{} volvió a {}", all[0].name, name),
+                    all => tf!("{} canciones volvieron a {}", all.len(), name),
                 });
                 if here(self, &list) {
                     for back in tracks {
@@ -2026,9 +2381,9 @@ impl App {
             Edit::Remove { tracks, list, name } => {
                 self.note_inside(&list, &tracks, false);
                 let text = match &tracks[..] {
-                    [one] => format!("{} se quitó de {name}", one.name),
-                    all if all.iter().all(|t| t.uri == all[0].uri) => format!("{} se quitó de {name}", all[0].name),
-                    all => format!("{} canciones se quitaron de {name}", all.len()),
+                    [one] => tf!("{} se quitó de {}", one.name, name),
+                    all if all.iter().all(|t| t.uri == all[0].uri) => tf!("{} se quitó de {}", all[0].name, name),
+                    all => tf!("{} canciones se quitaron de {}", all.len(), name),
                 };
                 self.say_undo(&text, Undo::List { list: list.clone(), name, tracks: tracks.clone() });
                 if here(self, &list) {
@@ -2112,7 +2467,7 @@ impl App {
         self.likes.insert(uri.clone(), liked);
         if !liked {
             let track = Track { uri: uri.clone(), ..Track::default() };
-            self.say_undo("Salió de Me gusta", Undo::Likes(vec![track]));
+            self.say_undo(tr("Salió de Me gusta"), Undo::Likes(vec![track]));
         }
         job(move || {
             let result = api.set_liked(std::slice::from_ref(&uri), liked);
@@ -2239,12 +2594,15 @@ impl App {
             return true;
         }
         if self.now.phase != Phase::Ready {
-            self.say("Primero hay que configurar el reproductor.");
+            self.say(tr("Primero hay que configurar el reproductor."));
         }
         self.now.phase == Phase::Ready
     }
 
     pub fn toggle(&mut self) {
+        if self.is_own_playing() {
+            return self.toggle_own();
+        }
         if self.now.item.is_some() && self.ready() {
             if self.rest.is_some() {
                 return self.resume();
@@ -2258,6 +2616,9 @@ impl App {
     }
 
     pub fn skip(&mut self, ahead: bool) {
+        if self.is_own_playing() {
+            return self.skip_own(ahead);
+        }
         if self.now.phase == Phase::Ready || self.away.is_some() {
             self.ahead = ahead;
             if let Some(rest) = &mut self.rest {
@@ -2274,6 +2635,11 @@ impl App {
 
     pub fn seek(&mut self, at: f32) {
         let ms = self.now.item.as_ref().map_or(0, |i| i.ms);
+        if ms > 0 && self.is_own_playing() {
+            let to = (f64::from(at.clamp(0., 0.999)) * ms as f64) as u64;
+            self.now.jump(to);
+            return self.seek_own(to);
+        }
         if ms > 0 && (self.now.phase == Phase::Ready || self.away.is_some()) {
             let to = (f64::from(at.clamp(0., 0.999)) * ms as f64) as u64;
             match &mut self.rest {
@@ -2287,6 +2653,14 @@ impl App {
     /// Al arrastrar se mandan pocos avisos; el último (`last`) siempre.
     pub fn volume(&mut self, at: f32, last: bool) {
         let v = (at.clamp(0., 1.) * 100.).round() as u8;
+        if self.is_own_playing() {
+            self.volume_own(v);
+            // Soloist queda igual, para cuando vuelva Spotify.
+            if last && self.now.phase == Phase::Ready {
+                self.player.set("set_volume", "volume", v);
+            }
+            return;
+        }
         if self.away.is_some() {
             self.now.volume = v;
             // Otro dispositivo tarda más: solo se manda al soltar.
@@ -2304,6 +2678,11 @@ impl App {
 
     /// Mezcla propia: junta canciones de toda la lista y las ordena con `mezcla`.
     fn mix(&mut self) {
+        if self.view.place.source == Some(Source::Own) {
+            let mut all = self.view.tracks.clone();
+            crate::propias::mingle(&mut all);
+            return self.play_own(all, 0);
+        }
         let (Some(source), Some(api)) = (self.view.place.source.clone(), self.api.clone()) else {
             return;
         };
@@ -2315,7 +2694,7 @@ impl App {
         let turn = self.clicked_play;
         let mut heard: HashSet<String> =
             self.heard.iter().filter(|(_, at)| hora::today(**at)).map(|(uri, _)| uri.clone()).collect();
-        let whole = matches!(source, Source::Liked | Source::Item(_)) && self.view.next.is_some();
+        let whole = matches!(source, Source::Liked | Source::Item(_)) && !crate::view::is_artist(self) && self.view.next.is_some();
         let known = self.view.tracks.clone();
         job(move || {
             let tracks = if whole { api.sample(&source).unwrap_or(known) } else { known };
@@ -2339,9 +2718,9 @@ impl App {
                 let first = tracks.first().cloned();
                 app.play(Play::Tracks(tracks.into_iter().map(|t| t.uri).collect()), first);
                 app.say(&match left_out {
-                    0 => "Mezcla sin repetir artista seguido".to_owned(),
-                    1 => "Mezcla lista. Dejé afuera una que ya sonó hoy".to_owned(),
-                    n => format!("Mezcla lista. Dejé afuera {n} que ya sonaron hoy"),
+                    0 => tr("Mezcla sin repetir artista seguido").to_owned(),
+                    1 => tr("Mezcla lista. Dejé fuera una que ya sonó hoy").to_owned(),
+                    n => tf!("Mezcla lista. Dejé fuera {} que ya sonaron hoy", n),
                 });
             });
         });
@@ -2349,6 +2728,12 @@ impl App {
 
     pub fn set_shuffle(&mut self, on: bool) {
         self.now.shuffle = on;
+        if self.is_own_playing() {
+            if on {
+                self.mix_own();
+            }
+            return;
+        }
         match self.away {
             Some(_) => self.tell_away("PUT", format!("shuffle?state={on}")),
             None => self.player.set("set_shuffle", "enabled", on),
@@ -2357,7 +2742,7 @@ impl App {
 
     fn play_all(&mut self) {
         match &self.view.place.source {
-            Some(Source::Item(uri)) => {
+            Some(Source::Item(uri)) if !uri.starts_with("spotify:artist:") => {
                 let uri = uri.clone();
                 self.play(Play::Context { uri, start: None }, None);
             }
@@ -2376,17 +2761,29 @@ impl App {
                 Some(f) => &f.page.tracks,
                 None => return,
             },
+            List::Now => return,
         };
+        let tracks = tracks.clone();
         let Some(chosen) = tracks.get(i).cloned() else {
             return;
         };
         let what = match (&self.view.place.source, list) {
-            (Some(Source::Item(uri)), List::View) => {
+            // De un artista se ven algunas canciones: siguen esas.
+            (Some(Source::Item(uri)), List::View) if !uri.starts_with("spotify:artist:") => {
                 Play::Context { uri: uri.clone(), start: Some(chosen.uri.clone()) }
             }
-            _ => Play::Tracks(tracks[i..].iter().take(BATCH).map(|t| t.uri.clone()).collect()),
+            _ => Play::Tracks(tracks[i..].iter().filter(|t| !is_own(&t.uri)).take(BATCH).map(|t| t.uri.clone()).collect()),
         };
         self.close_search();
+        if is_own(&chosen.uri) {
+            // En una etiqueta puede haber de las dos: suenan las de la misma clase.
+            let all: Vec<Track> = tracks[i..].iter().filter(|t| is_own(&t.uri)).cloned().collect();
+            self.play_own(all, 0);
+            if grow {
+                self.grow();
+            }
+            return;
+        }
         self.play(what, Some(chosen));
         if grow && (self.now.phase == Phase::Ready || self.away.is_some()) {
             self.grow();
@@ -2417,6 +2814,9 @@ impl App {
     /// Anota lo que suena, para poder seguir otro día.
     pub fn keep(&mut self) {
         self.kept = Instant::now();
+        if self.is_own_playing() {
+            return;
+        }
         if let Some(rest) = &self.rest {
             return rest.save();
         }
@@ -2435,6 +2835,7 @@ impl App {
             return;
         }
         let Some(api) = self.api.clone() else { return };
+        self.leave_own();
         self.ahead = true;
         self.expected = first.as_ref().map(|t| (t.uri.clone(), Instant::now(), from));
         self.rest = None;
@@ -2482,9 +2883,11 @@ impl App {
     }
 
     fn player_changed(&mut self, now: Now) {
-        if self.away_holds(&now) {
+        if self.own_holds(&now) || self.away_holds(&now) {
             return;
         }
+        // Cuánto le faltaba a la que sonaba: si estaba terminando, la que sigue entra de a poco.
+        let left = self.now.item.as_ref().map_or(0, |i| i.ms).saturating_sub(self.now.position_ms());
         let item = now.item.clone();
         let before = std::mem::replace(&mut self.now, now);
         let uri = item.as_ref().map_or("", |i| i.uri.as_str());
@@ -2500,13 +2903,19 @@ impl App {
             self.rest = None;
             let other = self.expected.take().is_some() || item.as_ref().map(|i| &i.uri) != self.now.item.as_ref().map(|i| &i.uri);
             self.show_item(item);
+            if other {
+                let after = before.playing && left < 6500;
+                self.born = after.then(|| Instant::now() - Duration::from_millis(self.now.position_ms().min(2000)));
+            }
             if other || before.playing && !self.now.playing {
                 self.keep();
             }
         }
         self.whole_line(before.queue);
         self.hold_line();
+        self.complete_line();
         if before.phase != self.now.phase {
+            self.unlinked = (self.now.phase == Phase::Pairing).then(Instant::now);
             if self.now.phase == Phase::Ready {
                 self.setup_hidden = false;
                 self.setup_problem.clear();
@@ -2557,6 +2966,16 @@ impl App {
 
     // ---------- Teclado ----------
 
+    /// Ctrl + F: buscar en la lista que se está viendo.
+    pub fn look_here(&mut self) -> bool {
+        let free = self.step == 0 && !self.mini && self.big.is_none() && self.finder.is_none() && self.ask.is_none() && self.searchable();
+        if free {
+            self.focus = Some(Field::Filter);
+            self.inputs.get_mut(&Field::Filter).unwrap().choose_all();
+        }
+        free
+    }
+
     /// Escape cierra lo que esté más arriba.
     pub fn escape(&mut self) {
         if self.drag.is_some() {
@@ -2575,6 +2994,8 @@ impl App {
             self.close_search();
         } else if self.picker.is_some() {
             self.picker = None;
+        } else if self.big.is_none() && self.looks.is_none() && (self.focus == Some(Field::Filter) || !self.filter().is_empty()) {
+            self.act(Act::ClearFilter);
         } else if self.shelf && self.looks.is_none() && self.picks.is_empty() && self.big.is_none() {
             self.shelf = false;
         } else if self.looks.is_some() {
@@ -2598,13 +3019,23 @@ impl App {
             Some(Field::List) if self.ask.is_some() => self.answer(),
             Some(Field::List) => self.enter_list(),
             Some(Field::Tag) => self.act(Act::TagNew),
+            Some(Field::Filter) => {
+                let first = self.sifted().and_then(|all| all.first().copied());
+                if let Some(first) = first {
+                    self.held = (false, false);
+                    self.song(List::View, first, false);
+                }
+            }
             _ => {}
         }
     }
 }
 
-const PERMISSION: &str = "Para mostrar lo que más escuchás, Spotify pide un permiso que Fluify antes no usaba. \
-    Tocá el botón, aceptá en el navegador y volvé.";
+/// Falta el permiso para ver lo que más se escucha.
+fn permission() -> String {
+    tr("Para mostrar lo que más escuchas, Spotify pide un permiso que Fluify antes no usaba. Toca el botón, acepta en el navegador y vuelve.").to_owned()
+}
+
 pub const NOTICE: Duration = Duration::from_millis(2800);
 /// Lo que tarda en irse una lista borrada.
 const LEAVING: Duration = Duration::from_millis(1100);
@@ -2647,7 +3078,7 @@ fn play_on_device(api: &Api, known: Option<String>, what: &Play, from: u64) -> R
             return Ok(id);
         }
     }
-    Err(api::Error::Other("Spotify no ve el reproductor.".into()))
+    Err(api::Error::Other(tr("Spotify no ve el reproductor.").into()))
 }
 
 /// Los discos de unas canciones, sin repetir.
@@ -2689,15 +3120,28 @@ mod tests {
     #[test]
     fn se_escribe_en_medio_y_se_reemplaza_todo() {
         let mut i = Input::new("añb");
-        i.go(-1);
+        i.go(-1, false, false);
         i.insert("ü\n");
         assert_eq!((i.text.as_str(), i.before()), ("añüb", "añü"));
-        i.erase(false);
-        i.erase(true);
+        i.erase(false, false);
+        i.erase(true, false);
         assert_eq!(i.text, "añ");
-        i.all = true;
+        i.choose_all();
         i.insert("x");
         assert_eq!((i.text.as_str(), i.at), ("x", 1));
+        // Por palabras, y con algo elegido.
+        let mut i = Input::new("camión azul más");
+        i.erase(false, true);
+        assert_eq!((i.text.as_str(), i.at), ("camión azul ", 12));
+        i.choose_word(8);
+        assert_eq!(&i.text[i.chosen().unwrap()], "azul");
+        i.go(-1, false, false);
+        assert_eq!((i.at, i.chosen()), (7, None));
+        i.go(isize::MIN, false, true);
+        i.erase(true, false);
+        assert_eq!((i.text.as_str(), i.at), ("azul ", 0));
+        i.choose_all();
+        assert!(i.cut() && i.text.is_empty() && !i.cut());
     }
 
     #[test]

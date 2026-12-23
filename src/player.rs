@@ -1,6 +1,8 @@
 //! Soloist, el reproductor oficial sin ventana de Spotify. Fluify lo instala desde el
 //! zip que baja el usuario, lo mantiene abierto y le habla por un WebSocket local.
 
+use crate::idioma::tr;
+use crate::tf;
 use crate::store::data_dir;
 use serde_json::{Value, json};
 use std::fs::{self, File};
@@ -414,7 +416,7 @@ fn last_words(key: &str) -> String {
     let log = fs::read(log_file()).unwrap_or_default();
     let log = String::from_utf8_lossy(&log);
     let line = log.lines().rev().map(str::trim).find(|l| !l.is_empty());
-    let line = line.unwrap_or("Soloist se cerró sin decir por qué.");
+    let line = line.unwrap_or(tr("Soloist se cerró sin decir por qué."));
     let line = if key.is_empty() { line.to_owned() } else { line.replace(key, "…") };
     line.chars().take(220).collect()
 }
@@ -479,7 +481,7 @@ fn session(
 ) -> End {
     let mut running = match launch(key, volume) {
         Ok(running) => running,
-        Err(e) => return End::Died(format!("No pude abrir Soloist: {e}")),
+        Err(e) => return End::Died(tf!("No pude abrir Soloist: {}", e)),
     };
     now.pid = running.child.id();
     let started = Instant::now();
@@ -496,7 +498,7 @@ fn session(
             socket = connect();
             if socket.is_none() {
                 if started.elapsed() > Duration::from_secs(30) {
-                    return End::Died("Soloist no respondió al arrancar.".into());
+                    return End::Died(tr("Soloist no respondió al arrancar.").into());
                 }
                 match inbox.recv_timeout(Duration::from_millis(200)) {
                     Ok(Order::Start { key, volume }) => return End::Restart(key, volume),
@@ -510,7 +512,7 @@ fn session(
             match inbox.try_recv() {
                 Ok(Order::Say(v)) => {
                     if ws.send(Message::text(v.to_string())).is_err() {
-                        return End::Died("Se cortó la conexión con Soloist.".into());
+                        return End::Died(tr("Se cortó la conexión con Soloist.").into());
                     }
                 }
                 Ok(Order::Start { key, volume }) => return End::Restart(key, volume),
@@ -539,7 +541,7 @@ fn session(
                 {
                     return End::Expired;
                 }
-                return End::Died("Se cortó la conexión con Soloist.".into());
+                return End::Died(tr("Se cortó la conexión con Soloist.").into());
             }
         }
     }
@@ -594,14 +596,14 @@ pub fn install(archive: &Path) -> Result<(), String> {
 
 /// Descomprime o copia aparte y cambia la carpeta entera al final, sin mezclar versiones.
 fn unpack(archive: &Path, folder: &Path) -> Result<(), String> {
-    let fail = |e: &dyn std::fmt::Display| format!("No pude instalar Soloist: {e}");
+    let fail = |e: &dyn std::fmt::Display| tf!("No pude instalar Soloist: {}", e);
     let (fresh, target) = (folder.join("nuevo"), folder.join("programa"));
     if fresh.exists() {
         fs::remove_dir_all(&fresh).map_err(|e| fail(&e))?;
     }
     fs::create_dir_all(&fresh).map_err(|e| fail(&e))?;
     if archive.is_dir() {
-        let source = holder(archive, 2).ok_or("Esa carpeta no contiene soloist.exe.")?;
+        let source = holder(archive, 2).ok_or(tr("Esa carpeta no contiene soloist.exe."))?;
         let whole = own_folder(&source);
         let named = source.file_name().is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().contains("soloist"));
         for e in fs::read_dir(&source).map_err(|e| fail(&e))?.flatten() {
@@ -615,12 +617,12 @@ fn unpack(archive: &Path, folder: &Path) -> Result<(), String> {
     } else {
         let file = File::open(archive).map_err(|e| fail(&e))?;
         let mut zip = zip::ZipArchive::new(file).map_err(|_| {
-            "El archivo descargado está incompleto o dañado. Bajalo de nuevo.".to_owned()
+            tr("El archivo descargado está incompleto o dañado. Descárgalo de nuevo.").to_owned()
         })?;
         // `extract` rechaza las rutas que intentan salir de la carpeta.
         zip.extract(&fresh).map_err(|e| fail(&e))?;
     }
-    let root = holder(&fresh, 2).ok_or("Ese zip no contiene soloist.exe.")?;
+    let root = holder(&fresh, 2).ok_or(tr("Ese zip no contiene soloist.exe."))?;
     if target.exists() {
         fs::remove_dir_all(&target).map_err(|e| fail(&e))?;
     }

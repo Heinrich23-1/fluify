@@ -158,6 +158,9 @@ fn load(folder: &Path, url: &str, size: u32) -> Option<RgbImage> {
 }
 
 fn fetch(folder: &Path, url: &str) -> Option<RgbImage> {
+    if let Some(path) = crate::musica::cover_file(url) {
+        return decode(&fs::read(path).ok()?);
+    }
     let path = folder.join(name(url));
     if let Ok(bytes) = fs::read(&path)
         && let Some(image) = decode(&bytes)

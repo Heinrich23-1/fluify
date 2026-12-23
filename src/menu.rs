@@ -1,8 +1,11 @@
 //! Menú de opciones de una canción, y los cambios en las listas.
 
+use crate::tf;
 use crate::api::{self, Source, Tile};
 use crate::app::{Act, App, Ask, Edit, Field, Menu};
 use crate::foto::Photo;
+use crate::idioma::tr;
+use crate::musica::is_own;
 use crate::ui::*;
 use crate::view::*;
 use std::time::Instant;
@@ -61,28 +64,33 @@ pub fn draw(app: &mut App, ui: &mut U) {
     }
     let done = |act: Act| Act::Pick(Box::new(act));
     let song = app.editable_song(&track.uri);
-    let mut rows: Vec<(&'static str, f32, String, Act)> = vec![(ADD, 1.8, "Agregar a la fila".into(), done(Act::Enqueue(track.clone())))];
+    let mut rows: Vec<(&'static str, f32, String, Act)> = vec![(ADD, 1.8, tr("Agregar a la fila").into(), done(Act::Enqueue(track.clone())))];
     if song {
-        rows.push((PLUS, 1.9, "Agregar a una lista".into(), Act::MenuLists));
+        rows.push((PLUS, 1.9, tr("Agregar a una lista").into(), Act::MenuLists));
         if let Some((uri, name)) = &menu.remove {
             let edit = Edit::Remove { tracks: vec![track.clone()], list: uri.clone(), name: name.clone() };
-            rows.push((TRASH, 1.7, "Quitar de esta lista".into(), done(Act::Edit(edit))));
+            rows.push((TRASH, 1.7, tr("Quitar de esta lista").into(), done(Act::Edit(edit))));
         }
         let liked = app.liked(&track.uri);
-        let text = if liked { "Quitar de Me gusta" } else { "Guardar en Me gusta" };
+        let text = if liked { tr("Quitar de Me gusta") } else { tr("Guardar en Me gusta") };
         rows.push((HEART, if liked { 0. } else { 1.8 }, text.into(), done(Act::Like(track.uri.clone()))));
     }
-    rows.push((TAG, 1.8, "Etiquetas".into(), done(Act::TagMenu(track.clone()))));
+    rows.push((TAG, 1.8, tr("Etiquetas").into(), done(Act::TagMenu(track.clone()))));
     if let Some((uri, name)) = &track.artist {
-        let tile = Tile { uri: uri.clone(), name: name.clone(), note: "Artista".into(), cover: track.cover.clone(), ..Tile::default() };
-        rows.push((PERSON, 1.8, "Ir al artista".into(), done(Act::Open(tile))));
+        let tile = Tile { uri: uri.clone(), name: name.clone(), note: tr("Artista").into(), cover: track.cover.clone(), ..Tile::default() };
+        rows.push((PERSON, 1.8, tr("Ir al artista").into(), done(Act::Open(tile))));
     }
     if !track.album_uri.is_empty() {
         let tile = Tile { uri: track.album_uri.clone(), name: track.album.clone(), note: track.artists.clone(), cover: track.cover.clone(), ..Tile::default() };
-        rows.push((DISC, 1.7, "Ir al álbum".into(), done(Act::Open(tile))));
+        rows.push((DISC, 1.7, tr("Ir al álbum").into(), done(Act::Open(tile))));
+    }
+    if is_own(&track.uri) {
+        let tile = Tile { uri: track.uri.clone(), name: track.name.clone(), note: track.artists.clone(), cover: track.cover.clone(), ..Tile::default() };
+        rows.push((PICTURE, 1.7, tr("Cambiar carátula").into(), done(Act::Picture(tile))));
+        rows.push((TRASH, 1.7, tr("Quitar de Tu música").into(), done(Act::OwnRemove(vec![track.clone()]))));
     }
     if song {
-        rows.push((LINK, 1.8, "Copiar enlace".into(), done(Act::CopyLink(track.uri.clone()))));
+        rows.push((LINK, 1.8, tr("Copiar enlace").into(), done(Act::CopyLink(track.uri.clone()))));
     }
     let r = place(ui, menu.from, 80. + rows.len() as f32 * ROW);
     let th = ui.theme;
@@ -104,23 +112,28 @@ fn many(app: &App, ui: &mut U, menu: &Menu, t: f32) {
     let th = ui.theme;
     let all = &menu.tracks;
     let done = |act: Act| Act::Pick(Box::new(act));
-    let mut rows: Vec<(&'static str, f32, &str, Act)> = vec![
-        (ADD, 1.8, "Agregar a la fila", done(Act::EnqueueAll(all.clone()))),
-        (PLUS, 1.9, "Agregar a una lista", Act::MenuLists),
-    ];
+    let mut rows: Vec<(&'static str, f32, &str, Act)> = vec![(ADD, 1.8, tr("Agregar a la fila"), done(Act::EnqueueAll(all.clone())))];
+    let own = all.iter().any(|t| is_own(&t.uri));
+    if !own {
+        rows.push((PLUS, 1.9, tr("Agregar a una lista"), Act::MenuLists));
+    } else if all.iter().all(|t| is_own(&t.uri)) {
+        rows.push((TRASH, 1.7, tr("Quitar de Tu música"), done(Act::OwnRemove(all.clone()))));
+    }
     if let Some((uri, name)) = &menu.remove {
         let edit = Edit::Remove { tracks: all.clone(), list: uri.clone(), name: name.clone() };
-        rows.push((TRASH, 1.7, "Quitar de esta lista", done(Act::Edit(edit))));
+        rows.push((TRASH, 1.7, tr("Quitar de esta lista"), done(Act::Edit(edit))));
     }
     // Si ya están todas, lo que falta es poder sacarlas.
     let liked = all.iter().all(|t| app.liked(&t.uri));
-    let text = if liked { "Quitar de Me gusta" } else { "Guardar en Me gusta" };
-    rows.push((HEART, if liked { 0. } else { 1.8 }, text, done(Act::LikeAll(all.clone(), !liked))));
+    let text = if liked { tr("Quitar de Me gusta") } else { tr("Guardar en Me gusta") };
+    if !own {
+        rows.push((HEART, if liked { 0. } else { 1.8 }, text, done(Act::LikeAll(all.clone(), !liked))));
+    }
     let r = place(ui, menu.from, 60. + rows.len() as f32 * ROW);
     ui.group(t, (0., (1. - t) * -10.), mix(0.96, 1., t), menu.from, |ui| {
         ui.float(r, 16., th.pop);
         ui.block(r);
-        ui.write(r.x + 20., r.y + 26., &format!("{} canciones", all.len()), b(16.), th.tx, ANY);
+        ui.write(r.x + 20., r.y + 26., &tf!("{} canciones", all.len()), b(16.), th.tx, ANY);
         ui.line(rect(r.x + 14., r.y + 47., r.w - 28., 1.), th.ln);
         for (i, (icon, line, text, act)) in rows.into_iter().enumerate() {
             row(ui, rect(r.x + 8., r.y + 53. + i as f32 * ROW, r.w - 16., ROW), Some((icon, line)), text, act);
@@ -136,15 +149,16 @@ fn list_menu(app: &App, ui: &mut U) {
     let tile = &menu.tile;
     let done = |act: Act| Act::Pick(Box::new(act));
     let own = app.own(tile);
-    let mut rows: Vec<(&'static str, f32, &str, Act)> = vec![(PLAY, 0., "Reproducir", done(Act::PlayTile(tile.uri.clone())))];
+    let mut rows: Vec<(&'static str, f32, &str, Act)> = vec![(PLAY, 0., tr("Reproducir"), done(Act::PlayTile(tile.uri.clone())))];
     if own {
-        rows.push((PENCIL, 1.7, "Cambiar nombre", done(Act::Ask(Ask::Rename(tile.clone())))));
-        rows.push((PICTURE, 1.7, "Cambiar imagen", done(Act::Picture(tile.clone()))));
+        rows.push((PENCIL, 1.7, tr("Cambiar nombre"), done(Act::Ask(Ask::Rename(tile.clone())))));
+        rows.push((PICTURE, 1.7, tr("Cambiar imagen"), done(Act::Picture(tile.clone()))));
     }
     if app.library.lists.iter().any(|l| l.uri == tile.uri) {
-        rows.push((TRASH, 1.7, if own { "Borrar lista" } else { "Quitar de tu biblioteca" }, done(Act::Ask(Ask::Drop(tile.clone())))));
+        rows.insert(1, (crate::orden::PIN, 1.7, crate::orden::label(app, tile), done(Act::Pin(tile.clone()))));
+        rows.push((TRASH, 1.7, if own { tr("Borrar lista") } else { tr("Quitar de tu biblioteca") }, done(Act::Ask(Ask::Drop(tile.clone())))));
     }
-    rows.push((LINK, 1.8, "Copiar enlace", done(Act::CopyLink(tile.uri.clone()))));
+    rows.push((LINK, 1.8, tr("Copiar enlace"), done(Act::CopyLink(tile.uri.clone()))));
     let r = place(ui, menu.from, 80. + rows.len() as f32 * ROW);
     let th = ui.theme;
     ui.group(t, (0., (1. - t) * -10.), mix(0.96, 1., t), menu.from, |ui| {
@@ -162,8 +176,8 @@ fn list_menu(app: &App, ui: &mut U) {
 
 /// Botón con texto para crear una lista, con el borde derecho en `right`.
 pub fn new_list(ui: &mut U, right: f32, y: f32) {
-    let w = ui.measure("Nueva lista", m(15.)) + 32.;
-    chip(ui, right - w, y - 19., "Nueva lista", None, Act::Ask(Ask::New(Vec::new())));
+    let w = ui.measure(tr("Nueva lista"), m(15.)) + 32.;
+    chip(ui, right - w, y - 19., tr("Nueva lista"), None, Act::Ask(Ask::New(Vec::new())));
 }
 
 /// Los tres puntitos de la lista que se está viendo.
@@ -185,17 +199,17 @@ pub fn ask(app: &App, ui: &mut U) {
     ui.hit(id("fuera cuadro"), all, Act::AskClose);
     ui.fill(all, 0., fade(rgba(if th.light { 0x00000050 } else { 0x000000a8 }), t));
     let (title, text, yes) = match ask {
-        Ask::New(_) => ("Nueva lista".to_owned(), "", "Crear lista"),
-        Ask::Rename(_) => ("Cambiar nombre".to_owned(), "", "Guardar"),
+        Ask::New(_) => (tr("Nueva lista").to_owned(), "", tr("Crear lista")),
+        Ask::Rename(_) => (tr("Cambiar nombre").to_owned(), "", tr("Guardar")),
         Ask::Drop(tile) if app.own(tile) => (
-            format!("¿Borrar “{}”?", tile.name),
-            "Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar listas borradas desde la página de tu cuenta.",
-            "Borrar lista",
+            tf!("¿Borrar “{}”?", tile.name),
+            tr("Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar listas borradas desde la página de tu cuenta."),
+            tr("Borrar lista"),
         ),
         Ask::Drop(tile) => (
-            format!("¿Quitar “{}”?", tile.name),
-            "Esta lista es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Podés volver a guardarla desde Spotify.",
-            "Quitar",
+            tf!("¿Quitar “{}”?", tile.name),
+            tr("Esta lista es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify."),
+            tr("Quitar"),
         ),
         Ask::Picture(..) => return,
     };
@@ -208,7 +222,7 @@ pub fn ask(app: &App, ui: &mut U) {
         ui.block(r);
         ui.write(r.x + 32., r.y + 48., &title, b(23.), th.tx, r.w - 64.);
         if text.is_empty() {
-            box_field(app, ui, Field::List, rect(r.x + 32., r.y + 80., r.w - 64., 50.), "Nombre de la lista");
+            box_field(app, ui, Field::List, rect(r.x + 32., r.y + 80., r.w - 64., 50.), tr("Nombre de la lista"));
         }
         for (i, l) in lines.iter().enumerate() {
             ui.write(r.x + 32., r.y + 88. + i as f32 * 24., l, n(16.), th.t2, r.w - 60.);
@@ -219,7 +233,7 @@ pub fn ask(app: &App, ui: &mut U) {
         } else {
             pill(ui, r.x + 32., y, 48., yes, None, true, Act::AskDone)
         };
-        pill(ui, r.x + 42. + first, y, 48., "Cancelar", None, false, Act::AskClose);
+        pill(ui, r.x + 42. + first, y, 48., tr("Cancelar"), None, false, Act::AskClose);
     });
 }
 
@@ -234,11 +248,14 @@ fn picture(ui: &mut U, tile: &Tile, photo: &Photo, since: Instant) {
     let more = if parts.is_some() { 54. } else { 0. };
     let side = 300f32.min(ui.h - 330.).max(140.);
     let h = 84. + side + 30. + more + 104.;
-    let r = rect((ui.w - 480.) / 2., (ui.h - h) / 2., 480., h);
+    // Los tres botones van en un renglón: en algunos idiomas piden más ancho.
+    let wide = [tr("Guardar"), tr("Elegir otra"), tr("Cancelar")].iter().map(|t| ui.measure(t, m(16.)) + 48.).sum::<f32>();
+    let w = (wide + 84.).max(480.);
+    let r = rect((ui.w - w) / 2., (ui.h - h) / 2., w, h);
     ui.group(t, (0., (1. - t) * 16.), mix(0.97, 1., t), r.center(), |ui| {
         ui.float(r, 22., th.pop);
         ui.block(r);
-        ui.write(r.x + 32., r.y + 44., "Imagen de la lista", b(23.), th.tx, ANY);
+        ui.write(r.x + 32., r.y + 44., if is_own(&tile.uri) { tr("Carátula de la canción") } else { tr("Imagen de la lista") }, b(23.), th.tx, ANY);
         let art = rect(r.center().0 - side / 2., r.y + 84., side, side);
         ui.cover(art, 12., &photo.url, 1);
         let mut y = art.bottom() + 24.;
@@ -253,9 +270,9 @@ fn picture(ui: &mut U, tile: &Tile, photo: &Photo, since: Instant) {
         }
         y += 20.;
         let mut x = r.x + 32.;
-        x += pill(ui, x, y, 48., "Guardar", None, true, Act::AskDone) + 10.;
-        x += pill(ui, x, y, 48., "Elegir otra", None, false, Act::Picture(tile.clone())) + 10.;
-        pill(ui, x, y, 48., "Cancelar", None, false, Act::AskClose);
+        x += pill(ui, x, y, 48., tr("Guardar"), None, true, Act::AskDone) + 10.;
+        x += pill(ui, x, y, 48., tr("Elegir otra"), None, false, Act::Picture(tile.clone())) + 10.;
+        pill(ui, x, y, 48., tr("Cancelar"), None, false, Act::AskClose);
     });
 }
 
@@ -284,11 +301,11 @@ fn lists(app: &App, ui: &mut U, menu: &Menu, t: f32) {
         ui.float(r, 16., th.pop);
         ui.block(r);
         button(ui, r.x + 28., r.y + 30., 36., BACK, 17., 1.8, th.tx, None, Act::MenuBack);
-        ui.write(r.x + 52., r.y + 30., "Agregar a una lista", b(16.), th.tx, ANY);
-        box_field(app, ui, Field::List, rect(r.x + 14., r.y + 58., r.w - 28., 44.), "Buscar, o nombre nuevo");
+        ui.write(r.x + 52., r.y + 30., tr("Agregar a una lista"), b(16.), th.tx, ANY);
+        box_field(app, ui, Field::List, rect(r.x + 14., r.y + 58., r.w - 28., 44.), tr("Buscar, o nombre nuevo"));
         let body = rect(r.x + 8., r.y + 112., r.w - 16., shown * 52.);
         if count == 0 {
-            let text = if app.library_pending() { "Buscando tus listas…" } else { "Escribí un nombre para crear una." };
+            let text = if app.library_pending() { tr("Buscando tus listas…") } else { tr("Escribe un nombre para crear una.") };
             ui.write(body.x + 12., body.y + 24., text, n(14.), th.mu, body.w - 20.);
             return;
         }
@@ -309,7 +326,7 @@ fn lists(app: &App, ui: &mut U, menu: &Menu, t: f32) {
             if new {
                 let line = rect(body.x, body.y + found.len() as f32 * 52. - at, body.w, 52.);
                 let edit = Edit::Create { tracks: menu.tracks.clone(), name: typed.to_owned() };
-                row(ui, line, Some((PLUS, 2.)), &format!("Crear “{typed}”"), Act::Pick(Box::new(Act::Edit(edit))));
+                row(ui, line, Some((PLUS, 2.)), &tf!("Crear “{}”", typed), Act::Pick(Box::new(Act::Edit(edit))));
             }
             count as f32 * 52.
         });
@@ -328,14 +345,14 @@ pub fn permission(app: &App, ui: &mut U) {
     ui.group(t, (0., (1. - t) * 16.), mix(0.97, 1., t), r.center(), |ui| {
         ui.float(r, 22., th.pop);
         ui.block(r);
-        ui.write(r.x + 32., r.y + 48., "Falta un permiso de Spotify", b(23.), th.tx, ANY);
-        let text = "Para crear, cambiar o borrar listas, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.";
+        ui.write(r.x + 32., r.y + 48., tr("Falta un permiso de Spotify"), b(23.), th.tx, ANY);
+        let text = tr("Para crear, cambiar o borrar listas, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.");
         for (i, l) in ui.wrap(text, n(16.), r.w - 64., 4).iter().enumerate() {
             ui.write(r.x + 32., r.y + 88. + i as f32 * 24., l, n(16.), th.t2, r.w - 60.);
         }
-        let (text, act) = if app.logging_in { ("Seguí en el navegador…", Act::Nothing) } else { ("Dar permiso", Act::LogIn) };
+        let (text, act) = if app.logging_in { (tr("Sigue en el navegador…"), Act::Nothing) } else { (tr("Dar permiso"), Act::LogIn) };
         let first = pill(ui, r.x + 32., r.bottom() - 78., 48., text, None, true, act);
-        pill(ui, r.x + 42. + first, r.bottom() - 78., 48., "Ahora no", None, false, Act::Deny);
+        pill(ui, r.x + 42. + first, r.bottom() - 78., 48., tr("Ahora no"), None, false, Act::Deny);
     });
 }
 

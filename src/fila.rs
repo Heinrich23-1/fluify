@@ -3,9 +3,12 @@
 //! Soloist no deja cambiar el orden de lo que sigue. Para lograrlo se le vuelve a pasar
 //! todo: la canción que suena, desde donde iba, y atrás la fila nueva.
 
-use crate::api::{Play, Track};
-use crate::app::{Act, App, Edit, item_of};
+use crate::idioma::tr;
+use crate::tf;
+use crate::api::{Error, Play, Track};
+use crate::app::{Act, App, Edit, item_of, job, post};
 use crate::arrastre::Drag;
+use crate::musica::is_own;
 use crate::player::Item;
 use crate::ui::*;
 use crate::view::*;
@@ -48,9 +51,24 @@ fn same(a: &[Item], b: &[Item]) -> bool {
     a.is_empty() == b.is_empty() && a[..most].iter().zip(&b[..most]).all(|(a, b)| a.uri == b.uri)
 }
 
+/// Si le falta algo que se muestra. Solo las canciones de Spotify se pueden averiguar.
+fn lacks(item: &Item) -> bool {
+    item.uri.starts_with("spotify:track:") && (item.name.is_empty() || item.artists.is_empty() || item.cover.is_empty())
+}
+
+/// Completa lo que falta, sin tocar lo que ya se sabía.
+fn fill(item: &mut Item, whole: &Item) {
+    let have = std::mem::replace(item, whole.clone());
+    let or = |a: String, b: &mut String| if !a.is_empty() { *b = a };
+    or(have.uri, &mut item.uri);
+    or(have.name, &mut item.name);
+    or(have.artists, &mut item.artists);
+    or(have.cover, &mut item.cover);
+}
+
 impl Undo {
     pub fn label(&self) -> &'static str {
-        if matches!(self, Self::Again { .. }) { "Agregar igual" } else { "Deshacer" }
+        if matches!(self, Self::Again { .. }) { tr("Agregar igual") } else { tr("Deshacer") }
     }
 }
 
@@ -62,19 +80,20 @@ impl App {
                 if let Some(item) = self.now.queue.get(i) {
                     let tracks = vec![as_track(item)];
                     self.dropped = None;
-                    self.drag = Some(Drag { tracks, rows: Vec::new(), line: Some(i), since: Instant::now(), at: self.click });
+                    self.drag = Some(Drag { tracks, rows: Vec::new(), line: Some(i), tile: None, sort: false, since: Instant::now(), at: self.click });
                     if self.library_pending() {
                         self.more_library();
                     }
                 }
             }
+            Act::LineDrop(_) if self.wait_tracks(&act) => {}
             Act::LineDrop(before) => self.line_drop(before),
             Act::LineRemove(i) => {
                 if i < self.now.queue.len() && self.can_line() {
                     let mut items = self.now.queue.clone();
                     let item = items.remove(i);
                     self.set_line(items);
-                    self.say_undo(&format!("{} salió de la fila", item.name), Undo::Line(i, item));
+                    self.say_undo(&tf!("{} salió de la fila", item.name), Undo::Line(i, item));
                 }
             }
             Act::Undo => self.undo(),
@@ -104,13 +123,15 @@ impl App {
                 items.insert(to, item);
             }
             None => {
-                let new: Vec<Item> = drag.tracks.iter().filter(|t| t.uri.starts_with("spotify:track:")).cloned().map(item_of).collect();
+                let new: Vec<Item> = drag.tracks.iter().filter(|t| if self.is_own_playing() { is_own(&t.uri) } else { t.uri.starts_with("spotify:track:") }).cloned().map(item_of).collect();
                 if new.is_empty() {
+                    // De otra clase que lo que suena: se explica por qué no van.
+                    self.enqueue(&drag.tracks);
                     return;
                 }
                 self.say(&match &new[..] {
-                    [one] => format!("{} va a la fila de reproducción", one.name),
-                    all => format!("{} canciones van a la fila de reproducción", all.len()),
+                    [one] => tf!("{} va a la fila de reproducción", one.name),
+                    all => tf!("{} canciones van a la fila de reproducción", all.len()),
                 });
                 items.splice(to..to, new);
                 self.picks.clear();
@@ -122,13 +143,23 @@ impl App {
     /// Hay algo sonando, así que hay una fila que ordenar.
     fn can_line(&mut self) -> bool {
         if self.now.item.is_none() || self.resting() {
-            self.say("Primero poné algo a sonar.");
+            self.say(tr("Primero pon algo a sonar."));
             return false;
         }
-        self.ready()
+        self.is_own_playing() || self.ready()
+    }
+
+    /// Se pasa a otra clase de música: lo ordenado ya no vale.
+    pub fn forget_line(&mut self) {
+        self.line = None;
+        self.tail.clear();
+        self.asked_line.clear();
     }
 
     fn set_line(&mut self, items: Vec<Item>) {
+        if self.is_own_playing() {
+            return self.line_own(&items);
+        }
         let over = self.now.item.as_ref().map(|i| i.uri.clone()).unwrap_or_default();
         self.now.queue.clone_from(&items);
         self.line = Some(Line { items, over, due: Instant::now() + CALM, sent: None });
@@ -243,6 +274,38 @@ impl App {
         }
     }
 
+    /// El reproductor puede contar lo que sigue sin portada ni artista: eso se le pide a la cuenta.
+    pub fn complete_line(&mut self) {
+        let mut missing = Vec::new();
+        for item in self.now.queue.iter_mut().filter(|i| lacks(i)) {
+            match self.known.get(&item.uri) {
+                Some(Some(whole)) => fill(item, whole),
+                Some(None) => {}
+                None if missing.len() < TOLD => missing.push(item.uri.clone()),
+                None => {}
+            }
+        }
+        let Some(api) = self.api.clone().filter(|_| !missing.is_empty()) else { return };
+        // Anotadas desde ya, para no pedirlas dos veces.
+        self.known.extend(missing.iter().map(|uri| (uri.clone(), None)));
+        job(move || {
+            for uri in missing {
+                let found = api.track(&uri);
+                post(move |app| match found {
+                    Ok(Some(track)) => {
+                        app.known.insert(uri, Some(item_of(track)));
+                        app.complete_line();
+                    }
+                    // Sin conexión se vuelve a intentar con el próximo aviso de la fila.
+                    Err(Error::Net) => {
+                        app.known.remove(&uri);
+                    }
+                    Ok(None) | Err(_) => {}
+                });
+            }
+        });
+    }
+
     // ---------- Deshacer ----------
 
     pub fn say_undo(&mut self, text: &str, undo: Undo) {
@@ -283,9 +346,9 @@ fn total(items: &[Item]) -> String {
     let minutes = (items.iter().map(|i| i.ms).sum::<u64>() + 30_000) / 60_000;
     let time = if minutes >= 60 { format!("{} h {} min", minutes / 60, minutes % 60) } else { format!("{minutes} min") };
     match items.len() {
-        0 => "No sigue nada".to_owned(),
-        1 => format!("Una canción, {time}"),
-        n => format!("{n} canciones, {time}"),
+        0 => tr("No sigue nada").to_owned(),
+        1 => tf!("Una canción, {}", time),
+        n => tf!("{} canciones, {}", n, time),
     }
 }
 
@@ -304,7 +367,7 @@ pub fn draw(app: &App, ui: &mut U) {
         ui.block(r);
         // Tapa los lugares donde soltar que quedan atrás.
         ui.target(r, Act::Nothing);
-        ui.write(r.x + 24., r.y + 34., "Fila de reproducción", b(20.), th.tx, ANY);
+        ui.write(r.x + 24., r.y + 34., tr("Fila de reproducción"), b(20.), th.tx, ANY);
         button(ui, r.right() - 34., r.y + 34., 38., CLOSE, 15., 1.9, th.t2, None, Act::Shelf);
         let mut y = r.y + 62.;
         if let Some(item) = &app.now.item {
@@ -316,7 +379,7 @@ pub fn draw(app: &App, ui: &mut U) {
             bars(ui, now.right() - 30., now.center().1, 18., th.g, app.now.playing);
             y += 90.;
         }
-        ui.write(r.x + 24., y + 12., "Después", m(15.), th.tx, ANY);
+        ui.write(r.x + 24., y + 12., tr("Después"), m(15.), th.tx, ANY);
         ui.label(r.right() - 24., y + 12., &total(&app.now.queue), n(14.), th.mu, ANY, Align::Right);
         y += 32.;
         queue(app, ui, rect(r.x + 12., y, r.w - 24., r.bottom() - y - 10.), 200, id("fila entera"));
@@ -328,7 +391,7 @@ pub fn queue(app: &App, ui: &mut U, area: Rect, most: usize, key: u64) {
     let th = ui.theme;
     let all = &app.now.queue;
     if all.is_empty() {
-        let text = if app.now.item.is_some() && !app.resting() { "No sigue nada. Arrastrá canciones hasta acá." } else { "Poné algo a sonar para llenarla." };
+        let text = if app.now.item.is_some() && !app.resting() { tr("No sigue nada. Arrastra canciones hasta aquí.") } else { tr("Pon algo a sonar para llenarla.") };
         for (i, l) in ui.wrap(text, n(14.), area.w - 12., 4).iter().enumerate() {
             ui.write(area.x + 6., area.y + 20. + i as f32 * 20., l, n(14.), th.mu, area.w - 12.);
         }
@@ -380,4 +443,25 @@ pub fn queue(app: &App, ui: &mut U, area: Rect, most: usize, key: u64) {
         }
         count as f32 * ROW
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn completes_only_what_is_missing() {
+        let item = |name: &str, artists: &str, cover: &str| Item {
+            uri: "spotify:track:1".into(),
+            name: name.into(),
+            artists: artists.into(),
+            cover: cover.into(),
+            ..Item::default()
+        };
+        let mut bare = item("Faro", "", "");
+        assert!(lacks(&bare));
+        fill(&mut bare, &item("Otro nombre", "Lila", "portada"));
+        assert_eq!(bare, item("Faro", "Lila", "portada"));
+        assert!(!lacks(&bare));
+    }
 }

@@ -1,6 +1,8 @@
 //! Inicio de sesión en la página de Spotify (OAuth con PKCE). La contraseña se
 //! escribe en el navegador; aquí solo llega un código de un solo uso.
 
+use crate::idioma::tr;
+use crate::tf;
 use crate::api::{self, Error, Tokens};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -56,7 +58,7 @@ fn bind(mine: u64) -> Result<TcpListener, Error> {
             Err(_) if started.elapsed() < Duration::from_secs(2) => check(mine)?,
             Err(_) => {
                 return Err(Error::Other(
-                    "Otro programa está usando el puerto 8989. Cerralo y probá de nuevo.".into(),
+                    tr("Otro programa está usando el puerto 8989. Ciérralo e inténtalo de nuevo.").into(),
                 ));
             }
         }
@@ -68,7 +70,7 @@ fn check(mine: u64) -> Result<(), Error> {
     if ATTEMPT.load(Ordering::SeqCst) == mine {
         Ok(())
     } else {
-        Err(Error::Other("Cancelado".into()))
+        Err(Error::Other(tr("Cancelado").into()))
     }
 }
 
@@ -86,7 +88,7 @@ fn wait(listener: &TcpListener, state: &str, mine: u64) -> Result<String, Error>
         }
     }
     Err(Error::Other(
-        "Pasaron cinco minutos sin respuesta de Spotify. Probá de nuevo.".into(),
+        tr("Pasaron cinco minutos sin respuesta de Spotify. Inténtalo de nuevo.").into(),
     ))
 }
 
@@ -101,9 +103,9 @@ fn serve(mut stream: TcpStream, state: &str) -> Option<Result<String, Error>> {
         .ok()?;
     let answer = parse(&line, state);
     let (status, text) = match &answer {
-        Some(Ok(_)) => ("200 OK", "Listo. Ya podés volver a Fluify y cerrar esta pestaña."),
-        Some(Err(_)) => ("200 OK", "No se pudo iniciar sesión. Volvé a Fluify para ver qué pasó."),
-        None => ("404 Not Found", "Acá no hay nada."),
+        Some(Ok(_)) => ("200 OK", tr("Listo. Ya puedes volver a Fluify y cerrar esta pestaña.")),
+        Some(Err(_)) => ("200 OK", tr("No se pudo iniciar sesión. Vuelve a Fluify para ver qué pasó.")),
+        None => ("404 Not Found", tr("Aquí no hay nada.")),
     };
     let body = format!(
         "<!doctype html><meta charset=utf-8><title>Fluify</title><body style=\"background:#0b0e14;\
@@ -135,18 +137,15 @@ fn parse(line: &str, state: &str) -> Option<Result<String, Error>> {
     Some(match (get("code"), get("error")) {
         (Some(code), _) => Ok(code),
         (_, Some(e)) if e == "access_denied" => {
-            Err(Error::Other("Cancelaste el permiso en Spotify.".into()))
+            Err(Error::Other(tr("Cancelaste el permiso en Spotify.").into()))
         }
-        (_, e) => Err(Error::Other(format!(
-            "Spotify respondió: {}",
-            e.unwrap_or_else(|| "sin código".into())
-        ))),
+        (_, e) => Err(Error::Other(tf!("Spotify respondió: {}", e.unwrap_or_else(|| tr("sin código").into())))),
     })
 }
 
 fn random() -> String {
     let mut bytes = [0u8; 48];
-    getrandom::fill(&mut bytes).expect("el sistema no da números aleatorios");
+    getrandom::fill(&mut bytes).expect(tr("el sistema no da números aleatorios"));
     URL_SAFE_NO_PAD.encode(bytes)
 }
 

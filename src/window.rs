@@ -1,5 +1,7 @@
 //! La ventana: mensajes de Windows, y dibujar solo cuando hace falta.
 
+use crate::idioma::tr;
+use crate::tf;
 use crate::app::{self, Act, App, Field};
 use crate::covers::Loader;
 use crate::gpu::Gpu;
@@ -48,6 +50,10 @@ struct Win {
     reveal: Option<(Instant, (f32, f32))>,
     high: Option<u16>,
     tracking: bool,
+    /// Se está eligiendo texto con el mouse en ese campo.
+    marking: Option<Field>,
+    /// Clics seguidos sobre un texto, cuándo fue el último y dónde.
+    taps: (u8, Instant, (f32, f32)),
     /// Escala de Windows para esta pantalla.
     zoom: f32,
     /// Cómo estaba la ventana antes del modo juego.
@@ -117,6 +123,10 @@ impl Win {
         // Tras un rato quieta, el primer cuadro no puede saltearse la animación.
         let dt = now.duration_since(self.last).as_secs_f32().min(0.034);
         self.last = now;
+        for (tier, slots) in self.ui.covers.growth() {
+            let done = self.gpu.grow(tier, slots);
+            self.ui.covers.grown(tier, done);
+        }
         for loaded in self.app.covers.drain(..) {
             self.ui.covers.arrived(loaded, &mut self.ui.uploads);
         }
@@ -137,7 +147,9 @@ impl Win {
         self.ui.leaving.clone_from(&self.app.leaving);
         self.ui.settle(self.app.settled);
         self.ui.clear = 0.5 + self.app.account.glass as f32 / 100.;
-        medidor::follow(self.app.now.pid, self.app.now.playing && self.app.away.is_none() && !self.app.account.waves_off && !self.app.game.on);
+        // La música propia suena desde Fluify, y la de Spotify desde Soloist.
+        let from = if self.app.is_own_playing() { std::process::id() } else { self.app.now.pid };
+        medidor::follow(from, self.app.now.playing && self.app.away.is_none() && !self.app.account.waves_off && !self.app.game.on);
         if self.app.game.on {
             juego::draw(&self.app, &mut self.ui);
         } else if self.app.mini {
@@ -195,6 +207,7 @@ impl Win {
         let shape = match self.ui.cursor() {
             1 => IDC_HAND,
             2 => IDC_IBEAM,
+            3 => IDC_SIZENS,
             _ => IDC_ARROW,
         };
         // SAFETY: cursores que trae Windows.
@@ -247,6 +260,74 @@ impl Win {
         self.dirty = true;
     }
 
+    /// Se apretó sobre un campo: el cursor va a esa letra. Dos veces elige la palabra, y tres, todo.
+    fn touch_text(&mut self) {
+        let Some(&Act::Focus(field)) = self.ui.field_here() else { return };
+        let at = self.letter(field);
+        // SAFETY: consulta simple del teclado.
+        let shift = unsafe { GetKeyState(VK_SHIFT.0.into()) } < 0;
+        let (count, last, from) = self.taps;
+        let to = self.ui.mouse;
+        let again = last.elapsed() < Duration::from_millis(450) && (from.0 - to.0).hypot(from.1 - to.1) < 5.;
+        let count = if again { count % 3 + 1 } else { 1 };
+        self.taps = (count, Instant::now(), to);
+        let keep = shift && self.app.focus == Some(field);
+        self.app.focus = Some(field);
+        let input = self.app.inputs.get_mut(&field).unwrap();
+        match count {
+            3 => input.choose_all(),
+            2 => input.choose_word(at),
+            _ => {
+                input.put(at, keep);
+                self.marking = Some(field);
+            }
+        }
+    }
+
+    /// Qué letra de ese campo está bajo el mouse.
+    fn letter(&mut self, field: Field) -> usize {
+        let Some((from, style)) = self.app.written.borrow().get(&field).copied() else { return 0 };
+        let text = &self.app.inputs[&field].text;
+        let x = self.ui.mouse.0 - from;
+        let ends = text.char_indices().map(|(i, _)| i).chain([text.len()]);
+        let mut near = (f32::MAX, 0);
+        for (n, end) in ends.enumerate() {
+            let gap = (self.ui.measure(&text[..end], style) - x).abs();
+            if gap < near.0 {
+                near = (gap, n);
+            }
+        }
+        near.1
+    }
+
+    /// Termina de desplazarse con la rueda apretada. Devuelve si se estaba haciendo.
+    fn settle(&mut self) -> bool {
+        let was = self.ui.roam.take().is_some();
+        if was {
+            // SAFETY: llamada sin argumentos.
+            let _ = unsafe { ReleaseCapture() };
+            self.dirty = true;
+        }
+        was
+    }
+
+    /// Cierra el menú abierto si el mouse está afuera, para que el clic llegue a lo de atrás.
+    fn leave_menu(&mut self, second: bool) {
+        let a = &self.app;
+        let typing = a.menu.as_ref().is_some_and(|m| m.lists);
+        let menu = (a.menu.is_some() || a.list_menu.is_some()) && self.ui.under() == crate::ui::id("fuera menu");
+        let tags = a.tagging.is_some() && self.ui.under() == crate::ui::id("fuera");
+        if menu && (second || !typing) {
+            self.app.act(Act::MenuClose);
+        } else if tags && second {
+            self.app.act(Act::TagClose);
+        } else {
+            return;
+        }
+        // Lo que se puede tocar sale de lo último que se dibujó.
+        self.frame();
+    }
+
     /// Suelta lo que se arrastra, donde esté el mouse.
     fn land(&mut self) {
         let act = self.ui.drop();
@@ -262,13 +343,27 @@ impl Win {
     fn key(&mut self, key: VIRTUAL_KEY) -> bool {
         // SAFETY: consulta simple del teclado.
         let ctrl = unsafe { GetKeyState(VK_CONTROL.0.into()) } < 0;
+        // SAFETY: igual que arriba.
+        let shift = unsafe { GetKeyState(VK_SHIFT.0.into()) } < 0;
         self.dirty = true;
+        if self.app.skip_intro() {
+            return true;
+        }
+        if self.settle() {
+            return true;
+        }
         // La barra espaciadora no corta el modo ambiente.
         if key != VK_SPACE && self.app.wake() {
             return true;
         }
         if ctrl && key == VK_K {
             self.app.toggle_search();
+            return true;
+        }
+        if ctrl && key == VK_F {
+            if self.app.look_here() {
+                self.ui.to_top(view::main_scroll(&self.app));
+            }
             return true;
         }
         match key {
@@ -298,13 +393,22 @@ impl Win {
                     return true;
                 };
                 match key {
-                    VK_LEFT => input.go(-1),
-                    VK_RIGHT => input.go(1),
-                    VK_HOME => input.go(isize::MIN),
-                    VK_END => input.go(isize::MAX),
-                    VK_BACK => input.erase(false),
-                    VK_DELETE => input.erase(true),
-                    VK_A if ctrl => input.all = !input.text.is_empty(),
+                    VK_LEFT => input.go(-1, ctrl, shift),
+                    VK_RIGHT => input.go(1, ctrl, shift),
+                    VK_HOME => input.go(isize::MIN, false, shift),
+                    VK_END => input.go(isize::MAX, false, shift),
+                    VK_BACK => input.erase(false, ctrl),
+                    VK_DELETE => input.erase(true, ctrl),
+                    // En Windows en español también es Ctrl + E.
+                    VK_A | VK_E if ctrl => input.choose_all(),
+                    VK_C | VK_X if ctrl => {
+                        if let Some(range) = input.chosen() {
+                            sys::copy(&input.text[range]);
+                            if key == VK_X {
+                                input.cut();
+                            }
+                        }
+                    }
                     VK_V if ctrl => input.insert(sys::paste().unwrap_or_default().trim()),
                     _ => return false,
                 }
@@ -430,6 +534,15 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
             }
             win.ui.mouse = to;
             win.ui.inside = true;
+            // En Escenario, bajar por una lista achica lo de arriba.
+            if win.app.account.layout == 2 && win.ui.roam.is_some_and(|r| to.1 - r.from.1 > 12.) {
+                win.app.low = true;
+            }
+            if let Some(field) = win.marking {
+                let at = win.letter(field);
+                win.app.inputs.get_mut(&field).unwrap().put(at, true);
+                win.dirty = true;
+            }
             if !win.tracking {
                 win.tracking = true;
                 let mut ask = TRACKMOUSEEVENT {
@@ -464,15 +577,26 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
                 win.dirty = true;
                 return true;
             }
+            // Arriba están los botones de la ventana, que siguen andando.
+            if win.ui.mouse.1 > 30. && win.app.skip_intro() {
+                win.dirty = true;
+                return true;
+            }
+            if win.settle() {
+                return true;
+            }
+            win.leave_menu(false);
             // SAFETY: ventana propia. Así el arrastre sigue aunque el mouse salga.
             unsafe { SetCapture(window) };
             win.ui.press();
             win.slide(false);
+            win.touch_text();
             win.dirty = true;
             true
         }),
         WM_LBUTTONUP => {
             let used = with(|win| {
+                win.marking = None;
                 if win.ui.dragging { win.land() } else { win.click() }
                 true
             });
@@ -482,6 +606,8 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
         }
         // Windows le dio el mouse a otra ventana: lo que se arrastraba queda donde estaba.
         WM_CAPTURECHANGED => with(|win| {
+            win.marking = None;
+            win.ui.roam = None;
             if win.app.drag.take().is_some() {
                 win.ui.drop();
                 win.dirty = true;
@@ -489,9 +615,10 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
             true
         }),
         WM_RBUTTONUP => with(|win| {
-            if win.ui.dragging || win.app.wake() {
+            if win.ui.dragging || win.settle() || win.app.wake() {
                 return true;
             }
+            win.leave_menu(true);
             if let Some(act) = win.ui.secondary() {
                 win.app.click = win.ui.mouse;
                 win.app.act(act);
@@ -499,7 +626,23 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
             win.dirty = true;
             true
         }),
+        // Con la rueda: un toque la deja puesta hasta el próximo clic, y apretada dura hasta soltarla.
+        WM_MBUTTONDOWN => with(|win| {
+            if !win.settle() && !win.app.wake() && !win.ui.dragging && win.ui.slide.is_none() && win.ui.start_roam() {
+                // SAFETY: ventana propia. Así sigue aunque el mouse salga.
+                unsafe { SetCapture(window) };
+            }
+            win.dirty = true;
+            true
+        }),
+        WM_MBUTTONUP => with(|win| {
+            if win.ui.roam.is_some_and(|r| r.moved || r.since.elapsed() > Duration::from_millis(400)) {
+                win.settle();
+            }
+            true
+        }),
         WM_MOUSEWHEEL => with(|win| {
+            win.settle();
             let by = (w.0 >> 16 & 0xffff) as i16 as f32 / 120.;
             win.dirty |= win.app.wake();
             let a = &mut win.app;
@@ -724,11 +867,11 @@ fn menu(window: HWND) {
     // SAFETY: menú propio, que se destruye al final.
     let chosen = unsafe {
         let Ok(menu) = CreatePopupMenu() else { return };
-        let _ = AppendMenuW(menu, MF_STRING, 1, if seen { w!("Esconder") } else { w!("Abrir Fluify") });
-        let _ = AppendMenuW(menu, off, 2, if playing { w!("Pausar") } else { w!("Reproducir") });
-        let _ = AppendMenuW(menu, off, 3, w!("Siguiente"));
+        let _ = AppendMenuW(menu, MF_STRING, 1, &HSTRING::from(if seen { tr("Ocultar") } else { tr("Abrir Fluify") }));
+        let _ = AppendMenuW(menu, off, 2, &HSTRING::from(if playing { tr("Pausar") } else { tr("Reproducir") }));
+        let _ = AppendMenuW(menu, off, 3, &HSTRING::from(tr("Siguiente")));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
-        let _ = AppendMenuW(menu, MF_STRING, 4, w!("Salir"));
+        let _ = AppendMenuW(menu, MF_STRING, 4, &HSTRING::from(tr("Salir")));
         let mut at = POINT::default();
         let _ = GetCursorPos(&mut at);
         // Sin esto el menú no se cierra al hacer clic afuera.
@@ -918,6 +1061,8 @@ pub fn run(quiet: bool) -> Result<()> {
             reveal: None,
             high: None,
             tracking: false,
+            marking: None,
+            taps: (0, Instant::now(), (0., 0.)),
             zoom: GetDpiForWindow(window) as f32 / 96.,
             before: None,
             spots: [None; 2],
@@ -926,8 +1071,11 @@ pub fn run(quiet: bool) -> Result<()> {
             anchor: None,
         };
         win.app.tray = quiet;
+        if quiet {
+            win.app.intro = None;
+        }
         if std::env::args().any(|a| a == crate::instalador::UPDATED) && win.app.changes.is_none() {
-            win.app.say(&format!("Fluify se actualizó a la {}", crate::actualizar::CURRENT));
+            win.app.say(&tf!("Fluify se actualizó a la {}", crate::actualizar::CURRENT));
         }
         TASKBAR.store(RegisterWindowMessageW(w!("TaskbarCreated")), Ordering::Relaxed);
         let mut client = RECT::default();

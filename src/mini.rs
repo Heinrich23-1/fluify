@@ -1,5 +1,6 @@
 //! Mini reproductor: una ventana chica, siempre visible.
 
+use crate::idioma::tr;
 use crate::app::{Act, App, clock};
 use crate::ui::*;
 use crate::view::*;
@@ -18,7 +19,7 @@ pub fn draw(app: &App, ui: &mut U) {
     let art = rect(0., 0., side, side);
     let Some(item) = app.now.item.clone() else {
         ui.icon(NOTE, side / 2., side / 2., 80., 1.2, fade(th.mu, 0.5));
-        ui.label(side / 2., side + 40., "Elegí algo para escuchar", m(16.), th.t2, side - 30., Align::Center);
+        ui.label(side / 2., side + 40., tr("Elige algo para escuchar"), m(16.), th.t2, side - 30., Align::Center);
         corner(ui, 1.);
         return;
     };

@@ -1,5 +1,7 @@
 //! Fechas y horas, lo justo para mostrar cuándo sonó algo.
 
+use crate::idioma::tr;
+use crate::tf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const DAY: i64 = 86_400;
@@ -42,7 +44,22 @@ pub fn days_to(at: i64) -> i64 {
 /// "23/12", de una fecha como la da Spotify: `2026-12-23`.
 pub fn short(iso: &str) -> String {
     let part = |at: std::ops::Range<usize>| iso.get(at).unwrap_or_default().trim_start_matches('0').to_owned();
-    format!("{}/{}", part(8..10), part(5..7))
+    tf!("{}/{}", part(8..10), part(5..7))
+}
+
+/// "3 de marzo de 2026", de una fecha como la da Spotify. A veces solo trae el año.
+pub fn long(iso: &str) -> String {
+    let months = [
+        tr("enero"), tr("febrero"), tr("marzo"), tr("abril"), tr("mayo"), tr("junio"),
+        tr("julio"), tr("agosto"), tr("septiembre"), tr("octubre"), tr("noviembre"), tr("diciembre"),
+    ];
+    let part = |at: std::ops::Range<usize>| iso.get(at).and_then(|s| s.parse::<usize>().ok());
+    let year = iso.get(..4).unwrap_or_default();
+    match (part(5..7).and_then(|m| months.get(m.wrapping_sub(1))), part(8..10)) {
+        (Some(month), Some(day)) => tf!("{} de {} de {}", day, month, year),
+        (Some(month), None) => tf!("{} de {}", month, year),
+        _ => year.to_owned(),
+    }
 }
 
 /// Si pasó en el día de hoy de esta PC.
@@ -70,11 +87,11 @@ fn describe(at: i64, now: i64, offset: i64) -> String {
     let (day, second) = (local.div_euclid(DAY), local.rem_euclid(DAY));
     let time = format!("{}:{:02}", second / 3600, second / 60 % 60);
     match (now + offset).div_euclid(DAY) - day {
-        0 => format!("Hoy {time}"),
-        1 => format!("Ayer {time}"),
+        0 => tf!("Hoy {}", time),
+        1 => tf!("Ayer {}", time),
         _ => {
             let (d, m) = date(day);
-            format!("{d}/{m} {time}")
+            tf!("{}/{} {}", d, m, time)
         }
     }
 }

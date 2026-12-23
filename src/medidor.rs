@@ -86,7 +86,7 @@ fn run() {
                 continue;
             }
             searched = Some(Instant::now());
-            found = search(process).map(|meter| (process, meter));
+            found = session(process).and_then(|s| s.cast().ok()).map(|meter| (process, meter));
             heard = Instant::now();
             continue;
         }
@@ -111,7 +111,8 @@ fn run() {
     }
 }
 
-fn search(process: u32) -> Option<IAudioMeterInformation> {
+/// El control de sonido de ese programa en el mezclador de Windows.
+pub fn session(process: u32) -> Option<IAudioSessionControl> {
     // SAFETY: llamadas COM comunes; cada objeto se libera solo.
     unsafe {
         let all: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
@@ -129,11 +130,11 @@ fn search(process: u32) -> Option<IAudioMeterInformation> {
             for i in 0..sessions.GetCount().unwrap_or(0) {
                 let Some(session) = sessions.GetSession(i).ok() else { continue };
                 let same = session.cast::<IAudioSessionControl2>().and_then(|s| s.GetProcessId()).is_ok_and(|p| p == process);
-                if let (true, Ok(meter)) = (same, session.cast::<IAudioMeterInformation>()) {
+                if same {
                     if session.GetState() == Ok(AudioSessionStateActive) {
-                        return Some(meter);
+                        return Some(session);
                     }
-                    quiet = Some(meter);
+                    quiet = Some(session);
                 }
             }
         }

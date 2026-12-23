@@ -1,5 +1,7 @@
 //! Web API de Spotify: biblioteca, búsqueda y elegir qué suena.
 
+use crate::idioma::tr;
+use crate::tf;
 use serde_json::{Value, json};
 use std::sync::Mutex;
 use std::sync::OnceLock;
@@ -32,14 +34,14 @@ impl Error {
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::LoggedOut => f.write_str("Tu sesión venció. Iniciá sesión otra vez."),
+            Self::LoggedOut => f.write_str("Tu sesión venció. Inicia sesión otra vez."),
             Self::Status(429, _) => {
-                f.write_str("Spotify pidió esperar un poco. Probá de nuevo en un rato.")
+                f.write_str("Spotify pidió esperar un poco. Inténtalo de nuevo en un rato.")
             }
-            Self::Status(403, m) => write!(f, "Spotify no lo permite: {m}"),
+            Self::Status(403, m) => f.write_str(&tf!("Spotify no lo permite: {}", m)),
             Self::Status(404, _) => f.write_str("Spotify no encontró eso."),
-            Self::Status(code, m) => write!(f, "Spotify respondió con un error ({code}): {m}"),
-            Self::Net => f.write_str("No pude conectarme con Spotify. Revisá tu internet."),
+            Self::Status(code, m) => f.write_str(&tf!("Spotify respondió con un error ({}): {}", code, m)),
+            Self::Net => f.write_str("No pude conectarme con Spotify. Revisa tu internet."),
             Self::Other(m) => f.write_str(m),
         }
     }
@@ -104,6 +106,8 @@ pub enum Source {
     Profile,
     /// Discos nuevos de los artistas que sigue: los junta `novedades`.
     News,
+    /// La música propia, que está en esta PC.
+    Own,
 }
 
 #[derive(Debug, Default)]
@@ -117,6 +121,20 @@ pub struct Page {
     pub groups: Vec<(&'static str, Vec<Tile>)>,
     /// Una parte quedó afuera porque falta un permiso.
     pub partial: bool,
+    pub about: Option<About>,
+}
+
+/// Lo que Spotify deja contar de un artista.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct About {
+    pub photo: String,
+    pub genres: Vec<String>,
+    pub albums: usize,
+    pub singles: usize,
+    /// Año del disco más viejo.
+    pub first: String,
+    /// Lo último que sacó, y cuándo.
+    pub last: Option<(Tile, String)>,
 }
 
 /// Lo que Spotify cuenta de la cuenta.
@@ -191,7 +209,7 @@ fn token(form: &[(&str, &str)], old_refresh: &str) -> Result<Tokens> {
         return Err(match v["error"].as_str() {
             Some("invalid_grant") => Error::LoggedOut,
             Some("invalid_client") => Error::Other(
-                "Spotify no reconoce ese Client ID. Copialo de nuevo desde tu panel.".into(),
+                tr("Spotify no reconoce ese Client ID. Cópialo de nuevo desde tu panel.").into(),
             ),
             _ => Error::Status(status, text(&v["error_description"])),
         });
@@ -383,7 +401,7 @@ impl Api {
     /// Crea una lista privada y la devuelve.
     pub fn create_list(&self, name: &str) -> Result<Tile> {
         let v = self.call("POST", "/me/playlists", Some(&json!({"name": name, "public": false})))?;
-        tile(&v).ok_or_else(|| Error::Other("Spotify no devolvió la lista nueva.".into()))
+        tile(&v).ok_or_else(|| Error::Other(tr("Spotify no devolvió la lista nueva.").into()))
     }
 
     pub fn rename_list(&self, list: &str, name: &str) -> Result<()> {
@@ -494,7 +512,7 @@ impl Api {
                     ..Page::default()
                 })
             }
-            Source::Tags | Source::News => Ok(Page::default()),
+            Source::Tags | Source::News | Source::Own => Ok(Page::default()),
             Source::Stats(3) => {
                 let v = get("/me/player/recently-played?limit=50".into())?;
                 let played = |i: &Value| {
@@ -507,7 +525,7 @@ impl Api {
                 let range = ["short_term", "medium_term", "long_term"][usize::from(*range).min(2)];
                 let artists = get(format!("/me/top/artists?limit=10&time_range={range}"))?;
                 let tracks = get(format!("/me/top/tracks?limit=50&time_range={range}"))?;
-                let ranked = |(i, t): (usize, Tile)| Tile { note: format!("Puesto {}", i + 1), ..t };
+                let ranked = |(i, t): (usize, Tile)| Tile { note: tf!("Puesto {}", i + 1), ..t };
                 Ok(Page {
                     tiles: items(&artists).iter().filter_map(tile).enumerate().map(ranked).collect(),
                     tracks: items(&tracks).iter().filter_map(|t| track(t, None)).collect(),
@@ -521,7 +539,7 @@ impl Api {
                     p.tiles
                 });
                 // Cada parte tiene su permiso: si falta uno, se ve lo demás.
-                for (title, found) in [("Artistas que más escuchás", top), ("Artistas que seguís", self.followed())] {
+                for (title, found) in [(tr("Artistas que más escuchas"), top), (tr("Artistas que sigues"), self.followed())] {
                     match found {
                         Ok(tiles) if tiles.is_empty() => {}
                         Ok(tiles) => page.groups.push((title, tiles)),
@@ -545,7 +563,7 @@ impl Api {
             }
             Source::Item(uri) => {
                 let (kind, id) = split(uri)
-                    .ok_or_else(|| Error::Other("No reconozco ese enlace de Spotify.".into()))?;
+                    .ok_or_else(|| Error::Other(tr("No reconozco ese enlace de Spotify.").into()))?;
                 match kind {
                     "playlist" => {
                         let v = get(format!("/playlists/{id}/items?limit=50&offset={offset}"))?;
@@ -568,10 +586,16 @@ impl Api {
                         Ok(tracks_page(&v, offset, Some(&album), |i| i))
                     }
                     "artist" => {
-                        let v = get(format!("/artists/{id}/albums?limit=10&offset={offset}"))?;
-                        Ok(tiles_page(&v, offset, |i| i))
+                        let v = get(format!("/artists/{id}/albums?include_groups=album,single&limit=10&offset={offset}"))?;
+                        let mut page = tiles_page(&v, offset, |i| i);
+                        page.tiles = items(&v).iter().filter_map(|v| Some(Tile { note: release(v), ..tile(v)? })).collect();
+                        if offset == 0 {
+                            let (about, tracks) = self.about(uri, id);
+                            (page.about, page.tracks) = (Some(about), tracks);
+                        }
+                        Ok(page)
                     }
-                    _ => Err(Error::Other("Fluify todavía no muestra ese contenido.".into())),
+                    _ => Err(Error::Other(tr("Fluify todavía no muestra ese contenido.").into())),
                 }
             }
             Source::Search(query) => {
@@ -598,6 +622,42 @@ impl Api {
                 })
             }
         }
+    }
+
+    /// Los datos de un artista y algunas de sus canciones. Lo que falle queda afuera.
+    fn about(&self, uri: &str, id: &str) -> (About, Vec<Track>) {
+        let get = |path: String| self.call("GET", &path, None);
+        let albums = |group: &str, from: usize| get(format!("/artists/{id}/albums?include_groups={group}&limit=10&offset={from}"));
+        let who = get(format!("/artists/{id}")).unwrap_or(Value::Null);
+        let name = text(&who["name"]);
+        let (discs, singles, songs) = std::thread::scope(|s| {
+            let discs = s.spawn(|| albums("album", 0));
+            let singles = s.spawn(|| albums("single", 0));
+            // Spotify ya no da las más escuchadas de un artista: se buscan por su nombre.
+            let songs = s.spawn(|| get(format!("/search?type=track&limit=10&q={}", encode(&format!("artist:\"{name}\"")))));
+            let take = |r: std::thread::Result<Result<Value>>| r.ok().and_then(Result::ok).unwrap_or(Value::Null);
+            (take(discs.join()), take(singles.join()), take(songs.join()))
+        });
+        let count = |v: &Value| v["total"].as_u64().unwrap_or(0) as usize;
+        let date = |v: &Value| text(&v["release_date"]);
+        // Vienen del más nuevo al más viejo: el primero que sacó está en la última página.
+        let oldest = match count(&discs) {
+            n if n > 10 => albums("album", n - 1).unwrap_or(Value::Null),
+            _ => discs.clone(),
+        };
+        let first = items(&oldest).iter().map(date).filter(|d| d.len() >= 4).min().unwrap_or_default();
+        let last = items(&discs).iter().chain(items(&singles)).max_by_key(|v| date(v));
+        let about = About {
+            photo: cover(&who["images"]),
+            genres: who["genres"].as_array().into_iter().flatten().map(text).take(3).collect(),
+            albums: count(&discs),
+            singles: count(&singles),
+            first: first.get(..4).unwrap_or_default().to_owned(),
+            last: last.and_then(|v| Some((tile(v)?, date(v)))),
+        };
+        let mine = |t: &&Value| t["artists"].as_array().into_iter().flatten().any(|a| a["uri"] == uri);
+        let tracks = items(&songs["tracks"]).iter().filter(mine).filter_map(|t| track(t, None)).collect();
+        (about, tracks)
     }
 
     /// Canciones de toda la lista, salteadas si es muy larga, para poder mezclarla.
@@ -666,6 +726,12 @@ impl Api {
             shuffle: v["shuffle_state"] == true,
             repeat: text(&v["repeat_state"]),
         }))
+    }
+
+    /// Una canción sola, por si el reproductor no contó todo de ella.
+    pub fn track(&self, uri: &str) -> Result<Option<Track>> {
+        let id = uri.rsplit(':').next().unwrap_or_default();
+        Ok(track(&self.call("GET", &format!("/tracks/{id}"), None)?, None))
     }
 
     /// Lo que sigue en el dispositivo que suena.
@@ -838,7 +904,7 @@ pub fn web_link(uri: &str) -> String {
 fn list_path(uri: &str) -> Result<String> {
     match split(uri) {
         Some(("playlist", id)) => Ok(format!("/playlists/{id}/items")),
-        _ => Err(Error::Other("Eso no es una lista.".into())),
+        _ => Err(Error::Other(tr("Eso no es una lista.").into())),
     }
 }
 
@@ -895,6 +961,19 @@ fn track(v: &Value, album: Option<&Value>) -> Option<Track> {
     })
 }
 
+/// "Álbum de 2021".
+fn release(v: &Value) -> String {
+    let year = v["release_date"].as_str().and_then(|d| d.get(..4));
+    match (v["album_type"].as_str(), year) {
+        (Some("single"), Some(year)) => tf!("Sencillo de {}", year),
+        (Some("single"), None) => tr("Sencillo").to_owned(),
+        (Some("compilation"), Some(year)) => tf!("Recopilación de {}", year),
+        (Some("compilation"), None) => tr("Recopilación").to_owned(),
+        (_, Some(year)) => tf!("Álbum de {}", year),
+        (_, None) => tr("Álbum").to_owned(),
+    }
+}
+
 pub fn first_artist(v: &Value) -> Option<(String, String)> {
     Some((v["uri"].as_str()?.to_owned(), v["name"].as_str()?.to_owned()))
 }
@@ -903,10 +982,10 @@ fn tile(v: &Value) -> Option<Tile> {
     let uri = v["uri"].as_str()?.to_owned();
     let note = match split(&uri).map(|(kind, _)| kind) {
         Some("album") => names(&v["artists"]),
-        Some("artist") => "Artista".into(),
+        Some("artist") => tr("Artista").into(),
         _ => match text(&v["owner"]["display_name"]) {
-            owner if owner.is_empty() => "Lista".into(),
-            owner => format!("Lista de {owner}"),
+            owner if owner.is_empty() => tr("Lista").into(),
+            owner => tf!("Lista de {}", owner),
         },
     };
     Some(Tile {

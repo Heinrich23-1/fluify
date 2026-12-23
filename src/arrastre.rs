@@ -1,7 +1,9 @@
 //! Elegir varias canciones y arrastrarlas: para cambiarlas de lugar o soltarlas en otra lista.
 
+use crate::idioma::tr;
+use crate::tf;
 use crate::api::{self, Source, Tile, Track};
-use crate::app::{Act, App, Ask, Edit, List, serial};
+use crate::app::{Act, App, Ask, Edit, List, job, post, serial};
 use crate::fila::Undo;
 use crate::menu::PLUS;
 use crate::repetidas::LIKES;
@@ -22,6 +24,10 @@ pub struct Drag {
     pub rows: Vec<usize>,
     /// Lugar en la fila de reproducción, si salió de ahí.
     pub line: Option<usize>,
+    /// El álbum o la lista que se lleva entero. Sus canciones llegan mientras se arrastra.
+    pub tile: Option<Tile>,
+    /// Es una lista que se cambia de lugar en la biblioteca.
+    pub sort: bool,
     pub since: Instant,
     /// Dónde se soltó.
     pub at: (f32, f32),
@@ -36,7 +42,10 @@ impl App {
             if !ctrl {
                 self.picks.clear();
             }
-            self.picks.extend(from.min(i)..=from.max(i));
+            // Buscando en la lista, solo las que se ven.
+            let shown = self.sifted();
+            let all = from.min(i)..=from.max(i);
+            self.picks.extend(all.filter(|i| shown.as_ref().is_none_or(|s| s.contains(i))));
             self.anchor = from;
             return true;
         }
@@ -52,7 +61,10 @@ impl App {
     }
 
     pub fn pick_all(&mut self) {
-        self.picks = (0..self.view.tracks.len()).collect();
+        self.picks = match self.sifted() {
+            Some(shown) => shown.iter().copied().collect(),
+            None => (0..self.view.tracks.len()).collect(),
+        };
     }
 
     pub fn picked(&self, track: &Track) -> bool {
@@ -65,7 +77,7 @@ impl App {
 
     /// Se puede cambiar el orden de lo que se está llevando.
     pub fn sortable(&self) -> bool {
-        self.drag.as_ref().is_some_and(|d| !d.rows.is_empty()) && self.editable_view().is_some()
+        self.drag.as_ref().is_some_and(|d| !d.rows.is_empty()) && self.editable_view().is_some() && self.filter().is_empty()
     }
 
     pub fn act_drag(&mut self, act: Act) {
@@ -76,6 +88,7 @@ impl App {
                     self.reorder(&drag, i);
                 }
             }
+            Act::DropList(_) | Act::DropLiked | Act::DropNew if self.wait_tracks(&act) => {}
             Act::DropList(tile) => {
                 let tracks = self.land();
                 if !tracks.is_empty() {
@@ -94,9 +107,8 @@ impl App {
             }
             Act::LikeAll(tracks, on) => self.like_all(tracks, on),
             Act::EnqueueAll(tracks) => {
-                if self.ready() {
-                    tracks.iter().for_each(|t| self.line_up(&t.uri));
-                    self.say(&format!("{} canciones van a la fila de reproducción", tracks.len()));
+                if self.enqueue(&tracks) {
+                    self.say(&tf!("{} canciones van a la fila de reproducción", tracks.len()));
                 }
             }
             Act::PickMenu => {
@@ -117,16 +129,76 @@ impl App {
                 (self.view.tracks.get(i).cloned().into_iter().collect(), vec![i])
             }
             List::Liked => (self.library.liked.get(i).cloned().into_iter().collect::<Vec<_>>(), Vec::new()),
-            List::Found => return,
+            List::Found => (self.finder.as_ref().and_then(|f| f.page.tracks.get(i).cloned()).into_iter().collect(), Vec::new()),
+            List::Now => (self.now.item.iter().map(as_track).collect(), Vec::new()),
         };
         if !tracks.is_empty() {
             self.dropped = None;
-            self.drag = Some(Drag { tracks, rows, line: None, since: Instant::now(), at: self.click });
+            self.drag = Some(Drag { tracks, rows, line: None, tile: None, sort: false, since: Instant::now(), at: self.click });
             // Las listas llegan de a cincuenta, y acá tienen que estar todas.
             if self.library_pending() {
                 self.more_library();
             }
         }
+    }
+
+    /// Empieza a llevar un álbum o una lista, y pide sus canciones.
+    pub fn lift_tile(&mut self, tile: Tile) {
+        let Some(api) = self.api.clone() else { return };
+        let since = Instant::now();
+        (self.dropped, self.awaited) = (None, None);
+        self.drag = Some(Drag { tracks: Vec::new(), rows: Vec::new(), line: None, tile: Some(tile.clone()), sort: false, since, at: self.click });
+        if self.library_pending() {
+            self.more_library();
+        }
+        job(move || {
+            let source = Source::Item(tile.uri.clone());
+            let (mut all, mut next) = (Vec::new(), Some(0));
+            let mut result = Ok(());
+            while let Some(offset) = next {
+                match api.page(&source, offset) {
+                    Ok(page) => {
+                        all.extend(page.tracks);
+                        next = page.next.filter(|n| *n > offset);
+                    }
+                    Err(e) => (result, next) = (Err(e), None),
+                }
+            }
+            post(move |app| {
+                let ours = |d: &Drag| d.since == since;
+                if let Err(e) = result {
+                    if app.drag.as_ref().is_some_and(ours) || app.awaited.as_ref().is_some_and(|a| ours(&a.1)) {
+                        (app.drag, app.awaited) = (None, None);
+                        app.failed(&e);
+                    }
+                } else if let Some(drag) = app.drag.as_mut().filter(|d| ours(d)) {
+                    drag.tracks = all;
+                } else if app.awaited.as_ref().is_some_and(|a| ours(&a.1))
+                    && let Some((act, drag)) = app.awaited.take()
+                {
+                    // Ya se había soltado: se termina ahora.
+                    if all.is_empty() {
+                        return app.say(tr("Ahí no hay canciones para agregar."));
+                    }
+                    let other = app.drag.replace(Drag { tracks: all, tile: None, ..drag });
+                    app.act(act);
+                    (app.drag, app.dropped) = (other, None);
+                }
+            });
+        });
+    }
+
+    /// Se soltó un álbum antes de que llegaran sus canciones. Se agregan apenas lleguen.
+    pub fn wait_tracks(&mut self, act: &Act) -> bool {
+        if !self.drag.as_ref().is_some_and(|d| d.tile.is_some() && d.tracks.is_empty()) {
+            return false;
+        }
+        if let Some(drag) = self.drag.take() {
+            self.say(&tf!("Buscando las canciones de {}…", drag.tile.as_ref().map_or("", |t| &t.name)));
+            self.dropped = Some(Drag { since: Instant::now(), at: self.click, ..drag.clone() });
+            self.awaited = Some((act.clone(), drag));
+        }
+        true
     }
 
     /// Termina de llevar las canciones y devuelve las que se pueden guardar.
@@ -166,11 +238,13 @@ impl App {
         let uris: Vec<String> = tracks.into_iter().map(|t| t.uri).filter(|u| self.editable_song(u) && self.liked(u) != on).collect();
         let Some(api) = self.api.clone() else { return };
         self.picks.clear();
-        let what = if on { "en Me gusta" } else { "fuera de Me gusta" };
-        self.say(&match uris.len() {
-            0 => format!("Ya estaban {what}"),
-            1 => format!("Una canción quedó {what}"),
-            n => format!("{n} canciones quedaron {what}"),
+        self.say(&match (uris.len(), on) {
+            (0, true) => tr("Ya estaban en Me gusta").to_owned(),
+            (0, false) => tr("No estaban en Me gusta").to_owned(),
+            (1, true) => tr("Una canción quedó en Me gusta").to_owned(),
+            (1, false) => tr("Una canción salió de Me gusta").to_owned(),
+            (n, true) => tf!("{} canciones quedaron en Me gusta", n),
+            (n, false) => tf!("{} canciones salieron de Me gusta", n),
         });
         if uris.is_empty() {
             return;
@@ -222,11 +296,11 @@ pub fn picks(app: &App, ui: &mut U) {
     }
     let th = ui.theme;
     let text = match app.picks.len() {
-        1 => "1 canción elegida".to_owned(),
-        n => format!("{n} canciones elegidas"),
+        1 => tr("1 canción elegida").to_owned(),
+        n => tf!("{} canciones elegidas", n),
     };
     let wide = ui.measure(&text, m(15.));
-    let action = ui.measure("Opciones", m(15.)) + 32.;
+    let action = ui.measure(tr("Opciones"), m(15.)) + 32.;
     let w = wide + action + 96.;
     let low = if app.account.layout == 1 { 164. } else { 74. };
     let r = rect((ui.w - w) / 2., ui.h - low, w, 54.);
@@ -234,7 +308,7 @@ pub fn picks(app: &App, ui: &mut U) {
         ui.float(r, 27., th.pop);
         ui.block(r);
         ui.write(r.x + 24., r.center().1, &text, m(15.), th.tx, ANY);
-        chip(ui, r.x + 38. + wide, r.y + 8., "Opciones", Some(th.g), Act::PickMenu);
+        chip(ui, r.x + 38. + wide, r.y + 8., tr("Opciones"), Some(th.g), Act::PickMenu);
         button(ui, r.right() - 29., r.center().1, 38., CLOSE, 15., 1.9, th.t2, None, Act::Unpick);
     });
 }
@@ -242,10 +316,11 @@ pub fn picks(app: &App, ui: &mut U) {
 /// Panel con las listas donde soltar, y lo que se lleva pegado al mouse.
 pub fn draw(app: &mut App, ui: &mut U) {
     picks(app, ui);
-    if app.drag.is_some() {
+    let songs = app.drag.as_ref().is_some_and(|d| !d.sort);
+    if songs {
         app.look_inside();
     }
-    let on = ui.ease(id("arrastre"), f32::from(u8::from(app.drag.is_some())), 14.);
+    let on = ui.ease(id("arrastre"), f32::from(u8::from(songs)), 14.);
     if on > 0.01 {
         panel(app, ui, on);
     }
@@ -279,9 +354,21 @@ fn ghost(ui: &mut U, d: &Drag, at: (f32, f32)) {
     ui.shadow(r, 14., 26., 10., fade(th.sh, 0.7));
     ui.fill(r, 14., if th.glass { fade(blend(th.bg, th.tx, 0.1), 0.96) } else { th.pop });
     ui.stroke(r, 14., 1.5, fade(th.g, 0.7));
+    if let Some(tile) = &d.tile {
+        ui.cover(rect(r.x + 8., r.y + 8., 42., 42.), 7., &tile.cover, 0);
+        ui.write(r.x + 62., r.y + 20., &tile.name, m(15.), th.tx, r.w - 74.);
+        let note = match count {
+            _ if d.sort => tile.note.clone(),
+            0 => tr("Buscando sus canciones…").to_owned(),
+            1 => tr("Una canción").to_owned(),
+            n => tf!("{} canciones", n),
+        };
+        ui.write(r.x + 62., r.y + 40., &note, n(13.), th.t2, r.w - 74.);
+        return;
+    }
     let Some(first) = d.tracks.first() else { return };
     ui.cover(rect(r.x + 8., r.y + 8., 42., 42.), 7., &first.cover, 0);
-    let (name, note) = if count == 1 { (first.name.clone(), first.artists.clone()) } else { (format!("{count} canciones"), format!("{} y más", first.name)) };
+    let (name, note) = if count == 1 { (first.name.clone(), first.artists.clone()) } else { (tf!("{} canciones", count), tf!("{} y más", first.name)) };
     ui.write(r.x + 62., r.y + 20., &name, m(15.), th.tx, r.w - 74.);
     ui.write(r.x + 62., r.y + 40., &note, n(13.), th.t2, r.w - 74.);
 }
@@ -302,7 +389,7 @@ fn panel(app: &App, ui: &mut U, on: f32) {
         ui.block(r);
         // El panel tapa las filas de atrás: soltar en un hueco no hace nada.
         ui.target(r, Act::Nothing);
-        ui.write(r.x + 20., r.y + 31., "Soltá en una lista", b(17.), th.tx, ANY);
+        ui.write(r.x + 20., r.y + 31., tr("Suelta en una lista"), b(17.), th.tx, ANY);
         let body = rect(r.x + 8., r.y + 54., r.w - 16., r.h - 58.);
         ui.scroll(id("soltar en"), body, |ui, at| {
             let tracks = app.drag.as_ref().or(app.dropped.as_ref()).map_or(&[][..], |d| &d.tracks);
@@ -321,10 +408,10 @@ fn panel(app: &App, ui: &mut U, on: f32) {
                 }
                 rect(line.x + 10., line.y + 6., 42., 42.).scaled(1. + 0.08 * k)
             };
-            let art = spot(ui, 0, "Me gusta", LIKES, Act::DropLiked);
+            let art = spot(ui, 0, tr("Me gusta"), LIKES, Act::DropLiked);
             ui.fill(art, 8., th.g);
             ui.icon(HEART, art.center().0, art.center().1, 20., 0., th.on);
-            let art = spot(ui, 1, "Lista nueva", "", Act::DropNew);
+            let art = spot(ui, 1, tr("Lista nueva"), "", Act::DropNew);
             ui.fill(art, 8., th.s2);
             ui.icon(PLUS, art.center().0, art.center().1, 20., 1.9, th.tx);
             for (i, tile) in lists.iter().enumerate() {

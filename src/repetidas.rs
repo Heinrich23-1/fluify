@@ -1,5 +1,7 @@
 //! Saber si una canción ya está en una lista antes de agregarla, para que no se repita.
 
+use crate::idioma::tr;
+use crate::tf;
 use crate::api::Track;
 use crate::app::{App, Edit, job, post};
 use crate::fila::Undo;
@@ -89,8 +91,8 @@ impl App {
         if new.is_empty() {
             let text = match &old[..] {
                 [] => return,
-                [one] => format!("{} ya está en {name}", one.name),
-                all => format!("Las {} canciones ya están en {name}", all.len()),
+                [one] => tf!("{} ya está en {}", one.name, name),
+                all => tf!("Las {} canciones ya están en {}", all.len(), name),
             };
             return self.say_undo(&text, Undo::Again { tracks: old, list, name });
         }
@@ -120,13 +122,15 @@ pub fn label(app: &App, ui: &mut U, line: Rect, x: f32, name: &str, list: &str, 
     let th = ui.theme;
     let all = tracks.len();
     let text = match found {
+        // De un álbum que todavía está llegando.
+        _ if all == 0 => String::new(),
         None if list == LIKES || app.inside.get(list).is_some_and(|i| !i.known) => String::new(),
-        None => "Mirando si ya está…".to_owned(),
-        Some(0) => if all == 1 { "No está" } else { "No está ninguna" }.to_owned(),
-        Some(_) if all == 1 => "Ya está en esta lista".to_owned(),
-        Some(k) if k == all => "Ya están todas".to_owned(),
-        Some(1) => format!("Ya está 1 de {all}"),
-        Some(k) => format!("Ya están {k} de {all}"),
+        None => tr("Mirando si ya está…").to_owned(),
+        Some(0) => if all == 1 { tr("No está") } else { tr("No está ninguna") }.to_owned(),
+        Some(_) if all == 1 => tr("Ya está en esta lista").to_owned(),
+        Some(k) if k == all => tr("Ya están todas").to_owned(),
+        Some(1) => tf!("Ya está 1 de {}", all),
+        Some(k) => tf!("Ya están {} de {}", k, all),
     };
     let there = found.is_some_and(|k| k > 0);
     let shift = if there { 18. } else { 0. };

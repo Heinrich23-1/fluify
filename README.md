@@ -17,24 +17,32 @@ Fluify dibuja su propia interfaz con Direct3D 11, sin un navegador adentro, y so
 
 ## Qué tiene
 
+- **En seis idiomas:** español, inglés, portugués, francés, italiano y alemán. Usa el de Windows, y se cambia en Ajustes.
+- **Tu música:** agrega archivos MP3, M4A, FLAC, WAV u OGG que tengas en la PC y cámbiales la carátula. Suenan aparte de Spotify, con su propia fila, porque sus reglas no permiten mezclarlos.
+- **Transición suave** entre canciones: una baja al terminar y la siguiente sube, sin superponerse, porque Spotify no lo permite. Se elige corta, larga o ninguna.
+- **Listas a tu manera:** fija arriba las que más usas y arrástralas para cambiarles el lugar. Ese orden queda en tu PC.
+- **Buscar en una lista** por canción, artista o álbum, sin importar los acentos.
+- **Animación de inicio** con sonido, que se puede apagar.
 - **Tres distribuciones:** Riel, Bloques y Escenario.
 - **Cuatro temas:** negro, blanco, vidrio negro y vidrio blanco, con transparencia y tamaño ajustables.
 - **Vista grande** con la portada animada.
-- **Arrastrar canciones:** para ordenar una lista o soltarlas en otra. Con `Ctrl` o `Mayús` elegís varias.
-- **Fila de reproducción a la vista:** un panel con todo lo que sigue. Se ordena arrastrando, y ahí mismo sumás o quitás canciones.
+- **Arrastrar canciones:** para ordenar una lista o soltarlas en otra. También desde la portada de lo que suena y desde el buscador, incluso álbumes y listas enteros. Con `Ctrl` o `Mayús` eliges varias.
+- **Fila de reproducción a la vista:** un panel con todo lo que sigue. Se ordena arrastrando, y ahí mismo agregas o quitas canciones.
 - **Deshacer:** al quitar canciones, un aviso deja volver atrás durante unos segundos.
 - **Sin repetidas:** al agregar una canción, cada lista muestra si ya está.
-- **Cambiar de dispositivo:** pasá la música al teléfono, a un parlante o de vuelta a la PC.
-- **Novedades** de los artistas que seguís, juntas en una página.
+- **Cambiar de dispositivo:** pasa la música al teléfono, a un parlante o de vuelta a la PC.
+- **Novedades** de los artistas que sigues, juntas en una página.
+- **Página de cada artista:** sus discos y sencillos, desde cuándo publica, lo último que sacó y algunas canciones. La biografía se abre en Spotify.
+- **Cómoda de usar:** los íconos explican qué hacen, la rueda del mouse apretada desplaza rápido y la barra lateral de Riel queda abierta, angosta o automática.
 - **Menú en cada canción:** agregarla a una lista, crear una lista nueva, quitarla, sumarla a la fila, darle Me gusta, ir al artista o al álbum y copiar el enlace.
 - **Tus listas:** crear, cambiar el nombre o la imagen y borrar, con el botón "Nueva lista" y clic derecho sobre cada una. Las fotos se recortan y achican solas, con vista previa. Al borrar una lista, tiembla y se esfuma.
-- **Tu perfil de Spotify:** nombre, foto, listas, lo que más escuchás y los artistas que seguís. Para editarlo te lleva a Spotify, porque no deja hacerlo desde otras apps.
+- **Tu perfil de Spotify:** nombre, foto, listas, lo que más escuchas y los artistas que sigues. Para editarlo te lleva a Spotify, porque no deja hacerlo desde otras apps.
 - **Etiquetas propias**, guardadas solo en tu PC, y un aleatorio que puede usarlas y no repite artista dos veces seguidas mientras pueda evitarlo.
 - **Estadísticas de Spotify:** tus canciones y artistas más escuchados.
 - **Modo juego:** una barra chica con atajos de teclado, que aparece sola al abrir un juego.
-- **Mini reproductor** siempre a la vista y **modo ambiente** a pantalla completa.
+- **Mini reproductor** siempre a la vista y **modo ambiente** a pantalla completa, con la hora, lo que suena y lo que sigue.
 - **Inicio con Windows**, opcional, y retomar lo último que sonó.
-- **Ondas que siguen la música**, en prueba.
+- **Ondas que siguen la música** en la barra de la canción, en prueba.
 - **Se actualiza sola:** al abrir busca una versión nueva y la instala. Se puede apagar en Ajustes. Después te cuenta qué cambió.
 - **Aviso** unos días antes de que venza el reproductor de Spotify.
 
@@ -48,12 +56,12 @@ Fluify dibuja su propia interfaz con Direct3D 11, sin un navegador adentro, y so
 
 La música y las portadas de las capturas son inventadas.
 
-## Qué necesitás
+## Qué necesitas
 
 - Windows de 64 bits.
 - Una cuenta de **Spotify Premium**.
 - Tu propia app en el panel para desarrolladores de Spotify. Es gratis con Premium.
-- [Spotify Soloist](https://developer.spotify.com/documentation/soloist), el reproductor oficial sin ventana. **No viene con Fluify**, porque Spotify no permite redistribuirlo: lo bajás de su página.
+- [Spotify Soloist](https://developer.spotify.com/documentation/soloist), el reproductor oficial sin ventana. **No viene con Fluify**, porque Spotify no permite redistribuirlo: lo descargas de su página.
 
 Cada persona usa su cuenta, su Client ID y su clave de Soloist. No los compartas ni los subas a ningún lado.
 
@@ -61,23 +69,24 @@ Cada persona usa su cuenta, su Client ID y su clave de Soloist. No los compartas
 
 ![Instalador de Fluify](docs/capturas/instalador.jpg)
 
-1. Bajá el archivo que termina en `-instalador.exe` de la sección [Releases](https://github.com/Heinrich23-1/fluify/releases) y abrilo.
-2. Si querés, tocá **Cambiar** para instalarlo en otra carpeta u otro disco. Después tocá **Instalar**. Se instala solo para tu usuario y no pide permisos de administrador.
-3. Seguí los tres pasos que muestra la app. Están explicados en la [guía de configuración](docs/configuracion.md).
+1. Descarga el archivo que termina en `-instalador.exe` de la sección [Releases](https://github.com/Heinrich23-1/fluify/releases) y ábrelo.
+2. Si quieres, toca **Cambiar** para instalarlo en otra carpeta u otro disco. Después toca **Instalar**. Se instala solo para tu usuario y no pide permisos de administrador.
+3. Sigue los tres pasos que muestra la app. Están explicados en la [guía de configuración](docs/configuracion.md).
 
-El programa no está firmado, así que Windows puede avisar que no conoce al autor. Si preferís no confiar en el `.exe`, podés compilarlo vos.
+El programa no está firmado, así que Windows puede avisar que no conoce al autor. Si prefieres no confiar en el `.exe`, puedes compilarlo tú.
 
-Para desinstalarlo, buscá Fluify en la lista de aplicaciones de Windows.
+Para desinstalarlo, busca Fluify en la lista de aplicaciones de Windows.
 
 Cuando hay una versión nueva, Fluify la baja de Releases, comprueba que el archivo esté completo y la instala al abrirse. Si estás escuchando música, espera a que cierres.
 
-Para mudarlo a otra carpeta, volvé a abrir el instalador y elegila. Tu sesión, tus etiquetas y el reproductor de Spotify siguen en `%LOCALAPPDATA%\Fluify`; las portadas y las actualizaciones bajadas van con el programa.
+Para mudarlo a otra carpeta, vuelve a abrir el instalador y elígela. Tu sesión, tus etiquetas y el reproductor de Spotify siguen en `%LOCALAPPDATA%\Fluify`; las portadas y las actualizaciones bajadas van con el programa.
 
 ## Atajos de teclado
 
 | Atajo | Qué hace |
 | --- | --- |
 | `Ctrl` + `K` | Buscar |
+| `Ctrl` + `F` | Buscar en la lista abierta |
 | `Ctrl` + `J` | Abrir o cerrar la fila de reproducción |
 | `Ctrl` + `Z` | Deshacer lo último que quitaste, mientras se ve el aviso |
 | `Espacio` | Reproducir o pausar |
@@ -99,6 +108,7 @@ En modo juego funcionan aunque Fluify no esté al frente:
 ## Privacidad
 
 - Tu contraseña se escribe en la página de Spotify. Fluify nunca la ve.
+- Los archivos de Tu música no se copian ni salen de tu PC.
 - El inicio de sesión y la clave de Soloist se guardan cifrados con tu usuario de Windows, en `%LOCALAPPDATA%\Fluify`.
 - Fluify no tiene servidor propio ni junta datos de uso. Se conecta con Spotify, y con GitHub para buscar versiones nuevas.
 
@@ -122,7 +132,7 @@ El programa queda en `target/x86_64-pc-windows-gnu/release/fluify.exe`.
 cargo build --release
 ```
 
-El programa queda en `target\release\fluify.exe`. Si vas a compartirlo, tené en cuenta que Rust deja adentro del `.exe` rutas de la PC donde se compiló, y ahí puede aparecer tu nombre de usuario.
+El programa queda en `target\release\fluify.exe`. Si vas a compartirlo, ten en cuenta que Rust deja adentro del `.exe` rutas de la PC donde se compiló, y ahí puede aparecer tu nombre de usuario.
 
 Las pruebas se corren con `cargo test`.
 
@@ -130,11 +140,11 @@ Las pruebas se corren con `cargo test`.
 
 ## Publicar una versión
 
-1. Cambiá `version` en `Cargo.toml`, anotá los cambios en `CAMBIOS.md` y compilá. Fluify muestra esas notas después de actualizarse.
-2. Copiá el `.exe` con el nombre `Fluify-X.Y.Z-instalador.exe`.
-3. Creá una Release con la etiqueta `vX.Y.Z` y adjuntá ese archivo.
+1. Cambia `version` en `Cargo.toml`, anota los cambios en `CAMBIOS.md` y en `idiomas/cambios-*.md` y compila. Fluify muestra esas notas después de actualizarse.
+2. Copia el `.exe` con el nombre `Fluify-X.Y.Z-instalador.exe`.
+3. Crea una Release con la etiqueta `vX.Y.Z` y adjunta ese archivo.
 
-Las copias instaladas la encuentran solas. El número de la etiqueta tiene que ser el mismo que el de `Cargo.toml`, y el nombre del archivo tiene que terminar en `-instalador.exe`. Si hacés un fork, cambiá `REPOSITORY` en `src/actualizar.rs`.
+Las copias instaladas la encuentran solas. El número de la etiqueta tiene que ser el mismo que el de `Cargo.toml`, y el nombre del archivo tiene que terminar en `-instalador.exe`. Si haces un fork, cambia `REPOSITORY` en `src/actualizar.rs`.
 
 ## Cómo está armado
 
@@ -145,6 +155,10 @@ Las copias instaladas la encuentran solas. El número de la etiqueta tiene que s
 | `src/view.rs`, `src/bloques.rs`, `src/escenario.rs` | Las pantallas y las tres distribuciones |
 | `src/api.rs`, `src/login.rs` | Web API de Spotify e inicio de sesión con PKCE |
 | `src/player.rs` | Conexión con Soloist |
+| `src/musica.rs`, `src/archivos.rs`, `src/tocador.rs`, `src/propias.rs` | Tu música: lista, lectura de archivos y sonido |
+| `src/fundido.rs`, `src/inicio.rs` | Transición entre canciones y animación de inicio |
+| `src/orden.rs`, `src/busca.rs` | Listas fijadas, su orden, y buscar en una lista |
+| `src/idioma.rs`, `idiomas/` | Textos en otros idiomas. Las pruebas avisan si falta traducir alguno |
 | `src/foto.rs` | Recorte de las imágenes para las listas |
 | `src/arrastre.rs`, `src/dispositivos.rs`, `src/novedades.rs` | Arrastrar canciones, cambiar de dispositivo y Novedades |
 | `src/fila.rs`, `src/repetidas.rs` | Fila de reproducción, deshacer y canciones que ya están en una lista |
@@ -158,13 +172,13 @@ Las copias instaladas la encuentran solas. El número de la etiqueta tiene que s
 
 El código usa la [licencia MIT](LICENSE). La tipografía Sora usa la [SIL Open Font License](fuentes/OFL.txt), y las bibliotecas conservan las suyas, reunidas en [LICENCIAS-DE-TERCEROS.txt](LICENCIAS-DE-TERCEROS.txt).
 
-Spotify es una marca de Spotify AB. Al usar Fluify también aceptás las [condiciones para desarrolladores de Spotify](https://developer.spotify.com/terms), que se aplican a tu app y a tu cuenta.
+Spotify es una marca de Spotify AB. Al usar Fluify también aceptas las [condiciones para desarrolladores de Spotify](https://developer.spotify.com/terms), que se aplican a tu app y a tu cuenta.
 
 ---
 
 ## English
 
-**Fluify is a lightweight player for your Spotify Premium account, written in Rust for Windows.** The app itself is in Spanish.
+**Fluify is a lightweight player for your Spotify Premium account, written in Rust for Windows.** It is available in English, Spanish, Portuguese, French, Italian and German, following your Windows language.
 
 > [!IMPORTANT]
 > Fluify is an independent project. It is not a Spotify product and is not affiliated with, sponsored by or endorsed by Spotify. Music, cover art and track data come from Spotify.
@@ -173,25 +187,32 @@ Fluify draws its own interface with Direct3D 11, with no browser inside, and onl
 
 ### Features
 
-- **Three layouts:** Riel, Bloques and Escenario.
+- **Your own music:** add MP3, M4A, FLAC, WAV or OGG files from your PC and change their cover. They play apart from Spotify, with their own queue, because its rules do not allow mixing them.
+- **Smooth transition** between songs: one fades out and the next fades in, without overlapping, because Spotify does not allow it. Choose short, long or none.
+- **Playlists your way:** pin the ones you use most and drag them to reorder. That order stays on your PC.
+- **Search in a playlist** by song, artist or album.
+- **Startup animation** with a chime you can turn off.
+- **Three layouts:** Rail, Blocks and Stage.
 - **Four themes:** black, white, black glass and white glass, with adjustable transparency and interface size.
 - **Full view** with animated cover art.
-- **Drag songs** to reorder a playlist or drop them on another one. Hold `Ctrl` or `Shift` to select several.
+- **Drag songs** to reorder a playlist or drop them on another one. You can also drag the current cover and search results, including whole albums and playlists. Hold `Ctrl` or `Shift` to select several.
 - **Queue panel:** see everything that plays next, drag to reorder it, and add or remove songs.
 - **Undo:** after removing songs, a notice lets you bring them back for a few seconds.
 - **No duplicates:** when adding a song, each playlist shows whether it is already there.
 - **Switch devices:** move the music to your phone, a speaker or back to the PC.
-- **New releases** from the artists you follow, on one page (**Novedades**).
+- **New releases** from the artists you follow, on one page.
+- **Artist pages:** albums and singles, first release year, latest release and some songs. The biography opens in Spotify.
+- **Easy to use:** icons explain what they do, pressing the mouse wheel scrolls fast, and the Rail sidebar can stay open, narrow or automatic.
 - **Song menu:** add to a playlist, create a playlist, remove from a playlist, add to the queue, like, go to the artist or album, and copy the link.
-- **Your playlists:** create, rename and delete them or change their image, with the "Nueva lista" (new playlist) button and by right-clicking each one. Photos are cropped and resized for you, with a preview. A deleted playlist shakes and fades away.
+- **Your playlists:** create, rename and delete them or change their image, with the "New playlist" button and by right-clicking each one. Photos are cropped and resized for you, with a preview. A deleted playlist shakes and fades away.
 - **Your Spotify profile:** name, photo, playlists, top artists and songs, and the artists you follow. To edit it, Fluify opens Spotify, which does not allow other apps to do it.
 - **Your own tags**, stored only on your PC, and a shuffle that can use them and avoids playing the same artist twice in a row when it can.
 - **Spotify stats:** your top tracks and artists.
 - **Game mode:** a small bar with keyboard shortcuts that appears when you open a game.
-- **Mini player** that stays on top, and a full-screen **ambient mode**.
+- **Mini player** that stays on top, and a full-screen **ambient mode** with the time, the current song and the next one.
 - **Optional start with Windows**, and resuming the last thing you played.
 - **Waves that follow the music**, experimental.
-- **Automatic updates:** it looks for a new version when it opens and installs it. You can turn this off in **Ajustes** (settings). Afterwards it shows what changed.
+- **Automatic updates:** it looks for a new version when it opens and installs it. You can turn this off in **Settings**. Afterwards it shows what changed.
 - **A reminder** a few days before Spotify's player expires.
 
 ### Requirements
@@ -205,18 +226,19 @@ Everyone uses their own account, Client ID and Soloist key. Do not share or publ
 
 ### Setup
 
-1. Download the file ending in `-instalador.exe` from [Releases](https://github.com/Heinrich23-1/fluify/releases), open it and choose **Instalar** (install). Use **Cambiar** (change) first to pick another folder or drive. It installs only for your user and needs no administrator rights. The program is not signed, so Windows may warn you about an unknown publisher.
-2. In the Spotify dashboard, create an app, select **Web API** and add this Redirect URI: `http://127.0.0.1:8989/login`. Paste its **Client ID** into Fluify and choose **Iniciar sesión** (log in). You do not need the Client Secret.
-3. [Download Soloist for Windows](https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates) and leave the `.zip` in your Downloads folder, or use **Elegir carpeta** (choose folder) if it is somewhere else. Create a [Soloist key](https://developer.spotify.com/dashboard/soloist), paste it into Fluify and choose **Continuar** (continue).
+1. Download the file ending in `-instalador.exe` from [Releases](https://github.com/Heinrich23-1/fluify/releases), open it and choose **Install**. Use **Change** first to pick another folder or drive. It installs only for your user and needs no administrator rights. The program is not signed, so Windows may warn you about an unknown publisher.
+2. In the Spotify dashboard, create an app, select **Web API** and add this Redirect URI: `http://127.0.0.1:8989/login`. Paste its **Client ID** into Fluify and choose **Log in**. You do not need the Client Secret.
+3. [Download Soloist for Windows](https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates) and leave the `.zip` in your Downloads folder, or use **Choose folder** if it is somewhere else. Create a [Soloist key](https://developer.spotify.com/dashboard/soloist), paste it into Fluify and choose **Continue**.
 4. Open Spotify on your phone or PC, on the same network and with the same account. Play a song, open the devices menu and choose **Fluify**. You only do this once.
 
-Each Soloist version expires after 90 days. To update it, download the new one and go to **Apariencia > Ajustes > Reproductor**.
+Each Soloist version expires after 90 days. To update it, download the new one and go to **Appearance > Settings > Player**.
 
 ### Keyboard shortcuts
 
 | Shortcut | Action |
 | --- | --- |
 | `Ctrl` + `K` | Search |
+| `Ctrl` + `F` | Search in the open playlist |
 | `Ctrl` + `J` | Open or close the queue |
 | `Ctrl` + `Z` | Undo the last removal, while the notice is showing |
 | `Space` | Play or pause |
@@ -237,7 +259,7 @@ In game mode, these work even when Fluify is in the background:
 
 ### Privacy
 
-You type your password on Spotify's page, and Fluify never sees it. Your login and Soloist key are stored encrypted with your Windows user in `%LOCALAPPDATA%\Fluify`. Fluify has no server of its own and collects no usage data. It connects to Spotify, and to GitHub to look for new versions.
+You type your password on Spotify's page, and Fluify never sees it. Your login and Soloist key are stored encrypted with your Windows user in `%LOCALAPPDATA%\Fluify`. Fluify has no server of its own and collects no usage data. Your own music files are never copied or sent anywhere. It connects to Spotify, and to GitHub to look for new versions.
 
 ### Building
 
@@ -251,7 +273,7 @@ cargo build --release --target x86_64-pc-windows-gnu
 
 On Windows, `cargo build --release` needs the Visual Studio C++ tools and the Windows SDK. This has not been tested yet. If you share a build, note that Rust leaves paths from your PC inside the `.exe`, which may include your username.
 
-The installer is the same program: if the file name contains `instalador`, it opens as the installer. To publish a version, add its notes to `CAMBIOS.md`, name the build `Fluify-X.Y.Z-instalador.exe` and attach it to a Release tagged `vX.Y.Z`, with the same number as in `Cargo.toml`. If you fork the project, change `REPOSITORY` in `src/actualizar.rs`.
+The installer is the same program: if the file name contains `instalador`, it opens as the installer. To publish a version, add its notes to `CAMBIOS.md` and to `idiomas/`, name the build `Fluify-X.Y.Z-instalador.exe` and attach it to a Release tagged `vX.Y.Z`, with the same number as in `Cargo.toml`. If you fork the project, change `REPOSITORY` in `src/actualizar.rs`.
 
 ### License
 

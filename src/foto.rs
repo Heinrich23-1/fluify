@@ -1,5 +1,6 @@
 //! Imagen nueva para una lista: se abre, se recorta en un cuadrado y se achica.
 
+use crate::idioma::tr;
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::{self, FilterType};
 use image::{DynamicImage, ImageDecoder, RgbImage};
@@ -33,6 +34,13 @@ impl Photo {
         Self::new(shrink(read(path)?), 1)
     }
 
+    /// Una imagen que ya está en memoria, recortada al medio y lista para guardar.
+    pub fn parse(bytes: &[u8]) -> Option<Vec<u8>> {
+        let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?;
+        reader.limits(limits());
+        encode(&crop(&shrink(reader.decode().ok()?), 1))
+    }
+
     fn new(full: Arc<RgbImage>, part: u8) -> Option<Self> {
         let jpeg = encode(&crop(&full, part))?;
         let url = crate::covers::keep(&jpeg)?;
@@ -50,19 +58,23 @@ impl Photo {
         if w.abs_diff(h) < SIDE / 40 {
             None
         } else if w > h {
-            Some(["Izquierda", "Centro", "Derecha"])
+            Some([tr("Izquierda"), tr("Centro"), tr("Derecha")])
         } else {
-            Some(["Arriba", "Centro", "Abajo"])
+            Some([tr("Arriba"), tr("Centro"), tr("Abajo")])
         }
     }
 }
 
-fn read(path: &Path) -> Option<DynamicImage> {
-    let mut reader = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?;
+fn limits() -> image::Limits {
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(16_384);
     limits.max_image_height = Some(16_384);
-    reader.limits(limits);
+    limits
+}
+
+fn read(path: &Path) -> Option<DynamicImage> {
+    let mut reader = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?;
+    reader.limits(limits());
     let mut decoder = reader.into_decoder().ok()?;
     // Los teléfonos guardan la foto acostada y anotan cómo girarla.
     let turn = decoder.orientation().ok();

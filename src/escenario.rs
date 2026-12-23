@@ -2,14 +2,15 @@
 //! listas, la parte de arriba se achica.
 
 use crate::fila::queue;
+use crate::idioma::tr;
 use crate::api::{Source, Tile};
-use crate::app::{Act, App, Ask, clock};
+use crate::app::{Act, App, Ask, List, clock};
 use crate::player::{Item, Phase};
 use crate::ui::*;
 use crate::view::*;
 
 const UP: &str = "M6 15l6-6 6 6";
-const BODY: u64 = 0xe5ce;
+pub const BODY: u64 = 0xe5ce;
 const SHELVES: u64 = 0xe5cf;
 
 pub fn draw(app: &mut App, ui: &mut U) {
@@ -31,7 +32,7 @@ pub fn draw(app: &mut App, ui: &mut U) {
     }
     library(app, ui, left);
     center(app, ui, middle);
-    ui.write(right.x + 20., top + 31., "Fila de reproducción", b(18.), ui.theme.tx, side - 70.);
+    ui.write(right.x + 20., top + 31., tr("Fila de reproducción"), b(18.), ui.theme.tx, side - 70.);
     crate::fila::opener(app, ui, right.right() - 30., top + 31., 38.);
     queue(app, ui, rect(right.x + 10., top + 56., side - 20., ui.h - top - 56.), 60, BODY ^ 5);
 
@@ -39,6 +40,7 @@ pub fn draw(app: &mut App, ui: &mut U) {
     let th = ui.theme;
     let r = rect(ui.w / 2. - 32., top - 15., 64., 30.);
     let hot = ui.hit(id("plegar"), r, Act::Fold);
+    ui.named(id("plegar"));
     let on = ui.ease(id("plegar"), f32::from(u8::from(hot)), 14.);
     if th.glass { ui.float(r, 15., th.pop) } else { ui.fill(r, 15., th.s2) }
     ui.fill(r, 15., fade(th.ov, on));
@@ -64,23 +66,26 @@ fn stage(app: &App, ui: &mut U, top: f32, low: f32) {
         });
     }
     let full = top - 124.;
-    let size = mix(full.max(200.), 104., low);
-    let art = rect(40., mix(88., 26., low), size, size);
+    // En una ventana angosta la portada cede lugar a los controles.
+    let whole = full.max(200.).min(ui.w * 0.3);
+    let size = mix(whole, 104., low);
+    let art = rect(40., mix(88. + (full - whole).max(0.) / 2., 26., low), size, size);
     let Some(item) = app.now.item.clone() else {
         ui.card(art, 12., th.sf);
         ui.icon(NOTE, art.center().0, art.center().1, size * 0.35, 1.2, fade(th.mu, 0.5));
         let x = art.right() + 40.;
         let y = art.center().1;
         let st = b(mix(48., 28., low).round());
-        ui.write(x, y - 24., "Elegí algo para escuchar", st, th.tx, ui.w - x - 40.);
+        ui.write(x, y - 24., tr("Elige algo para escuchar"), st, th.tx, ui.w - x - 40.);
         if matches!(app.now.phase, Phase::Ready | Phase::Starting) {
-            ui.write(x, y + 22., "Está todo listo para sonar.", n(17.), th.t2, ANY);
+            ui.write(x, y + 22., tr("Está todo listo para sonar."), n(17.), th.t2, ANY);
         } else {
-            pill(ui, x, y + 14., 48., "Configurar el reproductor", None, true, Act::SetUp);
+            pill(ui, x, y + 14., 48., tr("Configurar el reproductor"), None, true, Act::SetUp);
         }
         return;
     };
     let hot = ui.hit(id("portada"), art, Act::Grow);
+    ui.grip(id("portada"), Act::Drag(List::Now, 0));
     let k = ui.ease(id("portada escenario"), if hot { 1.02 } else { 1. }, 12.);
     playing_cover(app, ui, art.scaled(k), 12., 2, [0.; 4]);
 
@@ -93,27 +98,40 @@ fn stage(app: &App, ui: &mut U, top: f32, low: f32) {
     title(app, ui, &item, x, art, wide.min(620.), low);
 
     // Avance y controles: debajo del nombre, o a su derecha si está achicada.
-    let left = mix(x, (ui.w * 0.4).max(x + 250.), low);
+    let left = mix(x, stage_left(ui.w, x), low);
     let w = mix(wide.min(620.), ui.w - 40. - left, low);
     let y = mix(art.bottom() - 96., 28., low);
-    progress(app, ui, rect(left, y, w, 20.));
+    // El tiempo va en las puntas de la barra: abajo se pisaba con los controles.
+    let total = clock(item.ms);
+    let side = ui.measure(&total, n(14.)).max(ui.measure("00:00", n(14.))) + 12.;
+    ui.write(left, y + 10., &clock(app.now.position_ms()), n(14.), th.mu, ANY);
+    ui.label(left + w, y + 10., &total, n(14.), th.mu, ANY, Align::Right);
+    progress(app, ui, rect(left + side, y, w - 2. * side, 20.));
     let line = y + 54.;
-    let time = format!("{} de {}", clock(app.now.position_ms()), clock(item.ms));
-    let room = ui.write(left, line, &time, n(14.), th.mu, ANY);
     let end = left + w;
     volume(app, ui, end, line, 70.);
     heart(app, ui, end - 122., line, 44., 22., &item.uri, th.t2);
-    tag_button(app, ui, end - 166., line, 44., 21., as_track(&item), th.t2);
-    crate::dispositivos::places(app, ui, end - 210., line, 44.);
-    // Centrado entre el tiempo y el corazón.
-    transport(app, ui, (left + room + end - 232.) / 2., line, 60., 4.);
+    // Lo que mide el transporte, y lo que queda a su derecha.
+    let controls = 256.;
+    let mut rest = 144.;
+    if w - rest - 88. >= controls {
+        tag_button(app, ui, end - 166., line, 44., 21., as_track(&item), th.t2);
+        crate::dispositivos::places(app, ui, end - 210., line, 44.);
+        rest += 88.;
+    }
+    transport(app, ui, left + ((w - rest) / 2.).max(controls / 2.), line, 60., 4.);
+}
+
+/// Dónde empiezan los controles con lo de arriba achicado: que entren siempre.
+fn stage_left(w: f32, x: f32) -> f32 {
+    (w * 0.4).max(x + 250.).min(w - 40. - 400.)
 }
 
 fn title(app: &App, ui: &mut U, item: &Item, x: f32, art: Rect, room: f32, low: f32) {
     let th = ui.theme;
     let who = who(app, item);
     if low > 0.98 {
-        let room = (ui.w * 0.4).max(x + 250.) - x - 30.;
+        let room = stage_left(ui.w, x) - x - 30.;
         ui.write(x, art.y + 36., &item.name, b(28.), th.tx, room);
         ui.write(x, art.y + 68., &who, n(16.), th.t2, room);
         return;
@@ -168,7 +186,7 @@ fn coming(app: &App, ui: &mut U, lit: f32) {
 
 fn library(app: &mut App, ui: &mut U, r: Rect) {
     let th = ui.theme;
-    ui.write(r.x + 20., r.y + 31., "Tu biblioteca", b(18.), th.tx, ANY);
+    ui.write(r.x + 20., r.y + 31., tr("Tu biblioteca"), b(18.), th.tx, ANY);
     button(ui, r.right() - 32., r.y + 31., 40., crate::menu::PLUS, 20., 1.9, th.tx, None, Act::Ask(Ask::New(Vec::new())));
     let area = rect(r.x + 10., r.y + 52., r.w - 20., ui.h - r.y - 52.);
     let now = app.now.item.as_ref().map(|i| i.album_uri.clone()).unwrap_or_default();
@@ -186,23 +204,27 @@ fn library(app: &mut App, ui: &mut U, r: Rect) {
             ui.icon(icon, row.x + 31., row.y + 30., 22., if liked { 0. } else { 1.8 }, if liked { th.on } else { th.tx });
             ui.write(row.x + 68., row.y + 30., name, m(15.), th.tx, ANY);
         };
-        nav(ui, 0, "Inicio", HOME, Act::Home, source.is_none());
-        nav(ui, 1, "Me gusta", HEART, Act::Likes, *source == Some(Source::Liked));
-        nav(ui, 2, "Etiquetas", TAG, Act::Tags, *source == Some(Source::Tags));
-        nav(ui, 3, "Estadísticas", CHART, Act::Stats(0), matches!(source, Some(Source::Stats(_))));
-        nav(ui, 4, "Novedades", SPARK, Act::News, *source == Some(Source::News));
+        nav(ui, 0, tr("Inicio"), HOME, Act::Home, source.is_none());
+        nav(ui, 1, tr("Me gusta"), HEART, Act::Likes, *source == Some(Source::Liked));
+        nav(ui, 2, tr("Etiquetas"), TAG, Act::Tags, *source == Some(Source::Tags));
+        nav(ui, 3, tr("Estadísticas"), CHART, Act::Stats(0), matches!(source, Some(Source::Stats(_))));
+        nav(ui, 4, tr("Novedades"), SPARK, Act::News, *source == Some(Source::News));
+        nav(ui, 5, tr("Tu música"), NOTE, Act::Own, *source == Some(Source::Own));
         let all = app.library.lists.iter().chain(&app.library.albums);
-        let first = ((at / 60.) as usize).saturating_sub(5);
+        let first = ((at / 60.) as usize).saturating_sub(6);
         for (i, tile) in all.enumerate().skip(first) {
-            let row = rect(area.x, area.y + (i + 5) as f32 * 60. - at, area.w, 60.);
+            let row = rect(area.x, area.y + (i + 6) as f32 * 60. - at, area.w, 60.);
             if row.y > area.bottom() {
                 break;
             }
             stay(ui, id(("lugar estante", &tile.uri)), row, tile, |ui, row| {
                 shelf(app, ui, row, tile, here(&tile.uri), !now.is_empty() && now == tile.uri);
             });
+            if i < app.library.lists.len() {
+                crate::orden::spot(app, ui, row, i, false);
+            }
         }
-        (app.library.lists.len() + app.library.albums.len() + 5) as f32 * 60. + 20.
+        (app.library.lists.len() + app.library.albums.len() + 6) as f32 * 60. + 20.
     });
     if app.library.ready && ui.near_end(SHELVES) {
         app.more_library();
@@ -217,7 +239,14 @@ fn shelf(app: &App, ui: &mut U, row: Rect, tile: &Tile, here: bool, now: bool) {
     let on = ui.ease(key, if here { 1. } else if hot { 0.7 } else { 0. }, 16.);
     ui.fill(row, 12., fade(th.ov, on));
     ui.cover(rect(row.x + 8., row.y + 7., 46., 46.), 8., &tile.cover, 0);
-    let room = row.w - 80. - if now { 26. } else { 0. };
+    let pin = app.pinned(&tile.uri);
+    if tile.uri.starts_with("spotify:playlist:") {
+        ui.grip(key, Act::ListLift(tile.clone()));
+    }
+    if pin {
+        ui.icon(crate::orden::PIN, row.right() - 20., row.y + 30., 17., 1.7, th.g);
+    }
+    let room = row.w - 80. - if now || pin { 26. } else { 0. };
     ui.write(row.x + 68., row.y + 20., &tile.name, m(15.), if now { th.g } else { th.tx }, room);
     ui.write(row.x + 68., row.y + 41., &tile.note, n(14.), th.mu, room);
     if now {
@@ -242,17 +271,14 @@ fn center(app: &mut App, ui: &mut U, r: Rect) {
             let playable = playable(app);
             let mut end = r.right() - 20.;
             if playable {
-                let mix_ = ui.measure("Mezclar", m(16.)) + 48.;
-                if r.w > 620. {
-                    end -= mix_;
-                    pill(ui, end, r.y + 22., 54., "Mezclar", None, false, Act::Mix);
-                    end -= 10.;
-                }
+                end -= 54.;
+                mix_button(ui, end, r.y + 22.);
+                end -= 10.;
                 end -= 54.;
                 go(ui, id("tocar lista"), end + 27., r.y + 49., 54., PLAY, Act::PlayAll);
             }
             if app.view.place.source == Some(Source::Profile) {
-                end -= ui.measure("Editar en Spotify", m(16.)) + 74.;
+                end -= ui.measure(tr("Editar en Spotify"), m(16.)) + 74.;
                 edit_profile(app, ui, end, r.y + 22.);
             }
             if app.shown_list().is_some() {

@@ -1,0 +1,490 @@
+# Original en español, una tabulación y la traducción.
+1 canción	1 song
+1 canción elegida	1 song selected
+1 ya estaba	1 was already there
+32 letras y números	32 letters and numbers
+A los 2 minutos sin tocar nada	After 2 minutes without activity
+Abajo	Bottom
+Abierta	Open
+Abre Spotify en tu teléfono o en esta PC, con tu cuenta.	Open Spotify on your phone or on this PC, with your account.
+Abre el panel de Spotify y crea una app con cualquier nombre.	Open the Spotify dashboard and create an app with any name.
+Abriendo el reproductor…	Opening the player…
+Abrir	Open
+Abrir Fluify	Open Fluify
+Abrir el panel	Open the dashboard
+Abrir en Spotify	Open in Spotify
+Abrir junto con Windows	Open with Windows
+Acceso directo en el escritorio	Desktop shortcut
+Actualizando Fluify	Updating Fluify
+Actualizando a la {}	Updating to {}
+Actualizar Fluify	Update Fluify
+Agrega canciones que tengas en esta PC, en MP3, M4A, FLAC, WAV u OGG. Suenan aparte de las de Spotify, y los archivos quedan donde están.	Add songs you have on this PC, in MP3, M4A, FLAC, WAV or OGG. They play apart from Spotify's, and the files stay where they are.
+Agrega el reproductor	Add the player
+Agregar a la fila	Add to queue
+Agregar a una lista	Add to a playlist
+Agregar canciones	Add songs
+Agregar carpeta	Add folder
+Agregar igual	Add anyway
+Ahora no	Not now
+Ahora se llama {}	It's now called {}
+Ahí no encontré música que pueda abrir.	I found no music I can open there.
+Ahí no hay canciones para agregar.	There are no songs to add there.
+Ajustes	Settings
+Aleatorio	Shuffle
+Aleatorio activado	Shuffle on
+Ampliar lo que suena	Expand what's playing
+Angosta	Narrow
+Anterior (Ctrl + ←)	Previous (Ctrl + ←)
+Apariencia	Appearance
+Apariencia y ajustes	Appearance and settings
+Aquí no hay nada.	There's nothing here.
+Aquí todavía no hay nada.	There's nothing here yet.
+Arriba	Top
+Artista	Artist
+Artistas que más escuchas	Your top artists
+Artistas que sigues	Artists you follow
+Auto	Auto
+Ayer {}	Yesterday {}
+Barra lateral	Sidebar
+Biografía	Biography
+Blanco	White
+Bloques	Blocks
+Borrando el programa	Deleting the program
+Borrar esta etiqueta	Delete this tag
+Borrar lista	Delete playlist
+Borrar lo escrito	Clear text
+Borrar también mi cuenta y mis etiquetas	Also delete my account and my tags
+Buscando a quiénes sigues…	Finding who you follow…
+Buscando dispositivos…	Looking for devices…
+Buscando las canciones de {}…	Getting the songs from {}…
+Buscando sus canciones…	Getting its songs…
+Buscando tus listas…	Getting your playlists…
+Buscando una versión nueva…	Looking for a new version…
+Buscar	Search
+Buscar (Ctrl + K)	Search (Ctrl + K)
+Buscar actualizaciones	Check for updates
+Buscar en esta lista	Search in this list
+Buscar, o nombre nuevo	Search, or new name
+Cambiar	Change
+Cambiar carátula	Change cover
+Cambiar imagen	Change picture
+Cambiar nombre	Rename
+Cambiaste la carátula	Cover changed
+Cambiaste la imagen de {}	Picture of {} changed
+Cambios	Changes
+Cancelado	Canceled
+Cancelar	Cancel
+Cancelaste el permiso en Spotify.	You canceled the permission in Spotify.
+Canciones	Songs
+Canciones que más escuchas	Your top songs
+Canción, artista, álbum o lista	Song, artist, album or playlist
+Carátula de la canción	Song cover
+Centro	Center
+Cerrando Fluify	Closing Fluify
+Cerrar	Close
+Cerrar la fila	Close the queue
+Cerrar sesión	Log out
+Clave de Soloist	Soloist key
+Con cualquiera de ellas	With any of them
+Con el instalador, las próximas llegan solas.	With the installer, the next ones arrive on their own.
+Con todas a la vez	With all at once
+Con {}	With {}
+Conecta tu cuenta de Spotify	Connect your Spotify account
+Configurar el reproductor	Set up the player
+Configurarlo	Set it up
+Conseguir la clave	Get the key
+Continuar	Continue
+Copia el Client ID de esa app y pégalo aquí.	Copy that app's Client ID and paste it here.
+Copiada	Copied
+Copiando el programa	Copying the program
+Copiar	Copy
+Copiar enlace	Copy link
+Corta	Short
+Crea una clave de Soloist en tu panel de Spotify.	Create a Soloist key in your Spotify dashboard.
+Creando los accesos directos	Creating the shortcuts
+Crear lista	Create playlist
+Crear “{}”	Create “{}”
+Creaste {}	You created {}
+Cuando salga una versión nueva, se actualiza sola.	When a new version comes out, it updates on its own.
+Dar permiso	Give permission
+Dejar de elegir	Clear selection
+Dejar de fijar	Unpin
+Dejar la barra abierta	Keep the sidebar open
+Dejar la barra angosta	Keep the sidebar narrow
+Derecha	Right
+Descarga Soloist para Windows, o elige la carpeta donde está.	Download Soloist for Windows, or choose the folder where it is.
+Descarga la versión nueva de Soloist desde Spotify. Mientras tanto, la música sigue sonando.	Download the new version of Soloist from Spotify. The music keeps playing in the meantime.
+Descargando la {}…	Downloading {}…
+Deshacer	Undo
+Desinstalando	Uninstalling
+Desinstalar	Uninstall
+Desinstalar Fluify	Uninstall Fluify
+Después	Later
+Después sigue	Up next
+Discografía	Discography
+Disponible	Available
+Distribución	Layout
+Editar en Spotify	Edit in Spotify
+El archivo descargado está incompleto o dañado. Descárgalo de nuevo.	The downloaded file is incomplete or damaged. Download it again.
+El instalador de Fluify no pudo abrirse en esta PC.	The Fluify installer couldn't open on this PC.
+El instalador quedó incompleto. Fluify lo vuelve a descargar la próxima vez.	The installer was incomplete. Fluify will download it again next time.
+El reproductor está por vencer	The player is about to expire
+El reproductor no pudo arrancar. {}	The player couldn't start. {}
+El reproductor respondió: {}	The player said: {}
+El reproductor vence en {}	The player expires in {}
+El reproductor vence en {}.	The player expires in {}.
+Elegir carpeta	Choose folder
+Elegir dónde suena	Choose where it plays
+Elegir otra	Choose another
+Elegir otra carpeta	Choose another folder
+Elige Fluify desde Spotify	Choose Fluify from Spotify
+Elige algo para escuchar	Choose something to play
+Elige las canciones	Choose the songs
+Elige una imagen	Choose a picture
+En Redirect URI pega esta dirección y marca Web API.	Under Redirect URI paste this address, and check Web API.
+En esa carpeta no está Soloist. Elige la que tiene soloist.exe, o el zip que descargaste de Spotify.	Soloist isn't in that folder. Choose the one with soloist.exe, or the zip you downloaded from Spotify.
+En esta PC	On this PC
+En pausa	Paused
+En uso	In use
+En {}	On {}
+En {}: {}	On {}: {}
+Encontré Soloist en {}	Found Soloist in {}
+Enlace copiado	Link copied
+Entendido	Got it
+Entra solo al abrir un juego	Turns on when you open a game
+Entrar	Enter
+Es una sola vez, para que Spotify sepa que este reproductor es tuyo.	It's just once, so Spotify knows this player is yours.
+Esa carpeta no contiene soloist.exe.	That folder doesn't contain soloist.exe.
+Esas canciones ya estaban en Tu música.	Those songs were already in Your music.
+Escenario	Stage
+Escribe un nombre para crear una.	Type a name to create one.
+Ese Client ID no parece completo: son 32 letras y números. Cópialo de nuevo.	That Client ID doesn't look complete: it has 32 letters and numbers. Copy it again.
+Ese dispositivo no acepta esa orden.	That device doesn't accept that command.
+Ese dispositivo se desconectó. Elige otro, o esta PC.	That device disconnected. Choose another, or this PC.
+Ese dispositivo ya no está. Abre Spotify ahí e inténtalo de nuevo.	That device is gone. Open Spotify on it and try again.
+Ese zip no contiene soloist.exe.	That zip doesn't contain soloist.exe.
+Eso no es una lista.	That's not a playlist.
+Esperando a que lo elijas	Waiting for you to choose it
+Esta PC	This PC
+Esta lista es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify.	This playlist belongs to someone else: it isn't deleted, it just leaves your library. You can save it again from Spotify.
+Esta lista está vacía. Haz clic derecho en cualquier canción y elige Agregar a una lista.	This playlist is empty. Right-click any song and choose Add to a playlist.
+Esta semana	This week
+Esta versión de Soloist venció: Spotify las hace durar 90 días. Descarga la nueva y toca Continuar.	This version of Soloist expired: Spotify makes them last 90 days. Download the new one and press Continue.
+Estadísticas	Stats
+Este mes	This month
+Está sonando tu música: Spotify no permite mezclar sus canciones en esa fila.	Your music is playing: Spotify doesn't allow mixing its songs into that queue.
+Está todo listo para sonar.	Everything is ready to play.
+Etiquetas	Tags
+Etiquetas de la canción	Song tags
+Falta configurar el reproductor	The player isn't set up yet
+Falta pegar la clave.	The key is missing.
+Falta un permiso de Spotify	A Spotify permission is missing
+Falta vincular el reproductor	The player isn't linked yet
+Fijar arriba	Pin to top
+Fila de reproducción	Queue
+Fluify no pudo abrirse en esta PC.	Fluify couldn't open on this PC.
+Fluify se actualizó a la {}	Fluify updated to {}
+Fluify se cierra y se vuelve a abrir en un momento.	Fluify closes and opens again in a moment.
+Fluify sigue abierto. Ciérralo desde el ícono junto al reloj e inténtalo de nuevo.	Fluify is still open. Close it from the icon next to the clock and try again.
+Fluify todavía no muestra ese contenido.	Fluify doesn't show that content yet.
+Fluify usa {} MB de RAM	Fluify uses {} MB of RAM
+Fluify ya no está en esta PC	Fluify is no longer on this PC
+Fluify ya no está, pero quedaron archivos en {}.	Fluify is gone, but some files remain in {}.
+Gracias por probarlo.	Thanks for trying it.
+Guardar	Save
+Guardar en Me gusta	Save to Liked Songs
+Hace más de un mes	Over a month ago
+Hay una versión nueva, la {}	There's a new version, {}
+Historial	History
+Hola, {}	Hello, {}
+Hoy {}	Today {}
+Idioma	Language
+Imagen de la lista	Playlist picture
+Imágenes JPG y PNG	JPG and PNG images
+Iniciar con Windows	Start with Windows
+Iniciar sesión	Log in
+Inicio	Home
+Instalando	Installing
+Instalando…	Installing…
+Instalar	Install
+Instalar Fluify	Install Fluify
+Instalar ahora	Install now
+Instalar la versión {}	Install version {}
+Ir a la descarga	Go to the download
+Ir al artista	Go to artist
+Ir al álbum	Go to album
+Izquierda	Left
+La música viene de Spotify.	The music comes from Spotify.
+La {} está lista para instalar	{} is ready to install
+La última vez no se pudo instalar. Inténtalo de nuevo.	It couldn't be installed last time. Try again.
+Larga	Long
+Las encuentras en Ajustes.	You'll find them in Settings.
+Las {} canciones ya están en {}	All {} songs are already in {}
+Leyendo archivos: {} de {}	Reading files: {} of {}
+Lista	Playlist
+Lista de {}	Playlist by {}
+Lista nueva	New playlist
+Listo	Done
+Listo. Ya puedes volver a Fluify y cerrar esta pestaña.	Done. You can go back to Fluify and close this tab.
+Lo que más escuchas, según Spotify	What you play the most, according to Spotify
+Lo último	Latest
+Lo último de los artistas que sigues	The latest from the artists you follow
+Lo último que sonó en tu cuenta	The last things played on your account
+Maximizar	Maximize
+Me gusta	Liked Songs
+Mezcla lista. Dejé fuera una que ya sonó hoy	Mix ready. I left out one that already played today
+Mezcla lista. Dejé fuera {} que ya sonaron hoy	Mix ready. I left out {} that already played today
+Mezcla sin repetir artista seguido	Mix without the same artist twice in a row
+Mezclar y reproducir	Mix and play
+Mini reproductor	Mini player
+Minimizar	Minimize
+Mirando artistas: {} de {}	Checking artists: {} of {}
+Mirando si ya está…	Checking if it's already there…
+Modo ambiente	Ambient mode
+Modo juego	Game mode
+Más opciones	More options
+Más tarde	Later
+Música	Music
+Negro	Black
+Ninguna	None
+Ninguna canción cumple con esa combinación.	No song matches that combination.
+Ninguna coincide	No matches
+No encontré nada con ese nombre.	I found nothing with that name.
+No estaban en Me gusta	They weren't in Liked Songs
+No está	Not in it
+No está ninguna	None of them in it
+No hay nada con ese nombre. Prueba con el artista.	There's nothing with that name. Try the artist.
+No pude abrir Soloist: {}	I couldn't open Soloist: {}
+No pude abrir el archivo de {}. ¿Se movió o se borró?	I couldn't open the file for {}. Was it moved or deleted?
+No pude abrir el instalador: {}	I couldn't open the installer: {}
+No pude abrir esa imagen. Prueba con otra, en JPG o PNG.	I couldn't open that picture. Try another one, in JPG or PNG.
+No pude buscar una versión nueva	I couldn't check for a new version
+No pude copiar Fluify en {}: {}	I couldn't copy Fluify to {}: {}
+No pude crear el acceso directo del escritorio.	I couldn't create the desktop shortcut.
+No pude crear el acceso directo del menú Inicio.	I couldn't create the Start menu shortcut.
+No pude guardar esa imagen.	I couldn't save that picture.
+No pude guardar tu cuenta: {}	I couldn't save your account: {}
+No pude guardar tu música: {}	I couldn't save your music: {}
+No pude guardar tus etiquetas: {}	I couldn't save your tags: {}
+No pude instalar Soloist: {}	I couldn't install Soloist: {}
+No pude ver cuánto lugar queda en ese disco	I couldn't see how much space that drive has
+No queda lugar en ese disco. Elige otro.	That drive is full. Choose another.
+No reconozco ese enlace de Spotify.	I don't recognize that Spotify link.
+No salió nada en los últimos dos meses, o todavía no sigues a ningún artista en Spotify.	Nothing came out in the last two months, or you don't follow any artist on Spotify yet.
+No se deja manejar desde otras apps	Can't be controlled from other apps
+No se pudo	It didn't work
+No se pudo iniciar sesión. Vuelve a Fluify para ver qué pasó.	Couldn't log in. Go back to Fluify to see what happened.
+No sigue nada	Nothing up next
+No sigue nada. Arrastra canciones hasta aquí.	Nothing up next. Drag songs here.
+No suena nada	Nothing playing
+Nombre de la lista	Playlist name
+Novedades	New releases
+Nueva etiqueta y Enter	New tag, then Enter
+Nueva lista	New playlist
+Ocultar	Hide
+Oculto junto al reloj	Hidden next to the clock
+Ondas con la música	Waves with the music
+Opciones	Options
+Otro programa está usando el puerto 8989. Ciérralo e inténtalo de nuevo.	Another program is using port 8989. Close it and try again.
+Para crear, cambiar o borrar listas, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	To create, change or delete playlists, Spotify asks you to accept once in the browser. Fluify then finishes what you chose.
+Para mostrar las novedades de los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	To show new releases from the artists you follow, Spotify asks for a permission Fluify didn't use before.
+Para mostrar lo que más escuchas y los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	To show what you play the most and the artists you follow, Spotify asks for a permission Fluify didn't use before.
+Para mostrar lo que más escuchas, Spotify pide un permiso que Fluify antes no usaba. Toca el botón, acepta en el navegador y vuelve.	To show what you play the most, Spotify asks for a permission Fluify didn't use before. Press the button, accept in the browser and come back.
+Para que aparezca otro, abre Spotify ahí con tu cuenta.	For another one to appear, open Spotify on it with your account.
+Pasa el mouse por una canción, toca el ícono de etiqueta y pon un nombre, por ejemplo gym o noche.	Hover over a song, press the tag icon and give it a name, like gym or night.
+Pasando la música a {}	Moving the music to {}
+Pasaron cinco minutos sin respuesta de Spotify. Inténtalo de nuevo.	Five minutes went by with no answer from Spotify. Try again.
+Pausar	Pause
+Pausar (espacio)	Pause (space)
+Pon algo a sonar para llenarla.	Play something to fill it.
+Pon una canción, toca el ícono de dispositivos y elige Fluify.	Play a song, press the devices icon and choose Fluify.
+Primero hay que configurar el reproductor de esta PC.	First, set up this PC's player.
+Primero hay que configurar el reproductor.	First, set up the player.
+Primero pon algo a sonar.	Play something first.
+Puesto {}	No. {}
+Pégala aquí. Queda cifrada en esta PC.	Paste it here. It's kept encrypted on this PC.
+Que esté en la misma red wifi que esta PC.	It has to be on the same Wi-Fi network as this PC.
+Queda siempre a la vista.	Always in view.
+Quedan {} libres: no alcanza. Elige otro disco.	{} free: not enough. Choose another drive.
+Quitando los accesos directos	Removing the shortcuts
+Quitar	Remove
+Quitar de Me gusta	Remove from Liked Songs
+Quitar de Tu música	Remove from Your music
+Quitar de esta lista	Remove from this playlist
+Quitar de la fila	Remove from queue
+Quitar de tu biblioteca	Remove from your library
+Qué cambió en Fluify	What's new in Fluify
+Recopilación	Compilation
+Recopilación de {}	Compilation, {}
+Reducir lo que suena	Shrink what's playing
+Renovarlo	Renew it
+Renueva el reproductor	Renew the player
+Repetir	Repeat
+Repitiendo esta canción	Repeating this song
+Repitiendo todo	Repeating everything
+Reproducir	Play
+Reproducir (espacio)	Play (space)
+Reproductor	Player
+Restaurar	Restore
+Resultados de “{}”	Results for “{}”
+Salir	Quit
+Salió de Me gusta	Removed from Liked Songs
+Se abre al acercar el mouse.	Opens when the mouse gets near.
+Se agregaron {} canciones a Tu música	{} songs added to Your music
+Se agregó una canción a Tu música	One song added to Your music
+Se cambia con uno de los temas de vidrio.	Works with one of the glass themes.
+Se cortó la conexión con Soloist.	The connection with Soloist was lost.
+Se instala sola cuando cierres Fluify.	It installs on its own when you close Fluify.
+Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar listas borradas desde la página de tu cuenta.	It leaves your library on all your devices. Anyone else who follows it keeps it. Spotify lets you recover deleted playlists from your account page.
+Seis meses	Six months
+Sencillo	Single
+Sencillo de {}	Single, {}
+Siempre a la vista	Always in view
+Sigue en el navegador…	Continue in the browser…
+Sigue sonando	Now playing
+Siguen el volumen real de la canción	They follow the song's real volume
+Siguiente	Next
+Siguiente (Ctrl + →)	Next (Ctrl + →)
+Sin {}	Without {}
+Solo los íconos.	Only the icons.
+Solo si lo abres tú	Only if you open it
+Soloist es el reproductor oficial de Spotify, sin ventana. Hay que descargarlo una vez y renovarlo cada 90 días.	Soloist is Spotify's official player, without a window. You download it once and renew it every 90 days.
+Soloist no respondió al arrancar.	Soloist didn't respond when starting.
+Soloist se cerró sin decir por qué.	Soloist closed without saying why.
+Soloist ya está instalado. Si venció, descarga la versión nueva.	Soloist is already installed. If it expired, download the new version.
+Sonido	Sound
+Spotify no deja ver las canciones de esta lista desde otras apps, pero puedes escucharla con Reproducir.	Spotify doesn't let other apps see this playlist's songs, but you can listen to it with Play.
+Spotify no devolvió la lista nueva.	Spotify didn't return the new playlist.
+Spotify no lo permite: {}	Spotify doesn't allow it: {}
+Spotify no reconoce ese Client ID. Cópialo de nuevo desde tu panel.	Spotify doesn't recognize that Client ID. Copy it again from your dashboard.
+Spotify no ve el reproductor de esta PC.	Spotify doesn't see this PC's player.
+Spotify no ve el reproductor.	Spotify doesn't see the player.
+Spotify pide renovarlo cada 90 días. Descárgalo ahora y no te quedarás sin música.	Spotify asks to renew it every 90 days. Download it now and you won't run out of music.
+Spotify respondió con un error ({}): {}	Spotify returned an error ({}): {}
+Spotify respondió: {}	Spotify said: {}
+Suelta en una lista	Drop on a playlist
+Suena ahí	Playing there
+Suena aquí	Playing here
+Tamaño de la interfaz	Interface size
+Tema	Theme
+Terminando	Finishing
+Tienes la versión {}	You have version {}
+Tienes la última, la {}	You have the latest, {}
+Toca Continuar. Tu clave y tu cuenta siguen siendo las mismas.	Press Continue. Your key and your account stay the same.
+Toca otra vez para borrarla	Press again to delete it
+Toca una etiqueta para ver solo sus canciones. Tócala otra vez para esconderlas.	Press a tag to see only its songs. Press it again to hide them.
+Todavía no encuentro Soloist en Descargas. Si está en otro lugar, toca Elegir carpeta.	I can't find Soloist in Downloads yet. If it's somewhere else, press Choose folder.
+Todavía no encuentro una versión más nueva en Descargas. Si está en otro lugar, toca Elegir carpeta.	I can't find a newer version in Downloads yet. If it's somewhere else, press Choose folder.
+Todavía no escuchaste nada. Busca una canción arriba.	You haven't played anything yet. Search for a song above.
+Todavía no marcaste ninguna canción. Toca el corazón de una y aparece aquí.	You haven't liked any song yet. Press a song's heart and it shows up here.
+Traer la música	Bring the music here
+Transición entre canciones	Transition between songs
+Transparencia del vidrio	Glass transparency
+Trayendo la música a esta PC	Bringing the music to this PC
+Tu biblioteca	Your library
+Tu contraseña se escribe en la página de Spotify. Fluify nunca la ve.	You type your password on Spotify's page. Fluify never sees it.
+Tu música	Your music
+Tu música de Spotify, liviana	Your Spotify music, light
+Tu música de Spotify, liviana.	Your Spotify music, light.
+Tu música suena aparte: Spotify no permite mezclarla en su fila.	Your music plays apart: Spotify doesn't allow mixing it into its queue.
+Tu música suena solo en esta PC.	Your music only plays on this PC.
+Tu perfil	Your profile
+Tu perfil de Spotify	Your Spotify profile
+Tus listas	Your playlists
+Tus listas y tu música siguen en Spotify.	Your playlists and your music are still on Spotify.
+Un año	One year
+Una baja al terminar y la otra sube. Spotify no permite que se superpongan.	One fades out as it ends and the next fades in. Spotify doesn't allow them to overlap.
+Una canción	One song
+Una canción quedó en Me gusta	One song is in Liked Songs
+Una canción salió de Me gusta	One song left Liked Songs
+Una canción, {}	One song, {}
+Ver	View
+Ver el álbum	View album
+Ver en grande	View large
+Ver la fila (Ctrl + J)	View the queue (Ctrl + J)
+Ver menos	Show less
+Ver todos los resultados	See all results
+Ver {}	See all {}
+Versión {}	Version {}
+Versión {}. No pide permisos de administrador.	Version {}. No administrator permission needed.
+Vidrio blanco	White glass
+Vidrio negro	Black glass
+Volver	Back
+Vuelve a escuchar	Listen again
+Windows no deja escribir en {}. Elige otra carpeta.	Windows won't allow writing to {}. Choose another folder.
+Windows no me dejó borrar el programa. Cierra Fluify e inténtalo de nuevo.	Windows didn't let me delete the program. Close Fluify and try again.
+Windows no me dejó cambiarlo.	Windows didn't let me change it.
+Windows no me está pasando el volumen	Windows isn't giving me the volume
+Windows no pudo cifrar los datos	Windows couldn't encrypt the data
+Windows no tiene dónde reproducir el sonido.	Windows has nowhere to play the sound.
+Ya encontré Soloist en tu PC.	I found Soloist on your PC.
+Ya encontré la versión nueva en tu PC.	I found the new version on your PC.
+Ya estaban en Me gusta	They were already in Liked Songs
+Ya está 1 de {}	1 of {} already in it
+Ya está en esta lista	Already in this playlist
+Ya están todas	All already in it
+Ya están {} de {}	{} of {} already in it
+Ya puedes escuchar	You're ready to listen
+abril	April
+agosto	August
+diciembre	December
+el sistema no da números aleatorios	the system gives no random numbers
+enero	January
+febrero	February
+julio	July
+junio	June
+marzo	March
+mayo	May
+más de {} canciones	over {} songs
+noviembre	November
+octubre	October
+primer álbum	first album
+sencillo o EP	single or EP
+sencillos y EP	singles and EPs
+septiembre	September
+sin código	no code
+un día	a day
+{} MB de RAM, y {} MB el audio	{} MB of RAM, plus {} MB for audio
+{} canciones	{} songs
+{} canciones elegidas	{} songs selected
+{} canciones quedaron en Me gusta	{} songs are in Liked Songs
+{} canciones salieron de Me gusta	{} songs left Liked Songs
+{} canciones salieron de Tu música. Los archivos siguen en tu PC.	{} songs left Your music. The files are still on your PC.
+{} canciones se agregaron a {}	{} songs added to {}
+{} canciones se quitaron de {}	{} songs removed from {}
+{} canciones van a la fila de reproducción	{} songs added to the queue
+{} canciones volvieron a {}	{} songs are back in {}
+{} canciones, {}	{} songs, {}
+{} de {}	{} {}
+{} de {} de {}	{2} {1}, {3}
+{} días	{} days
+{} libres en ese disco	{} free on that drive
+{} quedó fijada arriba	{} is now pinned to the top
+{} salió de Tu música. El archivo sigue en tu PC.	{} left Your music. The file is still on your PC.
+{} salió de la fila	{} left the queue
+{} se agregó a {}	{} added to {}
+{} se quitó de {}	{} removed from {}
+{} va a la fila de reproducción	{} added to the queue
+{} volvió a {}	{} is back in {}
+{} y más	{} and more
+{} ya estaban	{} were already there
+{} ya está en {}	{} is already in {}
+{} ya no está en tu biblioteca	{} is no longer in your library
+{} ya no está fijada	{} is no longer pinned
+{}/{}	{2}/{1}
+{}/{} {}	{2}/{1} {3}
+¿Borrar “{}”?	Delete “{}”?
+¿Desinstalar Fluify?	Uninstall Fluify?
+¿Dónde instalar Fluify?	Where should Fluify be installed?
+¿Dónde quieres escuchar?	Where do you want to listen?
+¿En qué carpeta está Soloist?	Which folder is Soloist in?
+¿En qué carpeta está tu música?	Which folder is your music in?
+¿Quitar “{}”?	Remove “{}”?
+Álbum	Album
+Álbum de {}	Album, {}
+Último mes	Last month
+álbum	album
+álbumes	albums
+Riel	Rail
+Sonido al abrir	Startup sound
+Acompaña la animación del logo	Goes with the logo animation

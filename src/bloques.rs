@@ -1,15 +1,17 @@
 //! Distribución Bloques: el inicio es un mosaico y el reproductor flota abajo.
 
+use crate::tf;
 use crate::fila::queue;
+use crate::idioma::tr;
 use crate::api::{Source, Tile};
-use crate::app::{Act, App, clock};
+use crate::app::{Act, App, List, clock};
 use crate::player::{Item, Phase};
 use crate::ui::*;
 use crate::view::*;
 
 const ROW: f32 = 188.;
 const GAP: f32 = 12.;
-const BODY: u64 = 0xb10c;
+pub const BODY: u64 = 0xb10c;
 
 /// Reparte lugares en una grilla de seis columnas, o de cinco si la ventana es angosta.
 struct Grid {
@@ -81,16 +83,22 @@ fn header(app: &App, ui: &mut U) {
     let logo = 42. + ui.write(66., y, "fluify", b(21.), th.tx, ANY);
     back(app, ui, 24. + logo + 40., y);
     let source = &app.view.place.source;
-    let tabs = [("Inicio", Act::Home, source.is_none()), ("Me gusta", Act::Likes, *source == Some(Source::Liked)),
-        ("Etiquetas", Act::Tags, *source == Some(Source::Tags)),
-        ("Estadísticas", Act::Stats(0), matches!(source, Some(Source::Stats(_)))),
-        ("Novedades", Act::News, *source == Some(Source::News)),
+    let tabs = [(tr("Inicio"), Act::Home, source.is_none()), (tr("Me gusta"), Act::Likes, *source == Some(Source::Liked)),
+        (tr("Etiquetas"), Act::Tags, *source == Some(Source::Tags)),
+        (tr("Estadísticas"), Act::Stats(0), matches!(source, Some(Source::Stats(_)))),
+        (tr("Novedades"), Act::News, *source == Some(Source::News)),
+        (tr("Tu música"), Act::Own, *source == Some(Source::Own)),
     ];
-    let widths: Vec<f32> = tabs.iter().map(|t| ui.measure(t.0, m(15.)) + 44.).collect();
-    let total: f32 = widths.iter().sum::<f32>() + 20.;
-    // En una ventana angosta las pestañas ocupan el lugar del buscador, que queda como un botón.
-    let tight = ui.w < 1320.;
+    let words: f32 = tabs.iter().map(|t| ui.measure(t.0, m(15.))).sum();
+    let count = tabs.len() as f32;
     let left = 24. + logo + 74.;
+    // En una ventana angosta las pestañas ocupan el lugar del buscador, que queda como un botón,
+    // y si hace falta se juntan un poco.
+    let gap = ((ui.w - 184. - left - 8. - 4. * count - words) / count).clamp(12., 40.);
+    let widths: Vec<f32> = tabs.iter().map(|t| ui.measure(t.0, m(15.)) + gap).collect();
+    let total: f32 = widths.iter().sum::<f32>() + 4. * count + 4.;
+    let search = if ui.w < 1500. { 150. } else { 230. };
+    let tight = (ui.w - total) / 2. < (left + 10.).max(search + 150.);
     let mut x = if tight { left + ((ui.w - 24. - 160. - left) - total) / 2. } else { (ui.w - total) / 2. };
     ui.card(rect(x, y - 26., total, 52.), 26., th.sf);
     x += 4.;
@@ -106,7 +114,6 @@ fn header(app: &App, ui: &mut U) {
     if tight {
         button(ui, ui.w - 150., y, 44., LENS, 19., 1.8, th.tx, Some(th.s2), Act::Search);
     } else {
-        let search = if ui.w < 1460. { 150. } else { 230. };
         search_bar(ui, rect(ui.w - 24. - 106. - search, y - 22., search, 44.));
     }
     avatar(app, ui, ui.w - 98., y);
@@ -140,7 +147,7 @@ fn mosaic(app: &App, ui: &mut U, g: &Grid) -> f32 {
         let line = g.at(5, 0, 1, 3);
         enter(app, ui, 2, line, |ui| {
             ui.card(line, 16., ui.theme.sf);
-            ui.write(line.x + 14., line.y + 31., "Fila de reproducción", b(16.), ui.theme.tx, line.w - 20.);
+            ui.write(line.x + 14., line.y + 31., tr("Fila de reproducción"), b(16.), ui.theme.tx, line.w - 20.);
             queue(app, ui, rect(line.x + 10., line.y + 54., line.w - 20., line.h - 62.), 30, BODY ^ 3);
         });
     }
@@ -163,7 +170,7 @@ fn mosaic(app: &App, ui: &mut U, g: &Grid) -> f32 {
         let next = if list { lib.lists.get(l) } else { albums.get(a).copied() };
         if let Some(tile) = next {
             end = end.max(r.bottom() + GAP);
-            enter(app, ui, nth, r, |ui| if list { list_block(ui, r, tile) } else { album_block(app, ui, r, tile) });
+            enter(app, ui, nth, r, |ui| if list { list_block(app, ui, r, tile) } else { album_block(app, ui, r, tile) });
         }
         *(if list { &mut l } else { &mut a }) += 1;
         nth += 1;
@@ -175,7 +182,7 @@ fn mosaic(app: &App, ui: &mut U, g: &Grid) -> f32 {
         for (i, tile) in left.iter().enumerate() {
             let r = g.at(i % each * wide, row + i / each, wide, 1);
             end = r.bottom() + GAP;
-            enter(app, ui, 12, r, |ui| if wide == 2 { list_block(ui, r, tile) } else { album_block(app, ui, r, tile) });
+            enter(app, ui, 12, r, |ui| if wide == 2 { list_block(app, ui, r, tile) } else { album_block(app, ui, r, tile) });
         }
         row += left.len().div_ceil(each);
     }
@@ -188,22 +195,23 @@ fn hero(app: &App, ui: &mut U, r: Rect) {
     let Some(item) = app.now.item.clone() else {
         ui.icon(NOTE, r.right() - r.h * 0.45, r.center().1, 150., 1., fade(th.mu, 0.35));
         let mut y = r.y + 60.;
-        for l in ui.wrap("Elegí algo para escuchar", b(40.), r.w * 0.55, 3) {
+        for l in ui.wrap(tr("Elige algo para escuchar"), b(40.), r.w * 0.55, 3) {
             ui.write(r.x + 28., y, &l, b(40.), th.tx, r.w - 56.);
             y += 46.;
         }
         if !matches!(app.now.phase, Phase::Ready | Phase::Starting) {
-            pill(ui, r.x + 28., r.bottom() - 82., 54., "Configurar el reproductor", None, true, Act::SetUp);
+            pill(ui, r.x + 28., r.bottom() - 82., 54., tr("Configurar el reproductor"), None, true, Act::SetUp);
         }
         return;
     };
     let art = rect(r.right() - r.h, r.y, r.h, r.h);
     ui.hit(id("portada"), art, Act::Grow);
+    ui.grip(id("portada"), Act::Drag(List::Now, 0));
     ui.clipped(r, 16., |ui| {
         playing_cover(app, ui, art, 0., 2, [2., art.x, art.x + art.w * 0.6, 0.]);
     });
     let room = (r.w - r.h * 0.7).max(200.);
-    ui.write(r.x + 28., r.y + 36., if app.now.playing { "Sigue sonando" } else { "En pausa" }, n(15.), th.t2, ANY);
+    ui.write(r.x + 28., r.y + 36., if app.now.playing { tr("Sigue sonando") } else { tr("En pausa") }, n(15.), th.t2, ANY);
     let mut title = b(48.);
     let mut lines = ui.wrap(&item.name, title, room, 9);
     for smaller in [38., 30., 24.] {
@@ -225,7 +233,7 @@ fn hero(app: &App, ui: &mut U, r: Rect) {
     go(ui, id("tocar bloque"), r.x + 57., low, 58., icon, Act::Toggle);
     if !item.album_uri.is_empty() {
         let album = Tile { uri: item.album_uri, name: item.album, note: item.artists, cover: item.cover, ..Tile::default() };
-        pill(ui, r.x + 96., low - 29., 58., "Ver el álbum", None, false, Act::Open(album));
+        pill(ui, r.x + 96., low - 29., 58., tr("Ver el álbum"), None, false, Act::Open(album));
     }
 }
 
@@ -237,7 +245,7 @@ fn likes(app: &App, ui: &mut U, r: Rect) {
     ui.card(r, 16., th.sf);
     ui.fill(r, 16., fade(th.ov, on * 0.5));
     ui.icon(HEART, r.x + 33., r.y + 35., 26., 0., th.g);
-    ui.write(r.x + 58., r.y + 36., "Me gusta", b(23.), th.tx, ANY);
+    ui.write(r.x + 58., r.y + 36., tr("Me gusta"), b(23.), th.tx, ANY);
     crate::menu::new_list(ui, r.right() - 16., r.y + 35.);
     let side = 84.;
     let fits = ((r.w - 32.) / (side + 8.)) as usize;
@@ -256,6 +264,7 @@ fn likes(app: &App, ui: &mut U, r: Rect) {
 fn album_block(app: &App, ui: &mut U, r: Rect, tile: &Tile) {
     let key = id(("bloque", &tile.uri));
     let hot = ui.hit(key, r, Act::Open(tile.clone())) || ui.over(r);
+    list_context(ui, r, tile);
     let on = ui.ease(key, f32::from(u8::from(hot)), 10.);
     ui.clipped(r, 16., |ui| {
         ui.crop = 1. + 0.07 * on;
@@ -270,15 +279,19 @@ fn album_block(app: &App, ui: &mut U, r: Rect, tile: &Tile) {
     let _ = app;
 }
 
-fn list_block(ui: &mut U, r: Rect, tile: &Tile) {
-    stay(ui, id(("lugar bloque", &tile.uri)), r, tile, |ui, r| list_card(ui, r, tile));
+fn list_block(app: &App, ui: &mut U, r: Rect, tile: &Tile) {
+    stay(ui, id(("lugar bloque", &tile.uri)), r, tile, |ui, r| list_card(app, ui, r, tile));
+    if let Some(i) = app.library.lists.iter().position(|l| l.uri == tile.uri) {
+        crate::orden::spot(app, ui, r, i, true);
+    }
 }
 
-fn list_card(ui: &mut U, r: Rect, tile: &Tile) {
+fn list_card(app: &App, ui: &mut U, r: Rect, tile: &Tile) {
     let th = ui.theme;
     let key = id(("bloque", &tile.uri));
     let hot = ui.hit(key, r, Act::Open(tile.clone())) || ui.over(r);
     list_context(ui, r, tile);
+    ui.grip(key, Act::ListLift(tile.clone()));
     let on = ui.ease(key, f32::from(u8::from(hot)), 10.);
     ui.card(r, 16., th.sf);
     let art = rect(r.right() - r.h, r.y, r.h, r.h);
@@ -295,6 +308,9 @@ fn list_card(ui: &mut U, r: Rect, tile: &Tile) {
         y += 27.;
     }
     ui.write(r.x + 20., y + 4., &tile.note, n(14.), th.mu, room);
+    if app.pinned(&tile.uri) {
+        ui.icon(crate::orden::PIN, r.x + 28., r.y + 28., 18., 1.7, th.g);
+    }
     play_corner(ui, key, art.center().0, art.center().1, on, tile);
 }
 
@@ -345,8 +361,8 @@ fn cover_block(app: &App, ui: &mut U, r: Rect) {
         }
         ui.write(r.x + 28., y + 18., &count(app), n(16.), th.t2, room);
         if playable {
-            let wide = pill(ui, r.x + 28., r.bottom() - 82., 54., "Reproducir", Some(PLAY), true, Act::PlayAll);
-            let more = pill(ui, r.x + 38. + wide, r.bottom() - 82., 54., "Mezclar", None, false, Act::Mix);
+            let wide = pill(ui, r.x + 28., r.bottom() - 82., 54., tr("Reproducir"), Some(PLAY), true, Act::PlayAll);
+            let more = mix_button(ui, r.x + 38. + wide, r.bottom() - 82.);
             crate::menu::dots(app, ui, r.x + 74. + wide + more, r.bottom() - 55.);
         } else if own {
             edit_profile(app, ui, r.x + 28., r.bottom() - 82.);
@@ -367,10 +383,11 @@ fn bar(app: &App, ui: &mut U, item: &Item) {
     let mid = 340.;
     let side = (w - mid) / 2.;
     ui.hit(id("portada barra"), rect(r.x + 12., r.y + 8., side - 24., 64.), Act::Grow);
+    ui.grip(id("portada barra"), Act::Drag(List::Now, 0));
     playing_cover(app, ui, rect(r.x + 12., y - 28., 56., 56.), 28., 0, [0.; 4]);
     ui.write(r.x + 82., y - 10., &item.name, m(16.), th.tx, side - 90.);
     match &app.away {
-        Some(a) => ui.write(r.x + 82., y + 12., &format!("En {}", a.device.name), m(14.), th.g, side - 90.),
+        Some(a) => ui.write(r.x + 82., y + 12., &tf!("En {}", a.device.name), m(14.), th.g, side - 90.),
         None => ui.write(r.x + 82., y + 12., &item.artists, n(14.), th.mu, side - 90.),
     };
     let x = r.center().0;

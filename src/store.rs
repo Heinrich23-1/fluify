@@ -1,5 +1,6 @@
 //! Lo que se guarda en disco. Las claves van cifradas con la cuenta de Windows.
 
+use crate::idioma::tr;
 use serde_json::{Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,6 +15,8 @@ pub struct Account {
     pub theme: usize,
     /// Distribución elegida: Riel, Bloques o Escenario.
     pub layout: usize,
+    /// Barra lateral de Riel: 0 se abre sola, 1 queda abierta, 2 queda angosta.
+    pub rail: u8,
     /// No pasar solo al modo juego.
     pub game_off: bool,
     /// Diferencia con la transparencia y el tamaño normales, en puntos.
@@ -21,12 +24,21 @@ pub struct Account {
     pub size: i32,
     pub ambient_off: bool,
     pub waves_off: bool,
+    /// Sin el sonido del comienzo.
+    pub chime_off: bool,
     /// No buscar versiones nuevas de Fluify.
     pub update_off: bool,
     /// Última versión que se intentó instalar sola: no se insiste.
     pub tried: String,
     /// Última versión de la que se vieron los cambios.
     pub seen: String,
+    /// Idioma elegido. Vacío: el de Windows.
+    pub language: String,
+    /// Transición entre canciones: 0 corta, 1 larga, 2 ninguna.
+    pub blend: u8,
+    /// Listas fijadas arriba, y el orden de las demás.
+    pub pins: Vec<String>,
+    pub order: Vec<String>,
 }
 
 pub fn data_dir() -> PathBuf {
@@ -60,6 +72,7 @@ impl Account {
     fn parse(plain: &[u8]) -> Option<Self> {
         let v: Value = serde_json::from_slice(plain).ok()?;
         let text = |key: &str| v[key].as_str().unwrap_or_default().to_owned();
+        let list = |key: &str| v[key].as_array().into_iter().flatten().filter_map(|u| u.as_str().map(str::to_owned)).collect();
         Some(Self {
             client_id: text("client_id"),
             refresh_token: text("refresh_token"),
@@ -67,14 +80,20 @@ impl Account {
             volume: v["volume"].as_u64().map(|n| n.min(100) as u8),
             theme: v["theme"].as_u64().unwrap_or(0) as usize,
             layout: v["layout"].as_u64().unwrap_or(0) as usize,
+            rail: v["rail"].as_u64().unwrap_or(0).min(2) as u8,
             game_off: v["game_off"].as_bool().unwrap_or(false),
             glass: v["glass"].as_i64().unwrap_or(0).clamp(-50, 50) as i32,
             size: v["size"].as_i64().unwrap_or(0).clamp(-20, 40) as i32,
             ambient_off: v["ambient_off"].as_bool().unwrap_or(false),
             waves_off: v["waves_off"].as_bool().unwrap_or(false),
+            chime_off: v["chime_off"].as_bool().unwrap_or(false),
             update_off: v["update_off"].as_bool().unwrap_or(false),
             tried: text("tried"),
             seen: text("seen"),
+            language: text("language"),
+            blend: v["blend"].as_u64().unwrap_or(0).min(2) as u8,
+            pins: list("pins"),
+            order: list("order"),
         })
     }
 
@@ -86,14 +105,20 @@ impl Account {
             "volume": self.volume,
             "theme": self.theme,
             "layout": self.layout,
+            "rail": self.rail,
             "game_off": self.game_off,
             "glass": self.glass,
             "size": self.size,
             "ambient_off": self.ambient_off,
             "waves_off": self.waves_off,
+            "chime_off": self.chime_off,
             "update_off": self.update_off,
             "tried": self.tried,
             "seen": self.seen,
+            "language": self.language,
+            "blend": self.blend,
+            "pins": self.pins,
+            "order": self.order,
         })
         .to_string()
         .into_bytes()
@@ -101,7 +126,7 @@ impl Account {
 
     pub fn save(&self) -> std::io::Result<()> {
         let sealed = crate::sys::protect(&self.encode())
-            .ok_or_else(|| std::io::Error::other("Windows no pudo cifrar los datos"))?;
+            .ok_or_else(|| std::io::Error::other(tr("Windows no pudo cifrar los datos")))?;
         write(&file(), &sealed)
     }
 }
@@ -127,14 +152,20 @@ mod tests {
             volume: Some(40),
             theme: 2,
             layout: 1,
+            rail: 2,
             game_off: true,
             glass: -20,
             size: 15,
             ambient_off: true,
             waves_off: false,
+            chime_off: false,
             update_off: true,
             tried: "0.5.0".into(),
             seen: "0.4.0".into(),
+            language: "pt".into(),
+            blend: 1,
+            pins: vec!["b".into()],
+            order: vec!["b".into(), "a".into()],
         };
         assert_eq!(Account::parse(&a.encode()), Some(a));
         assert_eq!(Account::parse(b"basura"), None);

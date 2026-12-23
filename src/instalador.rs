@@ -2,6 +2,8 @@
 //! instala, y ya instalado sabe actualizarse y desinstalarse. Todo queda en la carpeta
 //! del usuario, así que no pide permisos de administrador.
 
+use crate::idioma::tr;
+use crate::tf;
 use crate::covers::Loader;
 use crate::gpu::Gpu;
 use crate::text::{LOGO, Style};
@@ -126,28 +128,28 @@ fn step(shared: &Shared, at: f32, text: &'static str, slow: bool) {
 }
 
 fn install(shared: &Shared, options: &Options, fresh: bool, slow: bool) -> std::result::Result<(), String> {
-    step(shared, 0.12, "Cerrando Fluify", slow);
+    step(shared, 0.12, tr("Cerrando Fluify"), slow);
     wait_for_caller();
     close_running()?;
-    step(shared, 0.4, "Copiando el programa", slow);
+    step(shared, 0.4, tr("Copiando el programa"), slow);
     let (target, before) = (options.folder.clone(), folder());
     let fail = |e: std::io::Error| match e.kind() {
-        std::io::ErrorKind::PermissionDenied => format!("Windows no deja escribir en {}. Elegí otra carpeta.", target.display()),
-        std::io::ErrorKind::StorageFull => "No queda lugar en ese disco. Elegí otro.".to_owned(),
-        _ => format!("No pude copiar Fluify en {}: {e}", target.display()),
+        std::io::ErrorKind::PermissionDenied => tf!("Windows no deja escribir en {}. Elige otra carpeta.", target.display()),
+        std::io::ErrorKind::StorageFull => tr("No queda lugar en ese disco. Elige otro.").to_owned(),
+        _ => tf!("No pude copiar Fluify en {}: {}", target.display(), e),
     };
     let program = std::env::current_exe().and_then(fs::read).map_err(fail)?;
     fs::create_dir_all(&target).map_err(fail)?;
     replace(&target.join(PROGRAM), &program).map_err(fail)?;
     let notices = concat!(include_str!("../LICENSE"), "\n\n", include_str!("../LICENCIAS-DE-TERCEROS.txt"));
     replace(&target.join(NOTICES), notices.as_bytes()).map_err(fail)?;
-    step(shared, 0.75, if fresh { "Creando los accesos directos" } else { "Terminando" }, slow);
+    step(shared, 0.75, if fresh { tr("Creando los accesos directos") } else { tr("Terminando") }, slow);
     let exe = target.join(PROGRAM);
     if fresh {
         let link = |place: Option<PathBuf>| place.ok_or(()).and_then(|p| shortcut(&p, &exe).map_err(drop));
-        link(menu_link()).map_err(|()| "No pude crear el acceso directo del menú Inicio.".to_owned())?;
+        link(menu_link()).map_err(|()| tr("No pude crear el acceso directo del menú Inicio.").to_owned())?;
         if options.desktop {
-            link(desktop_link()).map_err(|()| "No pude crear el acceso directo del escritorio.".to_owned())?;
+            link(desktop_link()).map_err(|()| tr("No pude crear el acceso directo del escritorio.").to_owned())?;
         }
         sys::start_with_windows(&exe, options.startup);
     } else if sys::starts_with_windows() {
@@ -159,7 +161,7 @@ fn install(shared: &Shared, options: &Options, fresh: bool, slow: bool) -> std::
         // Se vuelven a bajar en la carpeta nueva.
         let _ = fs::remove_dir_all(store::data_dir().join("caratulas"));
     }
-    step(shared, 1., "Listo", slow);
+    step(shared, 1., tr("Listo"), slow);
     if slow {
         std::thread::sleep(Duration::from_millis(450));
     }
@@ -185,14 +187,14 @@ fn clear(folder: &Path) {
 }
 
 fn remove(shared: &Shared, options: &Options) -> std::result::Result<(), String> {
-    step(shared, 0.25, "Cerrando Fluify", true);
+    step(shared, 0.25, tr("Cerrando Fluify"), true);
     close_running()?;
-    step(shared, 0.55, "Sacando los accesos directos", true);
+    step(shared, 0.55, tr("Quitando los accesos directos"), true);
     sys::start_with_windows(Path::new(""), false);
     for link in [menu_link(), desktop_link()].into_iter().flatten() {
         let _ = fs::remove_file(link);
     }
-    step(shared, 0.85, "Borrando el programa", true);
+    step(shared, 0.85, tr("Borrando el programa"), true);
     let _ = std::env::set_current_dir(std::env::temp_dir());
     let target = folder();
     clear(&target);
@@ -207,12 +209,12 @@ fn remove(shared: &Shared, options: &Options) -> std::result::Result<(), String>
         }
     }
     sys::unregister(UNINSTALL);
-    step(shared, 1., "Listo", true);
+    step(shared, 1., tr("Listo"), true);
     if target.join(PROGRAM).exists() {
-        return Err("Windows no me dejó borrar el programa. Cerrá Fluify y probá de nuevo.".into());
+        return Err(tr("Windows no me dejó borrar el programa. Cierra Fluify e inténtalo de nuevo.").into());
     }
     if options.data && store::data_dir().exists() {
-        return Err(format!("Fluify ya no está, pero quedaron archivos en {}.", store::data_dir().display()));
+        return Err(tf!("Fluify ya no está, pero quedaron archivos en {}.", store::data_dir().display()));
     }
     Ok(())
 }
@@ -258,7 +260,7 @@ fn close_running() -> std::result::Result<(), String> {
             return Ok(());
         }
     }
-    Err("Fluify sigue abierto. Cerralo desde el ícono junto al reloj y probá de nuevo.".into())
+    Err(tr("Fluify sigue abierto. Ciérralo desde el ícono junto al reloj e inténtalo de nuevo.").into())
 }
 
 fn known(which: &GUID) -> Option<PathBuf> {
@@ -292,7 +294,7 @@ fn shortcut(link: &Path, program: &Path) -> Result<()> {
             let shell: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
             shell.SetPath(&program)?;
             shell.SetWorkingDirectory(&home)?;
-            shell.SetDescription(w!("Tu música de Spotify, liviana"))?;
+            shell.SetDescription(&HSTRING::from(tr("Tu música de Spotify, liviana")))?;
             shell.SetIconLocation(&program, 0)?;
             shell.cast::<IPersistFile>()?.Save(&HSTRING::from(link), true)
         })();
@@ -431,11 +433,11 @@ pub fn run(task: Task) -> Result<()> {
         let (room_w, room_h) = (desk.right - desk.left, desk.bottom - desk.top);
         let zoom = (GetDpiForSystem() as f32 / 96.).min(room_w as f32 / WIDE).min(room_h as f32 / tall);
         let (w, h) = ((WIDE * zoom) as i32, (tall * zoom) as i32);
-        let title = if task == Task::Remove { w!("Desinstalar Fluify") } else { w!("Instalar Fluify") };
+        let title = HSTRING::from(if task == Task::Remove { tr("Desinstalar Fluify") } else { tr("Instalar Fluify") });
         let window = CreateWindowExW(
             WS_EX_APPWINDOW,
             class,
-            title,
+            &title,
             WS_POPUP | WS_MINIMIZEBOX | WS_SYSMENU,
             desk.left + (room_w - w) / 2,
             desk.top + (room_h - h) / 2,
@@ -489,7 +491,7 @@ pub fn run(task: Task) -> Result<()> {
             // Fuera de `with`: mientras el cuadro está abierto siguen llegando mensajes.
             if with(|win| std::mem::take(&mut win.choosing)) == Some(true) {
                 let start = with(|win| win.options.folder.clone()).unwrap_or_default();
-                if let Some(chosen) = choose_folder(window, &start, "¿Dónde instalar Fluify?") {
+                if let Some(chosen) = choose_folder(window, &start, tr("¿Dónde instalar Fluify?")) {
                     with(|win| {
                         win.options.folder = inside(&chosen);
                         win.free = sys::free_space(&win.options.folder);
@@ -724,12 +726,12 @@ impl Win {
             // Al actualizar, Fluify se abre solo: no hay nada más que tocar.
             let over = self.stage == Stage::Done && !(good && matches!(self.task, Task::Update { .. }));
             let title = match (self.stage, self.task) {
-                (Stage::Done, _) if !self.problem.is_empty() => "No se pudo",
-                (Stage::Done, Task::Remove) => "Fluify ya no está en esta PC",
-                (Stage::Done, Task::Install) => "Ya podés escuchar",
-                (_, Task::Remove) => "Desinstalando",
-                (_, Task::Update { .. }) => "Actualizando Fluify",
-                _ => "Instalando",
+                (Stage::Done, _) if !self.problem.is_empty() => tr("No se pudo"),
+                (Stage::Done, Task::Remove) => tr("Fluify ya no está en esta PC"),
+                (Stage::Done, Task::Install) => tr("Ya puedes escuchar"),
+                (_, Task::Remove) => tr("Desinstalando"),
+                (_, Task::Update { .. }) => tr("Actualizando Fluify"),
+                _ => tr("Instalando"),
             };
             ui.group(work, (0., (1. - work) * 16.), 1., (0., 0.), |ui| {
                 ui.label(x, 300., title, b(32.), th.tx, ANY, Align::Center);
@@ -741,17 +743,17 @@ impl Win {
                     return;
                 }
                 let (note, c) = match (self.problem.as_str(), self.task) {
-                    ("", Task::Remove) => ("Gracias por probarlo.", th.t2),
-                    ("", _) => ("Cuando salga una versión nueva, se actualiza sola.", th.t2),
+                    ("", Task::Remove) => (tr("Gracias por probarlo."), th.t2),
+                    ("", _) => (tr("Cuando salga una versión nueva, se actualiza sola."), th.t2),
                     (e, _) => (e, warning(ui)),
                 };
                 for (i, l) in ui.wrap(note, n(16.), 520., 2).iter().enumerate() {
                     ui.label(x, 336. + i as f32 * 22., l, n(16.), c, ANY, Align::Center);
                 }
                 let (text, icon, act) = match (self.task, self.problem.is_empty()) {
-                    (Task::Install, false) => ("Elegir otra carpeta", None, Act::Again),
-                    (Task::Remove, _) | (_, false) => ("Cerrar", None, Act::Finish),
-                    _ => ("Abrir Fluify", Some(CHECK), Act::Finish),
+                    (Task::Install, false) => (tr("Elegir otra carpeta"), None, Act::Again),
+                    (Task::Remove, _) | (_, false) => (tr("Cerrar"), None, Act::Finish),
+                    _ => (tr("Abrir Fluify"), Some(CHECK), Act::Finish),
                 };
                 centered(ui, x, 390., text, icon, true, act);
             });
@@ -763,17 +765,16 @@ impl Win {
 }
 
 /// Barras de sonido al pie, como un horizonte.
-fn skyline(ui: &mut Ui<Act>, force: f32) {
+pub fn skyline<A: Clone>(ui: &mut Ui<A>, force: f32) {
     let time = ui.time;
     let c = ui.theme.g;
     let count = 60;
     let each = ui.w / count as f32;
     for i in 0..count {
         let k = i as f32;
-        let wave = (time * 1.7 + k * 0.42).sin() * 0.5 + (time * 2.9 - k * 0.23).sin() * 0.3 + (time * 0.8 + k * 1.1).sin() * 0.2;
         // Más bajas al medio, donde está el texto.
         let side = ((k + 0.5) / count as f32 * 2. - 1.).abs();
-        let h = 6. + 70. * force * (0.5 + 0.5 * wave) * mix(0.25, 1., side * side);
+        let h = 6. + 70. * force * crate::view::swell(time, k) * mix(0.25, 1., side * side);
         ui.fill(rect(k * each + 2., ui.h - h, each - 4., h + 4.), 3., fade(c, mix(0.1, 0.34, side)));
     }
 }
@@ -791,22 +792,22 @@ fn place(ui: &mut Ui<Act>, r: Rect, folder: &Path, free: Option<u64>) {
     let hot = ui.hit(key, r, Act::Folder);
     let k = ui.ease(key, f32::from(u8::from(hot)), 16.);
     ui.fill(r, 12., fade(th.ov, 0.45 + 0.55 * k));
-    let change = ui.measure("Cambiar", m(15.));
-    ui.write(r.right() - 18. - change, r.center().1, "Cambiar", m(15.), th.g, ANY);
+    let change = ui.measure(tr("Cambiar"), m(15.));
+    ui.write(r.right() - 18. - change, r.center().1, tr("Cambiar"), m(15.), th.g, ANY);
     let room = r.w - change - 54.;
     let path = shorten(&folder.display().to_string(), |t| ui.measure(t, m(15.)) <= room);
     ui.write(r.x + 18., r.y + 18., &path, m(15.), th.tx, ANY);
     let (note, c) = match free {
-        Some(f) if f < NEEDED => (format!("Quedan {} libres: no alcanza. Elegí otro disco.", amount(f)), warning(ui)),
-        Some(f) => (format!("{} libres en ese disco", amount(f)), th.t2),
-        None => ("No pude ver cuánto lugar queda en ese disco".to_owned(), th.t2),
+        Some(f) if f < NEEDED => (tf!("Quedan {} libres: no alcanza. Elige otro disco.", amount(f)), warning(ui)),
+        Some(f) => (tf!("{} libres en ese disco", amount(f)), th.t2),
+        None => (tr("No pude ver cuánto lugar queda en ese disco").to_owned(), th.t2),
     };
     ui.write(r.x + 18., r.y + 38., &note, n(13.), c, room);
 }
 
 fn amount(bytes: u64) -> String {
     let mb = bytes as f64 / (1024. * 1024.);
-    if mb < 1024. { format!("{mb:.0} MB") } else if mb < 10240. { format!("{:.1} GB", mb / 1024.).replace('.', ",") } else { format!("{:.0} GB", mb / 1024.) }
+    if mb < 1024. { format!("{mb:.0} MB") } else if mb < 10240. { format!("{:.1} GB", mb / 1024.).replace('.', if crate::idioma::now() == "en" { "." } else { "," }) } else { format!("{:.0} GB", mb / 1024.) }
 }
 
 /// Saca carpetas del medio hasta que la ruta entre: importan el disco y el final.
@@ -836,28 +837,28 @@ fn ask_page(ui: &mut Ui<Act>, x: f32, task: Task, options: &Options, free: Optio
         toggle(ui, r.right() - 58., r.y + 9., on, act);
     };
     if removing {
-        ui.label(x, 216., "¿Desinstalar Fluify?", b(32.), th.tx, ANY, Align::Center);
-        ui.label(x, 252., "Tus listas y tu música siguen en Spotify.", n(16.), th.t2, ANY, Align::Center);
-        choice(ui, 288., "Borrar también mi cuenta y mis etiquetas", options.data, Act::Data);
+        ui.label(x, 216., tr("¿Desinstalar Fluify?"), b(32.), th.tx, ANY, Align::Center);
+        ui.label(x, 252., tr("Tus listas y tu música siguen en Spotify."), n(16.), th.t2, ANY, Align::Center);
+        choice(ui, 288., tr("Borrar también mi cuenta y mis etiquetas"), options.data, Act::Data);
     } else {
         ui.label(x, 210., "fluify", b(46.), rgb(0xffffff), ANY, Align::Center);
-        ui.label(x, 246., "Tu música de Spotify, liviana.", n(16.), th.t2, ANY, Align::Center);
+        ui.label(x, 246., tr("Tu música de Spotify, liviana."), n(16.), th.t2, ANY, Align::Center);
         place(ui, rect(x - 235., 272., 470., 54.), &options.folder, free);
-        choice(ui, 332., "Acceso directo en el escritorio", options.desktop, Act::Desktop);
-        choice(ui, 382., "Abrir junto con Windows", options.startup, Act::Startup);
+        choice(ui, 332., tr("Acceso directo en el escritorio"), options.desktop, Act::Desktop);
+        choice(ui, 382., tr("Abrir junto con Windows"), options.startup, Act::Startup);
     }
     if !live {
         return;
     }
     if removing {
-        let yes = ui.measure("Desinstalar", Style { weight: crate::text::Weight::Bold, ..m(16.) }) + 48.;
-        let no = ui.measure("Cancelar", m(16.)) + 48.;
+        let yes = ui.measure(tr("Desinstalar"), Style { weight: crate::text::Weight::Bold, ..m(16.) }) + 48.;
+        let no = ui.measure(tr("Cancelar"), m(16.)) + 48.;
         let left = x - (yes + no + 10.) / 2.;
-        pill(ui, left, 356., 50., "Desinstalar", None, true, Act::Go);
-        pill(ui, left + yes + 10., 356., 50., "Cancelar", None, false, Act::Close);
+        pill(ui, left, 356., 50., tr("Desinstalar"), None, true, Act::Go);
+        pill(ui, left + yes + 10., 356., 50., tr("Cancelar"), None, false, Act::Close);
     } else {
-        centered(ui, x, 440., "Instalar", None, true, Act::Go);
-        ui.label(x, 506., &format!("Versión {}. No pide permisos de administrador.", actualizar::CURRENT), n(13.), th.t2, ANY, Align::Center);
+        centered(ui, x, 440., tr("Instalar"), None, true, Act::Go);
+        ui.label(x, 506., &tf!("Versión {}. No pide permisos de administrador.", actualizar::CURRENT), n(13.), th.t2, ANY, Align::Center);
     }
 }
 

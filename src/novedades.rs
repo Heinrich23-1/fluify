@@ -2,6 +2,7 @@
 //! pedido para esto: hay que mirar artista por artista, así que se hace despacio y se
 //! recuerda medio día.
 
+use crate::idioma::tr;
 use crate::api::{Api, Error, Tile};
 use crate::hora;
 use serde_json::{Value, json};
@@ -96,7 +97,7 @@ impl News {
             let tile = |r: &Release| Tile { note: format!("{}, {}", hora::short(&r.day), r.tile.note), ..r.tile.clone() };
             all.iter().filter(|a| (from..to).contains(&a.0)).map(|a| tile(a.1)).collect::<Vec<_>>()
         };
-        [("Esta semana", group(-DAY, 7 * DAY)), ("Este mes", group(7 * DAY, 30 * DAY)), ("Hace más de un mes", group(30 * DAY, RECENT))]
+        [(tr("Esta semana"), group(-DAY, 7 * DAY)), (tr("Este mes"), group(7 * DAY, 30 * DAY)), (tr("Hace más de un mes"), group(30 * DAY, RECENT))]
             .into_iter()
             .filter(|g| !g.1.is_empty())
             .collect()
