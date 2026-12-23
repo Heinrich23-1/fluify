@@ -2,7 +2,9 @@
 
 use crate::api::{self, Source, Tile, Track};
 use crate::app::{Act, App, Ask, Edit, List, serial};
+use crate::fila::Undo;
 use crate::menu::PLUS;
+use crate::repetidas::LIKES;
 use crate::ui::*;
 use crate::view::*;
 use std::time::{Duration, Instant};
@@ -18,6 +20,8 @@ pub struct Drag {
     pub tracks: Vec<Track>,
     /// Filas de la lista que se está viendo, si salió de ahí.
     pub rows: Vec<usize>,
+    /// Lugar en la fila de reproducción, si salió de ahí.
+    pub line: Option<usize>,
     pub since: Instant,
     /// Dónde se soltó.
     pub at: (f32, f32),
@@ -75,7 +79,7 @@ impl App {
             Act::DropList(tile) => {
                 let tracks = self.land();
                 if !tracks.is_empty() {
-                    self.edit(Edit::Add { tracks, list: tile.uri, name: tile.name });
+                    self.edit(Edit::Add { tracks, list: tile.uri, name: tile.name, old: None });
                 }
             }
             Act::DropLiked => {
@@ -117,7 +121,7 @@ impl App {
         };
         if !tracks.is_empty() {
             self.dropped = None;
-            self.drag = Some(Drag { tracks, rows, since: Instant::now(), at: self.click });
+            self.drag = Some(Drag { tracks, rows, line: None, since: Instant::now(), at: self.click });
             // Las listas llegan de a cincuenta, y acá tienen que estar todas.
             if self.library_pending() {
                 self.more_library();
@@ -170,6 +174,9 @@ impl App {
         });
         if uris.is_empty() {
             return;
+        }
+        if !on {
+            self.undo = Some(Undo::Likes(uris.iter().map(|uri| Track { uri: uri.clone(), ..Track::default() }).collect()));
         }
         for uri in &uris {
             self.likes.insert(uri.clone(), on);
@@ -235,6 +242,9 @@ pub fn picks(app: &App, ui: &mut U) {
 /// Panel con las listas donde soltar, y lo que se lleva pegado al mouse.
 pub fn draw(app: &mut App, ui: &mut U) {
     picks(app, ui);
+    if app.drag.is_some() {
+        app.look_inside();
+    }
     let on = ui.ease(id("arrastre"), f32::from(u8::from(app.drag.is_some())), 14.);
     if on > 0.01 {
         panel(app, ui, on);
@@ -295,23 +305,30 @@ fn panel(app: &App, ui: &mut U, on: f32) {
         ui.write(r.x + 20., r.y + 31., "Soltá en una lista", b(17.), th.tx, ANY);
         let body = rect(r.x + 8., r.y + 54., r.w - 16., r.h - 58.);
         ui.scroll(id("soltar en"), body, |ui, at| {
-            let spot = |ui: &mut U, i: usize, name: &str, act: Act| {
+            let tracks = app.drag.as_ref().or(app.dropped.as_ref()).map_or(&[][..], |d| &d.tracks);
+            app.look_from.set((at / ROW) as usize);
+            let spot = |ui: &mut U, i: usize, name: &str, list: &str, act: Act| {
                 let line = rect(body.x, body.y + i as f32 * ROW - at, body.w, ROW);
                 let hot = ui.target(line, act);
                 let k = ui.ease(id(("soltar", name, i)), f32::from(u8::from(hot)), 18.);
                 ui.fill(line, 12., fade(th.g, 0.18 * k));
                 ui.stroke(line.inset(1.), 11., 1.5, fade(th.g, k));
-                ui.write(line.x + 64., line.center().1, name, m(15.), blend(th.tx, th.g, k), line.w - 76.);
+                let c = blend(th.tx, th.g, k);
+                if list.is_empty() {
+                    ui.write(line.x + 64., line.center().1, name, m(15.), c, line.w - 76.);
+                } else {
+                    crate::repetidas::label(app, ui, line, line.x + 64., name, list, tracks, c);
+                }
                 rect(line.x + 10., line.y + 6., 42., 42.).scaled(1. + 0.08 * k)
             };
-            let art = spot(ui, 0, "Me gusta", Act::DropLiked);
+            let art = spot(ui, 0, "Me gusta", LIKES, Act::DropLiked);
             ui.fill(art, 8., th.g);
             ui.icon(HEART, art.center().0, art.center().1, 20., 0., th.on);
-            let art = spot(ui, 1, "Lista nueva", Act::DropNew);
+            let art = spot(ui, 1, "Lista nueva", "", Act::DropNew);
             ui.fill(art, 8., th.s2);
             ui.icon(PLUS, art.center().0, art.center().1, 20., 1.9, th.tx);
             for (i, tile) in lists.iter().enumerate() {
-                let art = spot(ui, i + 2, &tile.name, Act::DropList((*tile).clone()));
+                let art = spot(ui, i + 2, &tile.name, &tile.uri, Act::DropList((*tile).clone()));
                 ui.cover(art, 8., &tile.cover, 0);
             }
             count as f32 * ROW + 4.

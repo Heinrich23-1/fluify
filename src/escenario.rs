@@ -1,6 +1,7 @@
 //! Distribución Escenario: lo que suena arriba y tres columnas abajo. Al bajar por las
 //! listas, la parte de arriba se achica.
 
+use crate::fila::queue;
 use crate::api::{Source, Tile};
 use crate::app::{Act, App, Ask, clock};
 use crate::player::{Item, Phase};
@@ -30,7 +31,8 @@ pub fn draw(app: &mut App, ui: &mut U) {
     }
     library(app, ui, left);
     center(app, ui, middle);
-    ui.write(right.x + 20., top + 31., "Fila de reproducción", b(18.), ui.theme.tx, ANY);
+    ui.write(right.x + 20., top + 31., "Fila de reproducción", b(18.), ui.theme.tx, side - 70.);
+    crate::fila::opener(app, ui, right.right() - 30., top + 31., 38.);
     queue(app, ui, rect(right.x + 10., top + 56., side - 20., ui.h - top - 56.), 60, BODY ^ 5);
 
     // Botón para achicar o agrandar la parte de arriba.

@@ -21,6 +21,9 @@ Fluify dibuja su propia interfaz con Direct3D 11, sin un navegador adentro, y so
 - **Cuatro temas:** negro, blanco, vidrio negro y vidrio blanco, con transparencia y tamaño ajustables.
 - **Vista grande** con la portada animada.
 - **Arrastrar canciones:** para ordenar una lista o soltarlas en otra. Con `Ctrl` o `Mayús` elegís varias.
+- **Fila de reproducción a la vista:** un panel con todo lo que sigue. Se ordena arrastrando, y ahí mismo sumás o quitás canciones.
+- **Deshacer:** al quitar canciones, un aviso deja volver atrás durante unos segundos.
+- **Sin repetidas:** al agregar una canción, cada lista muestra si ya está.
 - **Cambiar de dispositivo:** pasá la música al teléfono, a un parlante o de vuelta a la PC.
 - **Novedades** de los artistas que seguís, juntas en una página.
 - **Menú en cada canción:** agregarla a una lista, crear una lista nueva, quitarla, sumarla a la fila, darle Me gusta, ir al artista o al álbum y copiar el enlace.
@@ -75,6 +78,8 @@ Para mudarlo a otra carpeta, volvé a abrir el instalador y elegila. Tu sesión,
 | Atajo | Qué hace |
 | --- | --- |
 | `Ctrl` + `K` | Buscar |
+| `Ctrl` + `J` | Abrir o cerrar la fila de reproducción |
+| `Ctrl` + `Z` | Deshacer lo último que quitaste, mientras se ve el aviso |
 | `Espacio` | Reproducir o pausar |
 | `Ctrl` o `Mayús` + clic | Elegir varias canciones |
 | `Ctrl` + `A` | Elegir todas las de la lista |
@@ -142,6 +147,7 @@ Las copias instaladas la encuentran solas. El número de la etiqueta tiene que s
 | `src/player.rs` | Conexión con Soloist |
 | `src/foto.rs` | Recorte de las imágenes para las listas |
 | `src/arrastre.rs`, `src/dispositivos.rs`, `src/novedades.rs` | Arrastrar canciones, cambiar de dispositivo y Novedades |
+| `src/fila.rs`, `src/repetidas.rs` | Fila de reproducción, deshacer y canciones que ya están en una lista |
 | `src/instalador.rs`, `src/actualizar.rs` | Instalador y versiones nuevas |
 | `CAMBIOS.md`, `src/cambios.rs` | Notas de cada versión y la ventana que las muestra |
 | `src/store.rs` | Lo que se guarda, cifrado |
@@ -171,6 +177,9 @@ Fluify draws its own interface with Direct3D 11, with no browser inside, and onl
 - **Four themes:** black, white, black glass and white glass, with adjustable transparency and interface size.
 - **Full view** with animated cover art.
 - **Drag songs** to reorder a playlist or drop them on another one. Hold `Ctrl` or `Shift` to select several.
+- **Queue panel:** see everything that plays next, drag to reorder it, and add or remove songs.
+- **Undo:** after removing songs, a notice lets you bring them back for a few seconds.
+- **No duplicates:** when adding a song, each playlist shows whether it is already there.
 - **Switch devices:** move the music to your phone, a speaker or back to the PC.
 - **New releases** from the artists you follow, on one page (**Novedades**).
 - **Song menu:** add to a playlist, create a playlist, remove from a playlist, add to the queue, like, go to the artist or album, and copy the link.
@@ -208,6 +217,8 @@ Each Soloist version expires after 90 days. To update it, download the new one a
 | Shortcut | Action |
 | --- | --- |
 | `Ctrl` + `K` | Search |
+| `Ctrl` + `J` | Open or close the queue |
+| `Ctrl` + `Z` | Undo the last removal, while the notice is showing |
 | `Space` | Play or pause |
 | `Ctrl` or `Shift` + click | Select several songs |
 | `Ctrl` + `A` | Select the whole list |

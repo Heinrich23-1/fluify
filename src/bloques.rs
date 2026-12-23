@@ -1,5 +1,6 @@
 //! Distribución Bloques: el inicio es un mosaico y el reproductor flota abajo.
 
+use crate::fila::queue;
 use crate::api::{Source, Tile};
 use crate::app::{Act, App, clock};
 use crate::player::{Item, Phase};
@@ -380,7 +381,8 @@ fn bar(app: &App, ui: &mut U, item: &Item) {
     ui.write(x + 128., low, &clock(item.ms), n(14.), th.mu, ANY);
     let end = r.right() - 28.;
     volume(app, ui, end, y, 62.);
-    crate::dispositivos::places(app, ui, end - 116., y, 42.);
-    heart(app, ui, end - 158., y, 42., 21., &item.uri, th.t2);
-    tag_button(app, ui, end - 200., y, 42., 20., as_track(item), th.t2);
+    crate::dispositivos::places(app, ui, end - 156., y, 40.);
+    crate::fila::opener(app, ui, end - 116., y, 40.);
+    heart(app, ui, end - 196., y, 40., 21., &item.uri, th.t2);
+    tag_button(app, ui, end - 236., y, 42., 20., as_track(item), th.t2);
 }

@@ -415,6 +415,50 @@ impl Api {
         Ok(())
     }
 
+    /// Todo lo que hay en una lista, solo los uris.
+    pub fn inside(&self, list: &str) -> Result<Vec<String>> {
+        let path = list_path(list)?;
+        let (mut all, mut offset) = (Vec::new(), 0);
+        loop {
+            let v = self.call("GET", &format!("{path}?limit=100&offset={offset}&fields=next,items(item(uri),track(uri))"), None)?;
+            let uri = |i: &Value| i["item"]["uri"].as_str().or(i["track"]["uri"].as_str()).map(str::to_owned);
+            all.extend(items(&v).iter().filter_map(uri));
+            match next(&v, offset) {
+                Some(n) if n > offset => offset = n,
+                _ => return Ok(all),
+            }
+        }
+    }
+
+    /// Quita canciones y deja en `tracks` cada lugar donde estaban, buscando desde `from`.
+    pub fn take_out(&self, list: &str, tracks: &mut Vec<Track>, mut from: Option<usize>) -> Result<()> {
+        let mut uris: Vec<String> = tracks.iter().map(|t| t.uri.clone()).collect();
+        uris.sort();
+        uris.dedup();
+        if from == Some(0) {
+            tracks.clear();
+        }
+        while let Some(offset) = from {
+            let page = self.page(&Source::Item(list.to_owned()), offset)?;
+            tracks.extend(page.tracks.into_iter().filter(|t| uris.contains(&t.uri)));
+            from = page.next.filter(|n| *n > offset);
+        }
+        tracks.sort_by_key(|t| t.pos);
+        self.remove_from_list(list, &uris)
+    }
+
+    /// Vuelve a poner canciones en los lugares que tenían. Van ordenadas por lugar.
+    pub fn put_back(&self, list: &str, tracks: &[Track]) -> Result<()> {
+        let path = list_path(list)?;
+        for run in tracks.chunk_by(|a, b| a.pos + 1 == b.pos) {
+            for some in run.chunks(100) {
+                let uris: Vec<&str> = some.iter().map(|t| t.uri.as_str()).collect();
+                self.call("POST", &path, Some(&json!({"uris": uris, "position": some[0].pos})))?;
+            }
+        }
+        Ok(())
+    }
+
     /// Cambia de lugar tramos de una lista, uno atrás del otro.
     pub fn move_in_list(&self, list: &str, moves: &[Move]) -> Result<()> {
         let path = list_path(list)?;

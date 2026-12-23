@@ -30,6 +30,10 @@ mod dispositivos;
 #[cfg(windows)]
 mod escenario;
 #[cfg(windows)]
+mod fila;
+#[cfg(windows)]
+mod repetidas;
+#[cfg(windows)]
 mod gpu;
 #[cfg(windows)]
 mod instalador;

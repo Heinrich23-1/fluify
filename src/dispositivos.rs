@@ -266,12 +266,16 @@ impl App {
             self.show_item(Some(item_of(track)));
         }
         self.now.place(playback.ms, playback.playing);
+        if self.line_waits() {
+            self.hold_line();
+        }
         if let Some(api) = self.api.clone().filter(|_| ask) {
             job(move || {
                 let Ok(next) = api.upcoming() else { return };
                 post(move |app| {
                     if app.away.is_some() {
                         app.now.queue = next.into_iter().map(item_of).collect();
+                        app.hold_line();
                     }
                 });
             });

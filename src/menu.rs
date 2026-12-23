@@ -52,6 +52,7 @@ pub fn draw(app: &mut App, ui: &mut U) {
         if app.library_pending() {
             app.more_library();
         }
+        app.look_inside();
         return;
     }
     let Some(track) = menu.tracks.first() else { return };
@@ -292,6 +293,7 @@ fn lists(app: &App, ui: &mut U, menu: &Menu, t: f32) {
             return;
         }
         ui.scroll(id("elegir lista"), body, |ui, at| {
+            app.look_from.set((at / 52.) as usize);
             for (i, tile) in found.iter().enumerate() {
                 let line = rect(body.x, body.y + i as f32 * 52. - at, body.w, 52.);
                 if !ui.visible(line) {
@@ -302,7 +304,7 @@ fn lists(app: &App, ui: &mut U, menu: &Menu, t: f32) {
                 let on = ui.ease(key, f32::from(u8::from(hot)), 18.);
                 ui.fill(line, 10., fade(th.ov, on));
                 ui.cover(rect(line.x + 8., line.y + 7., 38., 38.), 5., &tile.cover, 0);
-                ui.write(line.x + 58., line.center().1, &tile.name, m(15.), th.tx, line.w - 70.);
+                crate::repetidas::label(app, ui, line, line.x + 58., &tile.name, &tile.uri, &menu.tracks, th.tx);
             }
             if new {
                 let line = rect(body.x, body.y + found.len() as f32 * 52. - at, body.w, 52.);
@@ -374,6 +376,6 @@ impl App {
     }
 
     pub fn adding(&self, menu: &Menu, list: &Tile) -> Edit {
-        Edit::Add { tracks: menu.tracks.iter().filter(|t| self.editable_song(&t.uri)).cloned().collect(), list: list.uri.clone(), name: list.name.clone() }
+        Edit::Add { tracks: menu.tracks.iter().filter(|t| self.editable_song(&t.uri)).cloned().collect(), list: list.uri.clone(), name: list.name.clone(), old: None }
     }
 }

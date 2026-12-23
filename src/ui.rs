@@ -440,6 +440,8 @@ pub struct Ui<A> {
     /// Se está arrastrando algo: solo responden los lugares donde soltarlo.
     pub dragging: bool,
     targets: Vec<(Rect, A)>,
+    /// Cuál de esos lugares está bajo el mouse.
+    landing: Option<usize>,
     /// Agranda las portadas dentro de su lugar.
     pub crop: f32,
     /// Listas que se están yendo, y desde cuándo.
@@ -494,6 +496,7 @@ impl<A: Clone> Ui<A> {
             grip: None,
             dragging: false,
             targets: Vec::new(),
+            landing: None,
             crop: 1.,
             leaving: Vec::new(),
             settling: None,
@@ -523,6 +526,7 @@ impl<A: Clone> Ui<A> {
         self.hits.clear();
         self.menus.clear();
         self.grips.clear();
+        self.landing = self.targets.iter().rposition(|t| t.0.has(self.mouse)).filter(|_| self.inside);
         self.targets.clear();
         if self.dragging {
             self.push_scroll();
@@ -1102,7 +1106,8 @@ impl<A: Clone> Ui<A> {
         let area = self.map(r).cut(&self.clips.last().unwrap().area);
         // Lo que se dibujó después tapa a lo anterior.
         self.targets.push((area, act));
-        self.dragging && self.inside && area.has(self.mouse)
+        // Puede haber otro encima, como un panel: manda el que quedó arriba en el cuadro anterior.
+        self.dragging && self.landing == Some(self.targets.len() - 1)
     }
 
     /// Lo que hace el clic derecho en `r`.

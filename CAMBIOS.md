@@ -2,6 +2,14 @@
 
 Fluify muestra estas notas después de actualizarse. Cada versión va con su número, y cada cambio en una línea con su título en negrita.
 
+## 0.5.0
+
+- **La fila a la vista:** un panel a la derecha muestra todo lo que sigue. Se abre y se cierra con su botón o con Ctrl + J.
+- **Ordenar la fila:** arrastrá las canciones para cambiar el orden, sumá otras desde cualquier lista o quitá las que no quieras.
+- **Deshacer:** al quitar canciones de una lista, de la fila o de Me gusta, un aviso deja volver atrás durante unos segundos. También con Ctrl + Z.
+- **Sin repetidas:** al agregar una canción, cada lista te dice si ya está. Si la elegís igual, Fluify te pregunta antes de repetirla.
+- **Arreglado:** en Ajustes ya no se corta el texto del vencimiento del reproductor.
+
 ## 0.4.0
 
 - **Instalador propio:** instala, actualiza y desinstala Fluify sin pedir permisos de administrador.

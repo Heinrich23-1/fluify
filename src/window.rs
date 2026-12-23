@@ -291,6 +291,8 @@ impl Win {
                         VK_LEFT if ctrl => self.app.skip(false),
                         VK_BACK => self.app.act(Act::Back),
                         VK_A if ctrl => self.app.pick_all(),
+                        VK_Z if ctrl && !matches!(self.app.undo, Some(crate::fila::Undo::Again { .. })) => self.app.act(Act::Undo),
+                        VK_J if ctrl => self.app.act(Act::Shelf),
                         _ => return false,
                     }
                     return true;

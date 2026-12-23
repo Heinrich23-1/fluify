@@ -1,11 +1,12 @@
 //! Lo que se ve: piezas comunes, la distribución Riel, la portada grande, el buscador y la configuración.
 
 use crate::api::{self, Source, Tile, Track};
-use crate::app::{Act, App, Ask, CLOSING, Field, List, NOTICE, clock};
+use crate::app::{Act, App, Ask, CLOSING, Field, List, clock};
 use crate::etiquetas::Pick;
 use crate::{hora, login, medidor};
 use crate::player::{self, Item, Phase, Repeat};
 use crate::text::{Style, Weight, style};
+use crate::fila::queue;
 use crate::ui::*;
 use std::time::Duration;
 
@@ -96,6 +97,7 @@ pub fn draw(app: &mut App, ui: &mut U) {
         if app.finder.is_some() {
             finder(app, ui);
         }
+        crate::fila::draw(app, ui);
         banner(app, ui);
         crate::arrastre::draw(app, ui);
         crate::dispositivos::picker(app, ui);
@@ -414,40 +416,6 @@ fn line(app: &App, ui: &mut U, area: Rect, (list, i, name): (List, usize, u64), 
         heart(app, ui, end - 74., y, 44., 19., &t.uri, th.mu);
     }
     ui.label(end, y, &clock(t.ms), n(14.), th.mu, ANY, Align::Right);
-}
-
-/// Lista de lo que sigue.
-pub fn queue(app: &App, ui: &mut U, area: Rect, most: usize, key: u64) {
-    let th = ui.theme;
-    if app.now.queue.is_empty() {
-        for (i, l) in ui.wrap("Poné algo a sonar para llenarla.", n(14.), area.w - 12., 4).iter().enumerate() {
-            ui.write(area.x + 6., area.y + 20. + i as f32 * 20., l, n(14.), th.mu, area.w - 12.);
-        }
-        return;
-    }
-    ui.scroll(key, area, |ui, at| {
-        let count = app.now.queue.len().min(most);
-        let first = (at / 58.) as usize;
-        for (i, q) in app.now.queue.iter().enumerate().take(count).skip(first) {
-            let r = rect(area.x, area.y + i as f32 * 58. - at, area.w, 58.);
-            if r.y > area.bottom() {
-                break;
-            }
-            // Quien estaba más abajo sube cuando avanza la cola.
-            let name = id(("cola", key, i, &q.uri));
-            let hot = ui.hit(name, r, Act::Queue(i));
-            ui.context(r, Act::Menu(as_track(q), false));
-            let on = ui.ease(name, f32::from(u8::from(hot)), 16.);
-            let seen = ui.ease_from(name ^ 7, 0., 1., 7.);
-            ui.group(seen, (0., (1. - seen) * 16.), 1., (0., 0.), |ui| {
-                ui.fill(r, 10., fade(th.ov, on));
-                ui.cover(rect(r.x + 6., r.y + 8., 42., 42.).scaled(1. + 0.08 * on), 5., &q.cover, 0);
-                ui.write(r.x + 60., r.y + 20., &q.name, m(15.), th.tx, r.w - 70.);
-                ui.write(r.x + 60., r.y + 40., &q.artists, n(14.), th.mu, r.w - 70.);
-            });
-        }
-        count as f32 * 58.
-    });
 }
 
 /// Portada de lo que suena, con la salida de la anterior.
@@ -1169,7 +1137,8 @@ pub fn aside(app: &App, ui: &mut U, area: Rect) {
     ui.label(x + w, y + 101., &clock(item.ms), n(14.), th.mu, ANY, Align::Right);
     crate::dispositivos::label(app, ui, area.center().0, y + 102., w - 110.);
     transport(app, ui, area.center().0, y + 147., 64., 12.);
-    ui.write(x, y + 209., "Fila de reproducción", m(15.), th.tx, ANY);
+    let wide = ui.write(x, y + 209., "Fila de reproducción", m(15.), th.tx, ANY);
+    crate::fila::opener(app, ui, x + wide + 24., y + 209., 36.);
     volume(app, ui, x + w, y + 209., 84.);
     let top = y + 230.;
     if area.h > top + 40. {
@@ -1621,8 +1590,11 @@ fn settings(app: &App, ui: &mut U, r: Rect) {
     let mut x = r.x + 20.;
     x += pill(ui, x, y + 46., 42., "Reproductor", None, false, Act::SetUp) + 8.;
     pill(ui, x, y + 46., 42., "Cerrar sesión", None, false, Act::LogOut);
-    let left = app.expires.map(hora::days_to).map(|d| format!("El reproductor vence en {}. ", days(d))).unwrap_or_default();
-    ui.write(r.x + 20., y + 112., &format!("{left}La música viene de Spotify."), n(13.), th.mu, r.w - 40.);
+    // Cada cosa en su renglón: juntas no entran.
+    let left = app.expires.map(hora::days_to).map(|d| format!("El reproductor vence en {}.", days(d)));
+    for (i, text) in left.into_iter().chain(["La música viene de Spotify.".to_owned()]).enumerate() {
+        ui.write(r.x + 20., y + 110. + i as f32 * 20., &text, n(13.), th.mu, r.w - 40.);
+    }
 }
 
 pub fn toggle<A: Clone>(ui: &mut Ui<A>, x: f32, y: f32, on: bool, act: A) {
@@ -1694,10 +1666,13 @@ pub fn swatch(ui: &mut U, r: Rect, i: usize, theme: &Theme, here: bool) {
 
 pub fn notice(app: &App, ui: &mut U) {
     let Some((text, since)) = &app.notice else { return };
-    let t = ui.since(*since, 0., NOTICE.as_secs_f32());
-    let come = curve(OUT, (t / 0.1).min(1.));
-    let leave = ((t - 0.88) / 0.12).clamp(0., 1.);
-    let w = (ui.measure(text, m(15.)) + 38.).min(ui.w - 40.);
+    let t = ui.since(*since, 0., app.notice_time().as_secs_f32());
+    let length = app.notice_time().as_secs_f32() / 2.8;
+    let come = curve(OUT, (t * length / 0.1).min(1.));
+    let leave = ((t - 1. + 0.12 / length) * length / 0.12).clamp(0., 1.);
+    let label = app.undo.as_ref().map_or("", |u| u.label());
+    let back = if label.is_empty() { 0. } else { ui.measure(label, b(15.)) + 36. };
+    let w = (ui.measure(text, m(15.)) + 38. + back).min(ui.w - 40.);
     // Sin tapar el reproductor de Bloques ni la barra de canciones elegidas.
     let bar = if app.account.layout == 1 && app.now.item.is_some() && !app.mini { 74. } else { 0. };
     let picks = if app.picks.is_empty() { 0. } else { 62. };
@@ -1705,7 +1680,16 @@ pub fn notice(app: &App, ui: &mut U) {
     // Quieto entre la entrada y la salida: no hace falta dibujar todo ese rato.
     ui.group(come * (1. - leave), (0., (1. - come) * 20.), 1., (0., 0.), |ui| {
         ui.fill(r, 21., ui.theme.tx);
-        ui.label(r.center().0, r.center().1, text, m(15.), if ui.theme.light { rgb(0xffffff) } else { rgb(0x000000) }, w - 30., Align::Center);
+        let c = if ui.theme.light { rgb(0xffffff) } else { rgb(0x000000) };
+        ui.label(r.center().0 - back / 2., r.center().1, text, m(15.), c, w - 30. - back, Align::Center);
+        if back > 0. {
+            let key = id("deshacer");
+            let spot = rect(r.right() - back - 6., r.y + 5., back, 32.);
+            let hot = ui.hit(key, spot, Act::Undo);
+            let on = ui.ease(key, f32::from(u8::from(hot)), 16.);
+            ui.fill(spot, 16., fade(c, 0.1 + 0.1 * on));
+            ui.label(spot.center().0, spot.center().1, label, b(15.), if ui.theme.light { rgb(0x5bea9c) } else { rgb(0x0a7f49) }, ANY, Align::Center);
+        }
     });
 }
 
