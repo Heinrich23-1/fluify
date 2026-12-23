@@ -54,14 +54,17 @@ pub fn draw(app: &mut App, ui: &mut U) {
         }
         return;
     }
-    let track = &menu.track;
+    let Some(track) = menu.tracks.first() else { return };
+    if menu.tracks.len() > 1 {
+        return many(app, ui, menu, t);
+    }
     let done = |act: Act| Act::Pick(Box::new(act));
     let song = app.editable_song(&track.uri);
     let mut rows: Vec<(&'static str, f32, String, Act)> = vec![(ADD, 1.8, "Agregar a la fila".into(), done(Act::Enqueue(track.clone())))];
     if song {
         rows.push((PLUS, 1.9, "Agregar a una lista".into(), Act::MenuLists));
         if let Some((uri, name)) = &menu.remove {
-            let edit = Edit::Remove { track: track.clone(), list: uri.clone(), name: name.clone() };
+            let edit = Edit::Remove { tracks: vec![track.clone()], list: uri.clone(), name: name.clone() };
             rows.push((TRASH, 1.7, "Quitar de esta lista".into(), done(Act::Edit(edit))));
         }
         let liked = app.liked(&track.uri);
@@ -91,6 +94,35 @@ pub fn draw(app: &mut App, ui: &mut U) {
         ui.line(rect(r.x + 14., r.y + 67., r.w - 28., 1.), th.ln);
         for (i, (icon, line, text, act)) in rows.into_iter().enumerate() {
             row(ui, rect(r.x + 8., r.y + 73. + i as f32 * ROW, r.w - 16., ROW), Some((icon, line)), &text, act);
+        }
+    });
+}
+
+/// Menú de varias canciones elegidas.
+fn many(app: &App, ui: &mut U, menu: &Menu, t: f32) {
+    let th = ui.theme;
+    let all = &menu.tracks;
+    let done = |act: Act| Act::Pick(Box::new(act));
+    let mut rows: Vec<(&'static str, f32, &str, Act)> = vec![
+        (ADD, 1.8, "Agregar a la fila", done(Act::EnqueueAll(all.clone()))),
+        (PLUS, 1.9, "Agregar a una lista", Act::MenuLists),
+    ];
+    if let Some((uri, name)) = &menu.remove {
+        let edit = Edit::Remove { tracks: all.clone(), list: uri.clone(), name: name.clone() };
+        rows.push((TRASH, 1.7, "Quitar de esta lista", done(Act::Edit(edit))));
+    }
+    // Si ya están todas, lo que falta es poder sacarlas.
+    let liked = all.iter().all(|t| app.liked(&t.uri));
+    let text = if liked { "Quitar de Me gusta" } else { "Guardar en Me gusta" };
+    rows.push((HEART, if liked { 0. } else { 1.8 }, text, done(Act::LikeAll(all.clone(), !liked))));
+    let r = place(ui, menu.from, 60. + rows.len() as f32 * ROW);
+    ui.group(t, (0., (1. - t) * -10.), mix(0.96, 1., t), menu.from, |ui| {
+        ui.float(r, 16., th.pop);
+        ui.block(r);
+        ui.write(r.x + 20., r.y + 26., &format!("{} canciones", all.len()), b(16.), th.tx, ANY);
+        ui.line(rect(r.x + 14., r.y + 47., r.w - 28., 1.), th.ln);
+        for (i, (icon, line, text, act)) in rows.into_iter().enumerate() {
+            row(ui, rect(r.x + 8., r.y + 53. + i as f32 * ROW, r.w - 16., ROW), Some((icon, line)), text, act);
         }
     });
 }
@@ -130,7 +162,7 @@ fn list_menu(app: &App, ui: &mut U) {
 /// Botón con texto para crear una lista, con el borde derecho en `right`.
 pub fn new_list(ui: &mut U, right: f32, y: f32) {
     let w = ui.measure("Nueva lista", m(15.)) + 32.;
-    chip(ui, right - w, y - 19., "Nueva lista", None, Act::Ask(Ask::New));
+    chip(ui, right - w, y - 19., "Nueva lista", None, Act::Ask(Ask::New(Vec::new())));
 }
 
 /// Los tres puntitos de la lista que se está viendo.
@@ -152,7 +184,7 @@ pub fn ask(app: &App, ui: &mut U) {
     ui.hit(id("fuera cuadro"), all, Act::AskClose);
     ui.fill(all, 0., fade(rgba(if th.light { 0x00000050 } else { 0x000000a8 }), t));
     let (title, text, yes) = match ask {
-        Ask::New => ("Nueva lista".to_owned(), "", "Crear lista"),
+        Ask::New(_) => ("Nueva lista".to_owned(), "", "Crear lista"),
         Ask::Rename(_) => ("Cambiar nombre".to_owned(), "", "Guardar"),
         Ask::Drop(tile) if app.own(tile) => (
             format!("¿Borrar “{}”?", tile.name),
@@ -274,7 +306,7 @@ fn lists(app: &App, ui: &mut U, menu: &Menu, t: f32) {
             }
             if new {
                 let line = rect(body.x, body.y + found.len() as f32 * 52. - at, body.w, 52.);
-                let edit = Edit::Create { track: Some(menu.track.clone()), name: typed.to_owned() };
+                let edit = Edit::Create { tracks: menu.tracks.clone(), name: typed.to_owned() };
                 row(ui, line, Some((PLUS, 2.)), &format!("Crear “{typed}”"), Act::Pick(Box::new(Act::Edit(edit))));
             }
             count as f32 * 52.
@@ -342,6 +374,6 @@ impl App {
     }
 
     pub fn adding(&self, menu: &Menu, list: &Tile) -> Edit {
-        Edit::Add { track: menu.track.clone(), list: list.uri.clone(), name: list.name.clone() }
+        Edit::Add { tracks: menu.tracks.iter().filter(|t| self.editable_song(&t.uri)).cloned().collect(), list: list.uri.clone(), name: list.name.clone() }
     }
 }

@@ -1,6 +1,10 @@
 //! Estado de la app y lo que hace cada botón. No dibuja: eso está en `view`.
 
-use crate::api::{self, Api, Page, Play, Source, Tile, Track};
+use crate::actualizar::{self, Release};
+use crate::api::{self, Api, Move, Page, Play, Source, Tile, Track};
+use crate::arrastre::Drag;
+use crate::dispositivos::Away;
+use crate::novedades::News;
 use crate::covers::Loaded;
 use crate::foto::Photo;
 use crate::etiquetas::Tags;
@@ -107,25 +111,54 @@ pub enum Act {
     CopyLink(String),
     /// Minimizar, maximizar o cerrar la ventana.
     Window(u8),
+    /// Empieza a llevar una canción, o todas las elegidas.
+    Drag(List, usize),
+    /// Suelta lo que se lleva: adelante de esa fila, en una lista, en Me gusta o en una lista nueva.
+    DropBefore(usize),
+    DropList(Tile),
+    DropLiked,
+    DropNew,
+    LikeAll(Vec<Track>, bool),
+    EnqueueAll(Vec<Track>),
+    /// Menú de las canciones elegidas.
+    PickMenu,
+    Unpick,
+    /// Lista de dispositivos.
+    Devices,
+    /// Lleva la música a otro dispositivo, o la trae a esta PC.
+    SendTo(api::Device),
+    BringBack,
+    News,
+    /// Renovar el reproductor antes de que venza.
+    Renew,
+    /// Cierra el aviso de abajo.
+    Hush,
+    UpdateNow,
+    UpdateAuto,
+    Changes,
+    ChangesClose,
 }
 
 /// Un cambio en las listas de la cuenta.
 #[derive(Clone, Debug)]
 pub enum Edit {
-    Add { track: Track, list: String, name: String },
-    /// Lista nueva, vacía o con una canción adentro.
-    Create { track: Option<Track>, name: String },
+    Add { tracks: Vec<Track>, list: String, name: String },
+    /// Lista nueva, vacía o con canciones adentro.
+    Create { tracks: Vec<Track>, name: String },
     Rename { list: String, name: String },
     Picture { list: String, name: String, photo: Photo },
     /// La saca de la biblioteca.
     Drop { list: String, name: String },
-    Remove { track: Track, list: String, name: String },
+    Remove { tracks: Vec<Track>, list: String, name: String },
+    /// Cambia el orden. `seen`: ya se ve así en la pantalla.
+    Order { list: String, moves: Vec<Move>, seen: bool },
 }
 
 /// Lo que pregunta el cuadro de las listas.
 #[derive(Clone, Debug)]
 pub enum Ask {
-    New,
+    /// Lista nueva, con estas canciones.
+    New(Vec<Track>),
     Rename(Tile),
     Drop(Tile),
     /// Vista previa de la imagen nueva.
@@ -231,6 +264,8 @@ pub struct View {
     pub unfolded: Vec<&'static str>,
     /// Hay más para mostrar si se da un permiso.
     pub partial: bool,
+    /// Cuántas tiene la lista en Spotify.
+    pub total: usize,
     pub since: Instant,
     /// Las respuestas de una vista que ya se cerró traen otro número y se descartan.
     ticket: u64,
@@ -285,7 +320,8 @@ pub struct Tagging {
 
 /// Menú de opciones de una canción.
 pub struct Menu {
-    pub track: Track,
+    /// Una, o todas las elegidas.
+    pub tracks: Vec<Track>,
     pub since: Instant,
     pub from: (f32, f32),
     /// Lista de la que se puede quitar: uri y nombre.
@@ -395,6 +431,39 @@ pub struct App {
     expected: Option<(String, Instant, u64)>,
     volume_sent: Instant,
     slow: Option<Instant>,
+    /// Filas elegidas de la lista que se está viendo, y desde cuál se extiende con Mayús.
+    pub picks: std::collections::BTreeSet<usize>,
+    pub anchor: usize,
+    /// Control y Mayús en el último clic.
+    pub held: (bool, bool),
+    pub drag: Option<Drag>,
+    /// Lo que se acaba de soltar en algún lado, que se achica ahí.
+    pub dropped: Option<Drag>,
+    /// La música suena en otro dispositivo.
+    pub away: Option<Away>,
+    /// Lista de dispositivos abierta: desde cuándo y dónde se tocó.
+    pub picker: Option<(Instant, (f32, f32))>,
+    pub around: Vec<api::Device>,
+    pub around_known: bool,
+    pub news: News,
+    /// Artistas mirados y por mirar.
+    pub looking: Option<(usize, usize)>,
+    pub news_turn: u64,
+    /// Cuándo vence el reproductor, en segundos desde 1970.
+    pub expires: Option<i64>,
+    pub renewing: bool,
+    /// Se cerró el aviso del reproductor o el de la versión nueva.
+    pub hushed: (bool, bool),
+    /// Versión nueva ya bajada.
+    pub update: Option<(Release, std::path::PathBuf)>,
+    pub update_note: String,
+    checked: Option<Instant>,
+    /// Se está por cerrar para instalar la versión nueva.
+    pub updating: Option<Instant>,
+    pub changes: Option<crate::cambios::Open>,
+    /// Hay que cerrar la ventana.
+    pub quit: bool,
+    born: Instant,
 }
 
 type Job = Box<dyn FnOnce() + Send>;
@@ -418,7 +487,7 @@ pub fn post(f: impl FnOnce(&mut App) + Send + 'static) {
 }
 
 /// Dos hilos para la red: una lista lenta no retrasa un clic en reproducir.
-fn job(f: impl FnOnce() + Send + 'static) {
+pub fn job(f: impl FnOnce() + Send + 'static) {
     static QUEUE: Mutex<Option<Sender<Job>>> = Mutex::new(None);
     let mut queue = QUEUE.lock().unwrap();
     let sender = queue.get_or_insert_with(|| {
@@ -436,6 +505,18 @@ fn job(f: impl FnOnce() + Send + 'static) {
                 }
             });
         }
+        tx
+    });
+    let _ = sender.send(Box::new(f));
+}
+
+/// Cambios que tienen que llegar a Spotify en el orden en que se hicieron.
+pub fn serial(f: impl FnOnce() + Send + 'static) {
+    static QUEUE: Mutex<Option<Sender<Job>>> = Mutex::new(None);
+    let mut queue = QUEUE.lock().unwrap();
+    let sender = queue.get_or_insert_with(|| {
+        let (tx, rx) = channel::<Job>();
+        std::thread::spawn(move || rx.into_iter().for_each(|job| job()));
         tx
     });
     let _ = sender.send(Box::new(f));
@@ -472,6 +553,7 @@ impl App {
                 groups: Vec::new(),
                 unfolded: Vec::new(),
                 partial: false,
+                total: 0,
                 since: Instant::now(),
                 ticket: 0,
             },
@@ -533,6 +615,28 @@ impl App {
             expected: None,
             volume_sent: Instant::now(),
             slow: None,
+            picks: Default::default(),
+            anchor: 0,
+            held: (false, false),
+            drag: None,
+            dropped: None,
+            away: None,
+            picker: None,
+            around: Vec::new(),
+            around_known: false,
+            news: News::load(),
+            looking: None,
+            news_turn: 0,
+            expires: None,
+            renewing: false,
+            hushed: (false, false),
+            update: None,
+            update_note: String::new(),
+            checked: None,
+            updating: None,
+            changes: None,
+            quit: false,
+            born: Instant::now(),
             account,
         };
         if !app.account.refresh_token.is_empty() {
@@ -551,10 +655,11 @@ impl App {
         }
         if app.startup {
             // Por si el programa cambió de carpeta.
-            sys::start_with_windows(true);
+            own_startup(true);
         }
         app.start_player();
         app.refresh_setup();
+        app.tell_changes();
         crate::juego::watch(!app.account.game_off);
         app
     }
@@ -582,7 +687,10 @@ impl App {
         if self.slow.is_none_or(|s| s.elapsed() >= Duration::from_secs(3)) {
             self.slow = Some(now);
             if self.step == 2 {
-                self.archive = player::find_download().is_some();
+                self.archive = self.found_player().is_some();
+            }
+            if self.picker.is_some() {
+                self.look_around();
             }
             if self.looks.is_some() {
                 self.measure();
@@ -593,6 +701,7 @@ impl App {
             if self.library.again.is_some_and(|a| a.elapsed() > Duration::from_secs(10)) {
                 self.load_library();
             }
+            self.watch_updates();
             // Al prender la PC la red puede tardar más que Fluify.
             if self.tray && matches!(self.now.phase, Phase::Failed(_)) && self.kept.elapsed() > Duration::from_secs(30) {
                 self.kept = now;
@@ -600,13 +709,19 @@ impl App {
                 self.start_player();
             }
         }
-        let calm = self.step == 0 && self.looks.is_none() && self.finder.is_none() && self.tagging.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none();
+        let calm = self.step == 0 && self.looks.is_none() && self.finder.is_none() && self.tagging.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none() && self.picker.is_none() && self.drag.is_none() && self.changes.is_none();
+        let away = self.follow_away();
+        self.maybe_update(calm);
         if calm && self.now.playing && !self.account.ambient_off && !self.mini && !self.game.on && !self.tray
             && self.ambient.is_none() && self.touched.elapsed() > QUIET
         {
             self.ambient = Some(now);
         }
-        let mut wait = if self.step == 2 || self.looks.is_some() { 3000 } else { 60_000 };
+        let mut wait = if self.step == 2 || self.looks.is_some() || self.picker.is_some() || self.update.is_some() { 3000 } else { 60_000 };
+        wait = wait.min(away.as_millis() as u64 + 1);
+        if let Some(since) = self.updating {
+            wait = wait.min(UPDATING.saturating_sub(since.elapsed()).as_millis() as u64 + 1);
+        }
         if self.now.playing || self.ambient.is_some() {
             wait = wait.min(500);
         }
@@ -631,6 +746,7 @@ impl App {
             self.account.volume = Some(self.now.volume);
             let _ = self.account.save();
         }
+        self.update_on_close();
         // Al soltar el reproductor se cierra también Soloist.
         drop(self);
         std::thread::sleep(Duration::from_millis(150));
@@ -697,7 +813,7 @@ impl App {
             Act::Song(list, i, grow) => self.song(list, i, grow),
             Act::Enqueue(t) => {
                 if self.ready() {
-                    self.player.set("add_to_queue", "uri", t.uri.as_str());
+                    self.line_up(&t.uri);
                     self.say(&format!("{} va a la fila de reproducción", t.name));
                 }
             }
@@ -705,7 +821,7 @@ impl App {
             Act::Queue(i) => {
                 self.ahead = true;
                 for _ in 0..=i {
-                    self.player.say("skip_next");
+                    self.order("skip_next");
                 }
             }
             Act::Grow => self.grow(),
@@ -720,7 +836,7 @@ impl App {
                     Repeat::Context => Repeat::Track,
                     Repeat::Track => Repeat::Off,
                 };
-                self.player.repeat(self.now.repeat);
+                self.repeat_mode();
             }
             Act::Web(url) => sys::open(&url),
             Act::Focus(f) => {
@@ -732,12 +848,14 @@ impl App {
             Act::LogOut => self.log_out(),
             Act::Install => self.install(),
             Act::Later => {
-                self.setup_hidden = true;
+                // Renovar antes de tiempo no apaga nada: el reproductor sigue andando.
+                self.setup_hidden = !std::mem::take(&mut self.renewing);
                 self.refresh_setup();
             }
             Act::SetUp => {
                 self.setup_hidden = false;
                 self.looks = None;
+                self.renewing = self.now.phase == Phase::Ready;
                 self.refresh_setup();
             }
             Act::CopyRedirect => {
@@ -816,7 +934,8 @@ impl App {
                 if !self.mini && self.step == 0 && !track.uri.is_empty() {
                     self.close_tagging();
                     let remove = if here { self.editable_view() } else { None };
-                    self.menu = Some(Menu { track, since: Instant::now(), from: self.click, remove, lists: false });
+                    let tracks = if here && self.picked(&track) { self.chosen() } else { vec![track] };
+                    self.menu = Some(Menu { tracks, since: Instant::now(), from: self.click, remove, lists: false });
                 }
             }
             Act::MenuLists => {
@@ -843,7 +962,7 @@ impl App {
                 self.close_search();
                 let name = if let Ask::Rename(tile) = &ask { tile.name.as_str() } else { "" };
                 self.inputs.insert(Field::List, Input::new(name));
-                self.focus = matches!(ask, Ask::New | Ask::Rename(_)).then_some(Field::List);
+                self.focus = matches!(ask, Ask::New(_) | Ask::Rename(_)).then_some(Field::List);
                 self.ask = Some((ask, Instant::now()));
             }
             Act::Picture(tile) => self.choose(tile),
@@ -890,6 +1009,26 @@ impl App {
                 self.looks = None;
                 self.touched = Instant::now();
             }
+            Act::News => self.show(Place { source: Some(Source::News), title: "Novedades".into(), note: "Lo último de los artistas que seguís".into(), ..Place::home() }),
+            Act::Renew => {
+                sys::open(player::DOWNLOAD_PAGE);
+                (self.hushed.0, self.renewing, self.setup_hidden) = (true, true, false);
+                self.refresh_setup();
+            }
+            Act::Hush => {
+                if self.expiring().is_some() { self.hushed.0 = true } else { self.hushed.1 = true }
+            }
+            Act::UpdateNow => self.update_now(),
+            Act::Changes => self.show_changes(),
+            Act::ChangesClose => self.close_changes(),
+            Act::UpdateAuto => {
+                self.account.update_off = !self.account.update_off;
+                self.checked = None;
+                self.save();
+            }
+            Act::Devices | Act::SendTo(_) | Act::BringBack => self.act_device(act),
+            Act::Drag(..) | Act::DropBefore(_) | Act::DropList(_) | Act::DropLiked | Act::DropNew | Act::LikeAll(..)
+            | Act::EnqueueAll(_) | Act::PickMenu | Act::Unpick => self.act_drag(act),
             Act::Ambient => {
                 self.looks = None;
                 self.ambient = Some(Instant::now());
@@ -903,7 +1042,7 @@ impl App {
                 self.save();
             }
             Act::Startup => {
-                if sys::start_with_windows(!self.startup) {
+                if own_startup(!self.startup) {
                     self.startup = !self.startup;
                 } else {
                     self.say("Windows no me dejó cambiarlo.");
@@ -924,13 +1063,13 @@ impl App {
             });
         })));
         // Tras pedir un permiso más, se vuelve a lo que se estaba mirando.
-        let again = self.denied.is_some() || matches!(self.view.place.source, Some(Source::Stats(_) | Source::Profile));
+        let again = self.denied.is_some() || matches!(self.view.place.source, Some(Source::Stats(_) | Source::Profile | Source::News));
         let back = again.then(|| self.view.place.clone());
         self.open(back.unwrap_or_else(Place::home));
         self.load_library();
     }
 
-    fn save(&mut self) {
+    pub fn save(&mut self) {
         if let Err(e) = self.account.save() {
             self.say(&format!("No pude guardar tu cuenta: {e}"));
         }
@@ -994,6 +1133,11 @@ impl App {
         self.asked.clear();
         self.tagging = None;
         (self.menu, self.denied) = (None, None);
+        (self.away, self.picker, self.drag) = (None, None, None);
+        self.around.clear();
+        self.news = News::default();
+        News::forget();
+        (self.looking, self.news_turn) = (None, self.news_turn + 1);
         (self.list_menu, self.ask) = (None, None);
         self.profile = api::Profile::default();
         self.looks = None;
@@ -1016,7 +1160,11 @@ impl App {
             self.setup_problem = "Falta pegar la clave.".into();
             return;
         }
-        let archive = player::find_download();
+        let archive = self.found_player();
+        if self.renewing && archive.is_none() {
+            self.setup_problem = "Todavía no encuentro una versión más nueva en tu carpeta Descargas.".into();
+            return;
+        }
         if archive.is_none() && !player::installed() {
             self.setup_problem = "Todavía no encuentro el archivo de Soloist en tu carpeta Descargas.".into();
             return;
@@ -1041,7 +1189,10 @@ impl App {
             post(move |app| {
                 app.installing = false;
                 match result {
-                    Ok(()) => app.start_player(),
+                    Ok(()) => {
+                        (app.renewing, app.expires) = (false, None);
+                        app.start_player();
+                    }
                     Err(e) => app.setup_problem = e,
                 }
                 app.refresh_setup();
@@ -1065,6 +1216,8 @@ impl App {
             2
         } else if self.setup_hidden {
             0
+        } else if self.renewing {
+            2
         } else {
             match &self.now.phase {
                 Phase::Ready => 0,
@@ -1092,7 +1245,7 @@ impl App {
                 _ => None,
             };
             if self.step == 2 {
-                self.archive = player::find_download().is_some();
+                self.archive = self.found_player().is_some();
             }
         }
         if self.step != 0 {
@@ -1130,7 +1283,7 @@ impl App {
     }
 
     /// Si la sesión venció vuelve al inicio de sesión; si no, muestra el error.
-    fn failed(&mut self, e: &api::Error) {
+    pub fn failed(&mut self, e: &api::Error) {
         if matches!(e, api::Error::LoggedOut) {
             self.log_out();
             self.setup_problem = e.to_string();
@@ -1273,7 +1426,8 @@ impl App {
 
     fn open(&mut self, place: Place) {
         // El inicio y las etiquetas no se piden como una lista.
-        let local = matches!(place.source, None | Some(Source::Tags));
+        let local = matches!(place.source, None | Some(Source::Tags | Source::News));
+        self.picks.clear();
         self.view = View {
             place,
             tiles: Vec::new(),
@@ -1284,12 +1438,16 @@ impl App {
             groups: Vec::new(),
             unfolded: Vec::new(),
             partial: false,
+            total: 0,
             since: Instant::now(),
             ticket: self.view.ticket + 1,
         };
         self.doomed = None;
         if self.view.place.source == Some(Source::Tags) {
             self.refresh_tags();
+        }
+        if self.view.place.source == Some(Source::News) {
+            self.open_news();
         }
         self.fetch();
     }
@@ -1325,10 +1483,12 @@ impl App {
                     self.ask_likes(&page.tracks);
                 }
                 self.view.next = page.next;
+                self.view.total = page.total;
                 self.view.groups.extend(page.groups);
                 self.view.partial |= page.partial;
                 self.view.tiles.extend(page.tiles);
-                self.view.tracks.extend(page.tracks);
+                let first = self.view.tracks.len();
+                self.view.tracks.extend(page.tracks.into_iter().enumerate().map(|(i, t)| Track { mark: first + i, ..t }));
             }
             Err(e) => {
                 self.view.next = None;
@@ -1352,6 +1512,175 @@ impl App {
         }
     }
 
+    /// Vuelve a pedir la lista, si es la que se está viendo.
+    fn reload(&mut self, list: &str) {
+        if self.view.place.source == Some(Source::Item(list.to_owned())) {
+            self.open(self.view.place.clone());
+        }
+    }
+
+    // ---------- Novedades ----------
+
+    fn open_news(&mut self) {
+        self.view.groups = self.news.groups(hora::now());
+        let Some(api) = self.api.clone().filter(|_| self.looking.is_none()) else { return };
+        self.looking = Some((0, 0));
+        self.news_turn += 1;
+        let turn = self.news_turn;
+        let mut news = self.news.clone();
+        // Hilo propio: con muchos artistas tarda unos minutos.
+        std::thread::spawn(move || {
+            let going = Arc::new(std::sync::atomic::AtomicBool::new(true));
+            let result = news.refresh(&api, |news, done, all| {
+                let (news, on) = (news.clone(), going.clone());
+                post(move |app| {
+                    if app.news_turn == turn {
+                        app.looking = Some((done, all));
+                        app.show_news(news);
+                    } else {
+                        on.store(false, std::sync::atomic::Ordering::Relaxed);
+                    }
+                });
+                going.load(std::sync::atomic::Ordering::Relaxed)
+            });
+            post(move |app| {
+                if app.news_turn != turn {
+                    return;
+                }
+                app.looking = None;
+                app.show_news(news);
+                let here = app.view.place.source == Some(Source::News);
+                match result {
+                    Err(e) if here && e.lacks_permission() => app.view.partial = true,
+                    Err(e) if here => app.view.problem = e.to_string(),
+                    _ => {}
+                }
+            });
+        });
+    }
+
+    fn show_news(&mut self, news: News) {
+        self.news = news;
+        if self.view.place.source == Some(Source::News) {
+            self.view.groups = self.news.groups(hora::now());
+        }
+    }
+
+    // ---------- Vencimiento del reproductor ----------
+
+    fn learn_expiry(&self) {
+        job(|| {
+            let expires = player::expires();
+            post(move |app| app.expires = expires);
+        });
+    }
+
+    /// Días que le quedan al reproductor, si son pocos y todavía no se cerró el aviso.
+    pub fn expiring(&self) -> Option<i64> {
+        self.expires.map(hora::days_to).filter(|d| *d <= EARLY && !self.hushed.0)
+    }
+
+    /// El Soloist que se puede instalar. Al renovar no sirve uno viejo.
+    fn found_player(&self) -> Option<std::path::PathBuf> {
+        if self.renewing { player::find_newer() } else { player::find_download() }
+    }
+
+    // ---------- Versiones nuevas de Fluify ----------
+
+    /// Pregunta al abrir, y después cada doce horas si sigue abierto.
+    fn watch_updates(&mut self) {
+        let due = self.checked.is_none_or(|c| c.elapsed() > Duration::from_secs(12 * 3600));
+        if self.account.update_off || self.update.is_some() || !due {
+            return;
+        }
+        self.checked = Some(Instant::now());
+        // Hilo propio: bajar el instalador puede tardar.
+        std::thread::spawn(|| {
+            let found = actualizar::check();
+            if let Ok(Some(release)) = &found {
+                let version = release.version.clone();
+                post(move |app| app.update_note = format!("Bajando la {version}…"));
+            }
+            let ready = found.map(|r| r.map(|r| (actualizar::download(&r), r)));
+            post(move |app| {
+                app.update_note = match &ready {
+                    Ok(None) => format!("Tenés la última, la {}", actualizar::CURRENT),
+                    Ok(Some((Some(_), r))) => format!("La {} está lista para instalar", r.version),
+                    _ => "No pude buscar una versión nueva".into(),
+                };
+                if matches!(ready, Ok(None)) {
+                    // Ya no hace falta el instalador de la versión que está andando.
+                    let _ = std::fs::remove_dir_all(actualizar::folder());
+                }
+                if let Ok(Some((Some(path), release))) = ready {
+                    app.update = Some((release, path));
+                }
+            });
+        });
+    }
+
+    /// Recién abierto y sin música, la versión nueva se instala sola.
+    fn maybe_update(&mut self, calm: bool) {
+        if self.updating.is_some_and(|u| u.elapsed() >= UPDATING) {
+            if !self.quit {
+                self.launch_update(self.tray, false);
+            }
+            // Si salió bien, la pantalla queda puesta hasta que se cierra la ventana.
+            if !self.quit {
+                self.updating = None;
+            }
+            return;
+        }
+        let Some((release, _)) = &self.update else { return };
+        let early = self.born.elapsed() < Duration::from_secs(60) && self.history.is_empty() && self.finder.is_none();
+        if calm && self.updating.is_none() && !self.now.playing && self.away.is_none() && self.focus.is_none()
+            && (early || self.tray) && self.big.is_none() && !self.game.on && !self.mini
+            && release.version != self.account.tried && crate::instalador::installed_copy()
+        {
+            self.updating = Some(Instant::now());
+        }
+    }
+
+    fn update_now(&mut self) {
+        if crate::instalador::installed_copy() {
+            self.updating = Some(Instant::now());
+        } else {
+            self.launch_update(false, false);
+        }
+    }
+
+    /// Abre el instalador ya bajado y cierra Fluify para que lo reemplace.
+    fn launch_update(&mut self, hidden: bool, closing: bool) {
+        let Some((release, path)) = self.update.take() else { return };
+        self.account.tried.clone_from(&release.version);
+        self.save();
+        if !actualizar::intact(&path, &release) {
+            return self.say("El instalador quedó incompleto. Fluify lo vuelve a bajar la próxima vez.");
+        }
+        let mut program = std::process::Command::new(path);
+        program.arg(format!("{}{}", crate::instalador::AFTER, std::process::id()));
+        if crate::instalador::installed_copy() {
+            program.arg(crate::instalador::UPDATE);
+            if closing {
+                program.arg(crate::instalador::STAY_CLOSED);
+            } else if hidden {
+                program.arg(sys::HIDDEN);
+            }
+        }
+        match program.spawn() {
+            Ok(_) => self.quit = true,
+            Err(e) => self.say(&format!("No pude abrir el instalador: {e}")),
+        }
+    }
+
+    /// Si había música, la versión nueva se instala al cerrar.
+    fn update_on_close(&mut self) {
+        let wanted = self.update.as_ref().is_some_and(|(r, _)| r.version != self.account.tried);
+        if wanted && !self.quit && !self.account.update_off && crate::instalador::installed_copy() {
+            self.launch_update(false, true);
+        }
+    }
+
     // ---------- Etiquetas ----------
 
     fn save_tags(&mut self) {
@@ -1364,6 +1693,7 @@ impl App {
     fn refresh_tags(&mut self) {
         if self.view.place.source == Some(Source::Tags) {
             self.view.tracks = self.tags.chosen();
+            self.picks.clear();
             let tracks = self.view.tracks.clone();
             self.ask_likes(&tracks);
         }
@@ -1388,7 +1718,7 @@ impl App {
             Some((Ask::Picture(tile, photo), _)) => Edit::Picture { list: tile.uri.clone(), name: tile.name.clone(), photo: photo.clone() },
             // Sin nombre no se cierra: falta escribirlo.
             Some(_) if name.is_empty() => return,
-            Some((Ask::New, _)) => Edit::Create { track: None, name },
+            Some((Ask::New(tracks), _)) => Edit::Create { tracks: tracks.clone(), name },
             Some((Ask::Rename(tile), _)) if tile.name == name => return self.close_ask(),
             Some((Ask::Rename(tile), _)) => Edit::Rename { list: tile.uri.clone(), name },
             None => return,
@@ -1430,12 +1760,14 @@ impl App {
         });
     }
 
-    fn edit(&mut self, edit: Edit) {
+    pub fn edit(&mut self, edit: Edit) {
         let Some(api) = self.api.clone() else { return };
-        job(move || {
+        let uris = |tracks: &[Track]| tracks.iter().map(|t| t.uri.clone()).collect::<Vec<_>>();
+        serial(move || {
             let result = match &edit {
-                Edit::Add { track, list, .. } => api.add_to_list(list, &track.uri).map(|()| None),
-                Edit::Remove { track, list, .. } => api.remove_from_list(list, &track.uri).map(|()| None),
+                Edit::Add { tracks, list, .. } => api.add_to_list(list, &uris(tracks)).map(|()| None),
+                Edit::Remove { tracks, list, .. } => api.remove_from_list(list, &uris(tracks)).map(|()| None),
+                Edit::Order { list, moves, .. } => api.move_in_list(list, moves).map(|()| None),
                 Edit::Create { name, .. } => api.create_list(name).map(Some),
                 Edit::Rename { list, name } => api.rename_list(list, name).map(|()| None),
                 Edit::Picture { list, photo, .. } => api.picture(list, &photo.jpeg).map(|()| None),
@@ -1443,8 +1775,19 @@ impl App {
             };
             post(move |app| match result {
                 Ok(new) => app.edited(edit, new),
-                Err(e) if e.lacks_permission() => app.denied = Some((edit, Instant::now())),
-                Err(e) => app.failed(&e),
+                Err(e) => {
+                    let mut edit = edit;
+                    if let Edit::Order { list, seen, .. } = &mut edit {
+                        // No quedó en Spotify: se vuelve a ver el orden de verdad.
+                        *seen = false;
+                        app.reload(list);
+                    }
+                    if e.lacks_permission() {
+                        app.denied = Some((edit, Instant::now()));
+                    } else {
+                        app.failed(&e);
+                    }
+                }
             });
         });
     }
@@ -1453,10 +1796,10 @@ impl App {
     fn edited(&mut self, edit: Edit, new: Option<Tile>) {
         let here = |app: &Self, uri: &str| app.view.place.source == Some(Source::Item(uri.to_owned()));
         match edit {
-            Edit::Create { track, name } => {
+            Edit::Create { tracks, name } => {
                 let Some(mut tile) = new else { return };
                 let list = tile.uri.clone();
-                if let Some(track) = &track {
+                if let Some(track) = tracks.first() {
                     tile.cover.clone_from(&track.cover);
                 }
                 self.library.lists.insert(0, tile.clone());
@@ -1464,12 +1807,11 @@ impl App {
                 if let Some(next) = &mut self.library.more[0] {
                     *next += 1;
                 }
-                match track {
-                    Some(track) => self.edit(Edit::Add { track, list, name }),
-                    None => {
-                        self.say(&format!("Creaste {name}"));
-                        self.act(Act::Open(tile));
-                    }
+                if tracks.is_empty() {
+                    self.say(&format!("Creaste {name}"));
+                    self.act(Act::Open(tile));
+                } else {
+                    self.edit(Edit::Add { tracks, list, name });
                 }
             }
             Edit::Rename { list, name } => {
@@ -1506,18 +1848,39 @@ impl App {
                     self.open(Place::home());
                 }
             }
-            Edit::Add { track, list, name } => {
-                self.say(&format!("{} se agregó a {name}", track.name));
+            Edit::Add { tracks, list, name } => {
+                self.say(&match &tracks[..] {
+                    [one] => format!("{} se agregó a {name}", one.name),
+                    all => format!("{} canciones se agregaron a {name}", all.len()),
+                });
                 if here(self, &list) && self.view.next.is_none() && !self.view.loading {
-                    self.view.tracks.push(track);
+                    for track in tracks {
+                        self.view.tracks.push(Track { pos: self.view.total, mark: usize::MAX - self.view.total, at: 0, ..track });
+                        self.view.total += 1;
+                    }
                 }
             }
-            Edit::Remove { track, list, name } => {
-                self.say(&format!("{} se quitó de {name}", track.name));
+            Edit::Order { list, seen, .. } => {
+                if !seen {
+                    self.reload(&list);
+                }
+            }
+            Edit::Remove { tracks, list, name } => {
+                self.say(&match &tracks[..] {
+                    [one] => format!("{} se quitó de {name}", one.name),
+                    all => format!("{} canciones se quitaron de {name}", all.len()),
+                });
                 if here(self, &list) {
-                    let before = self.view.tracks.len();
-                    self.view.tracks.retain(|t| t.uri != track.uri);
-                    let gone = before - self.view.tracks.len();
+                    self.picks.clear();
+                    let mut gone = 0;
+                    self.view.tracks.retain_mut(|t| {
+                        let out = tracks.iter().any(|o| o.uri == t.uri);
+                        gone += usize::from(out);
+                        t.pos = t.pos.saturating_sub(gone);
+                        !out
+                    });
+                    self.view.total = self.view.total.saturating_sub(gone);
+                    self.settled = Some(Instant::now());
                     self.view.next = self.view.next.map(|n| n.saturating_sub(gone));
                 }
             }
@@ -1546,7 +1909,7 @@ impl App {
         }
         let edit = match self.list_named(&name).or_else(|| self.lists_like().first().copied()) {
             Some(list) => self.adding(menu, list),
-            None => Edit::Create { track: Some(menu.track.clone()), name },
+            None => Edit::Create { tracks: menu.tracks.clone(), name },
         };
         self.act(Act::Pick(Box::new(Act::Edit(edit))));
     }
@@ -1587,7 +1950,7 @@ impl App {
         let liked = !self.liked(&uri);
         self.likes.insert(uri.clone(), liked);
         job(move || {
-            let result = api.set_liked(&uri, liked);
+            let result = api.set_liked(std::slice::from_ref(&uri), liked);
             post(move |app| match result {
                 Ok(()) => app.refresh_liked(),
                 Err(e) => {
@@ -1599,7 +1962,7 @@ impl App {
     }
 
     /// Las primeras de Me gusta, que se ven en el inicio.
-    fn refresh_liked(&mut self) {
+    pub fn refresh_liked(&mut self) {
         let Some(api) = self.api.clone() else { return };
         job(move || {
             if let Ok(page) = api.page(&Source::Liked, 0) {
@@ -1706,7 +2069,10 @@ impl App {
     // ---------- Reproducción ----------
 
     /// Se puede reproducir. Si no, lo dice.
-    fn ready(&mut self) -> bool {
+    pub fn ready(&mut self) -> bool {
+        if self.away.is_some() {
+            return true;
+        }
         if self.now.phase != Phase::Ready {
             self.say("Primero hay que configurar el reproductor.");
         }
@@ -1718,29 +2084,29 @@ impl App {
             if self.rest.is_some() {
                 return self.resume();
             }
-            self.player.say(if self.now.playing { "pause" } else { "play" });
+            self.order(if self.now.playing { "pause" } else { "play" });
         }
     }
 
     pub fn skip(&mut self, ahead: bool) {
-        if self.now.phase == Phase::Ready {
+        if self.now.phase == Phase::Ready || self.away.is_some() {
             self.ahead = ahead;
             if let Some(rest) = &mut self.rest {
                 rest.ms = 0;
                 self.skip_after = ahead;
                 return self.resume();
             }
-            self.player.say(if ahead { "skip_next" } else { "skip_prev" });
+            self.order(if ahead { "skip_next" } else { "skip_prev" });
         }
     }
 
     pub fn seek(&mut self, at: f32) {
         let ms = self.now.item.as_ref().map_or(0, |i| i.ms);
-        if ms > 0 && self.now.phase == Phase::Ready {
+        if ms > 0 && (self.now.phase == Phase::Ready || self.away.is_some()) {
             let to = (f64::from(at.clamp(0., 0.999)) * ms as f64) as u64;
             match &mut self.rest {
                 Some(rest) => rest.ms = to,
-                None => self.player.set("seek", "position_ms", to),
+                None => self.seek_to(to),
             }
             self.now.jump(to);
         }
@@ -1749,7 +2115,13 @@ impl App {
     /// Al arrastrar se mandan pocos avisos; el último (`last`) siempre.
     pub fn volume(&mut self, at: f32, last: bool) {
         let v = (at.clamp(0., 1.) * 100.).round() as u8;
-        if self.now.phase == Phase::Ready && (last || v != self.now.volume) {
+        if self.away.is_some() {
+            self.now.volume = v;
+            // Otro dispositivo tarda más: solo se manda al soltar.
+            if last {
+                self.tell_away("PUT", format!("volume?volume_percent={v}"));
+            }
+        } else if self.now.phase == Phase::Ready && (last || v != self.now.volume) {
             self.now.volume = v;
             if last || self.volume_sent.elapsed() > Duration::from_millis(60) {
                 self.volume_sent = Instant::now();
@@ -1805,7 +2177,10 @@ impl App {
 
     fn set_shuffle(&mut self, on: bool) {
         self.now.shuffle = on;
-        self.player.set("set_shuffle", "enabled", on);
+        match self.away {
+            Some(_) => self.tell_away("PUT", format!("shuffle?state={on}")),
+            None => self.player.set("set_shuffle", "enabled", on),
+        }
     }
 
     fn play_all(&mut self) {
@@ -1819,6 +2194,9 @@ impl App {
     }
 
     fn song(&mut self, list: List, i: usize, grow: bool) {
+        if list == List::View && self.pick(i) {
+            return;
+        }
         let tracks = match list {
             List::View => &self.view.tracks,
             List::Liked => &self.library.liked,
@@ -1838,7 +2216,7 @@ impl App {
         };
         self.close_search();
         self.play(what, Some(chosen));
-        if grow && self.now.phase == Phase::Ready {
+        if grow && (self.now.phase == Phase::Ready || self.away.is_some()) {
             self.grow();
         }
     }
@@ -1849,8 +2227,13 @@ impl App {
         self.play_from(what, first, 0);
     }
 
+    /// Lo que se ve es lo de la vez pasada: todavía no sonó nada.
+    pub fn resting(&self) -> bool {
+        self.rest.is_some()
+    }
+
     /// Sigue con lo de la vez pasada.
-    fn resume(&mut self) {
+    pub fn resume(&mut self) {
         if let Some(last) = self.rest.take() {
             self.heard.insert(last.track.uri.clone(), hora::now());
             self.play_from(last.what, Some(last.track), last.ms);
@@ -1862,6 +2245,9 @@ impl App {
         self.kept = Instant::now();
         if let Some(rest) = &self.rest {
             return rest.save();
+        }
+        if self.away.is_some() {
+            return;
         }
         if let (Some(item), None, Phase::Ready) = (&self.now.item, &self.expected, &self.now.phase) {
             let track = crate::view::as_track(item);
@@ -1879,6 +2265,16 @@ impl App {
         self.expected = first.as_ref().map(|t| (t.uri.clone(), Instant::now(), from));
         self.rest = None;
         self.source = Some(what.clone());
+        if let Some(away) = &self.away {
+            let id = away.device.id.clone();
+            if let Some(t) = first {
+                self.show_item(Some(item_of(t)));
+                self.now.place(from, true);
+            }
+            self.expected = None;
+            self.do_away(move |api| api.play(&id, &what, from));
+            return;
+        }
         if let Some(t) = first {
             self.show_item(Some(item_of(t)));
             self.now.jump(from);
@@ -1912,6 +2308,9 @@ impl App {
     }
 
     fn player_changed(&mut self, now: Now) {
+        if self.away_holds(&now) {
+            return;
+        }
         let item = now.item.clone();
         let before = std::mem::replace(&mut self.now, now);
         let uri = item.as_ref().map_or("", |i| i.uri.as_str());
@@ -1936,12 +2335,15 @@ impl App {
                 self.setup_hidden = false;
                 self.setup_problem.clear();
                 self.player.say("get_queue");
+                if self.expires.is_none() {
+                    self.learn_expiry();
+                }
             }
             self.refresh_setup();
         }
     }
 
-    fn show_item(&mut self, new: Option<player::Item>) {
+    pub fn show_item(&mut self, new: Option<player::Item>) {
         if new == self.now.item {
             return;
         }
@@ -1981,7 +2383,11 @@ impl App {
 
     /// Escape cierra lo que esté más arriba.
     pub fn escape(&mut self) {
-        if self.denied.is_some() {
+        if self.drag.is_some() {
+            self.drag = None;
+        } else if self.changes.is_some() {
+            self.close_changes();
+        } else if self.denied.is_some() {
             self.denied = None;
         } else if self.ask.is_some() {
             self.close_ask();
@@ -1991,8 +2397,12 @@ impl App {
             self.close_tagging();
         } else if self.finder.is_some() {
             self.close_search();
+        } else if self.picker.is_some() {
+            self.picker = None;
         } else if self.looks.is_some() {
             self.looks = None;
+        } else if !self.picks.is_empty() && self.big.is_none() {
+            self.picks.clear();
         } else {
             self.shrink();
         }
@@ -2022,7 +2432,12 @@ pub const NOTICE: Duration = Duration::from_millis(2800);
 const LEAVING: Duration = Duration::from_millis(1100);
 pub const CLOSING: Duration = Duration::from_millis(560);
 
-fn item_of(t: Track) -> player::Item {
+/// Que Windows abra, o no, este mismo programa.
+fn own_startup(on: bool) -> bool {
+    std::env::current_exe().is_ok_and(|program| sys::start_with_windows(&program, on))
+}
+
+pub fn item_of(t: Track) -> player::Item {
     player::Item {
         uri: t.uri,
         name: t.name,
@@ -2034,6 +2449,11 @@ fn item_of(t: Track) -> player::Item {
         ms: t.ms,
     }
 }
+
+/// Lo que se ve el aviso antes de cerrarse para actualizar.
+const UPDATING: Duration = Duration::from_millis(1600);
+/// Con cuántos días de anticipación se avisa que vence el reproductor.
+const EARLY: i64 = 7;
 
 fn play_on_device(api: &Api, known: Option<String>, what: &Play, from: u64) -> Result<String, api::Error> {
     if let Some(id) = known

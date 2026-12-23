@@ -52,7 +52,7 @@ pub fn track_from(v: &Value) -> Track {
         artist: v["artista"][0].as_str().zip(v["artista"][1].as_str()).map(|(u, n)| (u.to_owned(), n.to_owned())),
         cover: text("portada"),
         ms: v["ms"].as_u64().unwrap_or(0),
-        at: 0,
+        ..Track::default()
     }
 }
 
@@ -119,7 +119,7 @@ impl Tags {
         if on {
             tag.tracks.push(track.uri.clone());
             if !self.tagged(&track.uri) {
-                self.tracks.push(Track { at: 0, ..track.clone() });
+                self.tracks.push(Track { at: 0, pos: 0, mark: 0, ..track.clone() });
             }
         }
         self.tidy();

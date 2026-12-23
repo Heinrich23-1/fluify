@@ -34,6 +34,17 @@ pub fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
+/// Cuántos días faltan, redondeado para arriba. Cero si ya pasó.
+pub fn days_to(at: i64) -> i64 {
+    ((at - now()).max(0) + DAY - 1) / DAY
+}
+
+/// "23/12", de una fecha como la da Spotify: `2026-12-23`.
+pub fn short(iso: &str) -> String {
+    let part = |at: std::ops::Range<usize>| iso.get(at).unwrap_or_default().trim_start_matches('0').to_owned();
+    format!("{}/{}", part(8..10), part(5..7))
+}
+
 /// Si pasó en el día de hoy de esta PC.
 pub fn today(at: i64) -> bool {
     same_day(at, now(), crate::sys::utc_offset())

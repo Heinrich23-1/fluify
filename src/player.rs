@@ -83,6 +83,12 @@ impl Now {
         self.anchor = Some((ms as f64, Instant::now(), speed));
     }
 
+    /// Posición y estado de algo que suena en otro dispositivo.
+    pub fn place(&mut self, ms: u64, playing: bool) {
+        (self.playing, self.buffering) = (playing, false);
+        self.anchor = Some((ms as f64, Instant::now(), f64::from(u8::from(playing))));
+    }
+
     fn set_position(&mut self, v: &Value) {
         let Some(ms) = v["position_ms"].as_f64() else {
             return;
@@ -289,6 +295,36 @@ fn program() -> PathBuf {
 
 pub fn installed() -> bool {
     program().is_file()
+}
+
+/// Spotify hace que cada versión de Soloist deje de andar a los 90 días de armada.
+const LIFE: i64 = 90 * 86_400;
+
+/// Cuándo vence el Soloist instalado, en segundos desde 1970.
+pub fn expires() -> Option<i64> {
+    let mut ask = Command::new(program());
+    ask.arg("--version").stdin(Stdio::null()).stderr(Stdio::null());
+    crate::sys::hide_console(&mut ask);
+    let said = ask.output().ok()?;
+    let built = built(&String::from_utf8_lossy(&said.stdout), crate::hora::now()).or_else(|| {
+        // Si no se entiende lo que dice, cuenta desde que se instaló.
+        let since = fs::metadata(program()).and_then(|m| m.modified()).ok()?;
+        Some(since.duration_since(UNIX_EPOCH).ok()?.as_secs() as i64)
+    })?;
+    Some(built + LIFE)
+}
+
+/// La fecha en que se armó, de "soloist 2.1.1.6 build 1797984082 (20261223) (gf827bc67b2)".
+fn built(said: &str, now: i64) -> Option<i64> {
+    let day = |n: &str| crate::hora::parse(&format!("{}-{}-{}T00:00:00", &n[..4], &n[4..6], &n[6..]));
+    let numbers = said.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| w.bytes().all(|b| b.is_ascii_digit()));
+    let read = |n: &str| match n.len() {
+        10 => n.parse().ok(),
+        8 => Some(day(n)),
+        _ => None,
+    };
+    // Tiene que ser una fecha posible: ni de antes de Soloist ni del futuro.
+    numbers.filter_map(read).find(|at| (1_735_689_600..now + 2 * 86_400).contains(at))
 }
 
 enum End {
@@ -508,6 +544,13 @@ fn session(
     }
 }
 
+/// Un Soloist en Descargas más nuevo que el instalado.
+pub fn find_newer() -> Option<PathBuf> {
+    let changed = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok();
+    let since = changed(&program());
+    find_download().filter(|p| changed(p) > since)
+}
+
 /// El Soloist más nuevo en Descargas, si está: el zip, o la carpeta si ya se descomprimió.
 pub fn find_download() -> Option<PathBuf> {
     let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
@@ -582,6 +625,15 @@ fn holder(folder: &Path, depth: u32) -> Option<PathBuf> {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn sabe_cuando_se_armo_soloist() {
+        let now = 1_798_026_600;
+        assert_eq!(built("soloist 2.1.1.6 build 1797984082 (20261223) (gf827bc67b2) (windows/x86_64)", now), Some(1_797_984_082));
+        assert_eq!(built("soloist 3.0 (20261201)", now), Some(1_796_083_200));
+        assert_eq!(built("soloist 3.0 (g12345678)", now), None);
+        assert_eq!(built("build 9999999999", now), None);
+    }
 
     #[test]
     fn sigue_los_avisos_del_reproductor() {

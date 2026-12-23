@@ -36,7 +36,7 @@ Después de esto ya no necesitás tener Spotify abierto.
 
 ## Si algo no anda
 
-**Dejó de sonar después de un tiempo.** Cada versión de Soloist vence a los 90 días. Bajá la nueva, dejala en Descargas y, en Fluify, entrá en Apariencia > Ajustes > **Reproductor**.
+**Dejó de sonar después de un tiempo.** Cada versión de Soloist vence a los 90 días. Fluify avisa unos días antes: tocá **Renovarlo** y seguí los dos pasos. También podés hacerlo desde Apariencia > Ajustes > **Reproductor**.
 
 **Fluify no aparece entre los dispositivos.** Fijate que las dos partes estén en la misma red y con la misma cuenta. Si Windows pregunta por el firewall, permití el acceso en redes privadas.
 
@@ -44,4 +44,8 @@ Después de esto ya no necesitás tener Spotify abierto.
 
 **Pide un permiso al cambiar una lista, o al ver las estadísticas o tu perfil.** Tocá **Dar permiso** y aceptalo en el navegador. Es una sola vez.
 
-**Quiero borrar todo.** Desde Ajustes, apagá **Iniciar con Windows** y tocá **Cerrar sesión**. Después cerrá Fluify y borrá la carpeta `%LOCALAPPDATA%\Fluify`. También podés quitarle el acceso desde [las apps de tu cuenta de Spotify](https://www.spotify.com/account/apps/).
+**No aparece un parlante o el teléfono.** Abrí Spotify en ese dispositivo con tu cuenta y volvé a tocar el ícono de dispositivos. Spotify no deja manejar algunos equipos desde otras apps.
+
+**No quiero que se actualice sola.** Apagá **Actualizar Fluify** en Apariencia > Ajustes.
+
+**Quiero borrar todo.** Desinstalá Fluify desde la lista de aplicaciones de Windows y marcá **Borrar también mi cuenta y mis etiquetas**. También podés quitarle el acceso desde [las apps de tu cuenta de Spotify](https://www.spotify.com/account/apps/).

@@ -83,10 +83,14 @@ fn header(app: &App, ui: &mut U) {
     let tabs = [("Inicio", Act::Home, source.is_none()), ("Me gusta", Act::Likes, *source == Some(Source::Liked)),
         ("Etiquetas", Act::Tags, *source == Some(Source::Tags)),
         ("Estadísticas", Act::Stats(0), matches!(source, Some(Source::Stats(_)))),
+        ("Novedades", Act::News, *source == Some(Source::News)),
     ];
     let widths: Vec<f32> = tabs.iter().map(|t| ui.measure(t.0, m(15.)) + 44.).collect();
     let total: f32 = widths.iter().sum::<f32>() + 20.;
-    let mut x = (ui.w - total) / 2.;
+    // En una ventana angosta las pestañas ocupan el lugar del buscador, que queda como un botón.
+    let tight = ui.w < 1320.;
+    let left = 24. + logo + 74.;
+    let mut x = if tight { left + ((ui.w - 24. - 160. - left) - total) / 2. } else { (ui.w - total) / 2. };
     ui.card(rect(x, y - 26., total, 52.), 26., th.sf);
     x += 4.;
     for ((name, act, here), w) in tabs.into_iter().zip(widths) {
@@ -98,8 +102,12 @@ fn header(app: &App, ui: &mut U) {
         ui.label(r.center().0, y, name, m(15.), blend(th.mu, th.tx, on), ANY, Align::Center);
         x += w + 4.;
     }
-    let search = if ui.w < 1360. { 150. } else { 260. };
-    search_bar(ui, rect(ui.w - 24. - 106. - search, y - 22., search, 44.));
+    if tight {
+        button(ui, ui.w - 150., y, 44., LENS, 19., 1.8, th.tx, Some(th.s2), Act::Search);
+    } else {
+        let search = if ui.w < 1460. { 150. } else { 230. };
+        search_bar(ui, rect(ui.w - 24. - 106. - search, y - 22., search, 44.));
+    }
     avatar(app, ui, ui.w - 98., y);
     button(ui, ui.w - 46., y, 44., SLIDERS, 20., 1.8, th.tx, Some(th.s2), Act::Looks);
 }
@@ -360,14 +368,19 @@ fn bar(app: &App, ui: &mut U, item: &Item) {
     ui.hit(id("portada barra"), rect(r.x + 12., r.y + 8., side - 24., 64.), Act::Grow);
     playing_cover(app, ui, rect(r.x + 12., y - 28., 56., 56.), 28., 0, [0.; 4]);
     ui.write(r.x + 82., y - 10., &item.name, m(16.), th.tx, side - 90.);
-    ui.write(r.x + 82., y + 12., &item.artists, n(14.), th.mu, side - 90.);
+    match &app.away {
+        Some(a) => ui.write(r.x + 82., y + 12., &format!("En {}", a.device.name), m(14.), th.g, side - 90.),
+        None => ui.write(r.x + 82., y + 12., &item.artists, n(14.), th.mu, side - 90.),
+    };
     let x = r.center().0;
     transport(app, ui, x, y - 8., 46., 4.);
     let low = y + 25.;
     ui.label(x - 128., low, &clock(app.now.position_ms()), n(14.), th.mu, ANY, Align::Right);
     progress(app, ui, rect(x - 118., low - 9., 236., 18.));
     ui.write(x + 128., low, &clock(item.ms), n(14.), th.mu, ANY);
-    volume(app, ui, r.right() - 28., y, 90.);
-    heart(app, ui, r.right() - 28. - 90. - 60., y, 44., 22., &item.uri, th.t2);
-    tag_button(app, ui, r.right() - 28. - 90. - 104., y, 44., 21., as_track(item), th.t2);
+    let end = r.right() - 28.;
+    volume(app, ui, end, y, 62.);
+    crate::dispositivos::places(app, ui, end - 116., y, 42.);
+    heart(app, ui, end - 158., y, 42., 21., &item.uri, th.t2);
+    tag_button(app, ui, end - 200., y, 42., 20., as_track(item), th.t2);
 }

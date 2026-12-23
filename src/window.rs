@@ -137,7 +137,7 @@ impl Win {
         self.ui.leaving.clone_from(&self.app.leaving);
         self.ui.settle(self.app.settled);
         self.ui.clear = 0.5 + self.app.account.glass as f32 / 100.;
-        medidor::follow(self.app.now.pid, self.app.now.playing && !self.app.account.waves_off && !self.app.game.on);
+        medidor::follow(self.app.now.pid, self.app.now.playing && self.app.away.is_none() && !self.app.account.waves_off && !self.app.game.on);
         if self.app.game.on {
             juego::draw(&self.app, &mut self.ui);
         } else if self.app.mini {
@@ -237,8 +237,24 @@ impl Win {
             if !from_search && self.app.finder.is_none() && self.app.step == 0 {
                 self.app.focus = None;
             }
+            if let Act::Song(..) = act {
+                // SAFETY: consulta simple del teclado.
+                let held = |key: VIRTUAL_KEY| unsafe { GetKeyState(key.0.into()) } < 0;
+                self.app.held = (held(VK_CONTROL), held(VK_SHIFT));
+            }
             self.app.act(act);
         }
+        self.dirty = true;
+    }
+
+    /// Suelta lo que se arrastra, donde esté el mouse.
+    fn land(&mut self) {
+        let act = self.ui.drop();
+        self.app.click = self.ui.mouse;
+        if let Some(act) = act {
+            self.app.act(act);
+        }
+        self.app.drag = None;
         self.dirty = true;
     }
 
@@ -256,7 +272,12 @@ impl Win {
             return true;
         }
         match key {
-            VK_ESCAPE => self.app.escape(),
+            VK_ESCAPE => {
+                self.app.escape();
+                if self.ui.dragging {
+                    self.ui.drop();
+                }
+            }
             VK_RETURN => self.app.enter(),
             VK_UP | VK_DOWN if self.app.finder.is_some() => {
                 self.app.search_key(if key == VK_UP { -1 } else { 1 });
@@ -269,6 +290,7 @@ impl Win {
                         VK_RIGHT if ctrl => self.app.skip(true),
                         VK_LEFT if ctrl => self.app.skip(false),
                         VK_BACK => self.app.act(Act::Back),
+                        VK_A if ctrl => self.app.pick_all(),
                         _ => return false,
                     }
                     return true;
@@ -418,6 +440,12 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
                 let _ = unsafe { TrackMouseEvent(&mut ask) };
             }
             win.slide(false);
+            if let Some(act) = win.ui.pull() {
+                win.app.click = to;
+                win.app.act(act);
+                // No había nada para llevar.
+                win.ui.dragging = win.app.drag.is_some();
+            }
             // El brillo del vidrio sigue al mouse; en los otros temas solo importa qué toca.
             win.dirty |= win.ui.theme.glass || before != (win.ui.hovered(), true) || win.app.step == 0 && win.app.view.place.source.is_none();
             win.point();
@@ -442,15 +470,24 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
             true
         }),
         WM_LBUTTONUP => {
+            let used = with(|win| {
+                if win.ui.dragging { win.land() } else { win.click() }
+                true
+            });
             // SAFETY: llamada sin argumentos.
             let _ = unsafe { ReleaseCapture() };
-            with(|win| {
-                win.click();
-                true
-            })
+            used
         }
+        // Windows le dio el mouse a otra ventana: lo que se arrastraba queda donde estaba.
+        WM_CAPTURECHANGED => with(|win| {
+            if win.app.drag.take().is_some() {
+                win.ui.drop();
+                win.dirty = true;
+            }
+            true
+        }),
         WM_RBUTTONUP => with(|win| {
-            if win.app.wake() {
+            if win.ui.dragging || win.app.wake() {
                 return true;
             }
             if let Some(act) = win.ui.secondary() {
@@ -595,6 +632,10 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
         }
         WM_ENDSESSION => with(|win| {
             win.app.keep();
+            true
+        }),
+        sys::QUIT => with(|win| {
+            win.app.quit = true;
             true
         }),
         sys::SHOW => {
@@ -883,6 +924,9 @@ pub fn run(quiet: bool) -> Result<()> {
             anchor: None,
         };
         win.app.tray = quiet;
+        if std::env::args().any(|a| a == crate::instalador::UPDATED) && win.app.changes.is_none() {
+            win.app.say(&format!("Fluify se actualizó a la {}", crate::actualizar::CURRENT));
+        }
         TASKBAR.store(RegisterWindowMessageW(w!("TaskbarCreated")), Ordering::Relaxed);
         let mut client = RECT::default();
         GetClientRect(window, &mut client)?;
@@ -912,6 +956,10 @@ pub fn run(quiet: bool) -> Result<()> {
                 DispatchMessageW(&message);
             }
             command(window);
+            if with(|win| win.app.quit) == Some(true) {
+                let _ = DestroyWindow(window);
+                continue;
+            }
             switch(window);
             let hidden = IsIconic(window).as_bool() || !IsWindowVisible(window).as_bool();
             let wait = with(|win| {

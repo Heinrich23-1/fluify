@@ -62,6 +62,11 @@ impl Loader {
         Self { shared }
     }
 
+    /// Sin hilos ni carpeta, para una ventana que no muestra portadas.
+    pub fn idle() -> Self {
+        Self { shared: Arc::default() }
+    }
+
     /// `backlog` limita las pendientes: al desplazarse rápido se olvidan las antiguas.
     pub fn request(&self, request: Request, backlog: usize) {
         let (lock, ready) = &*self.shared;
@@ -125,7 +130,7 @@ pub fn keep(bytes: &[u8]) -> Option<String> {
 }
 
 pub fn folder() -> PathBuf {
-    crate::store::data_dir().join("caratulas")
+    crate::store::bulky_dir().join("caratulas")
 }
 
 fn name(url: &str) -> String {

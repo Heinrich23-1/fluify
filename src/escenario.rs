@@ -102,13 +102,14 @@ fn stage(app: &App, ui: &mut U, top: f32, low: f32) {
     volume(app, ui, end, line, 70.);
     heart(app, ui, end - 122., line, 44., 22., &item.uri, th.t2);
     tag_button(app, ui, end - 166., line, 44., 21., as_track(&item), th.t2);
+    crate::dispositivos::places(app, ui, end - 210., line, 44.);
     // Centrado entre el tiempo y el corazón.
-    transport(app, ui, (left + room + end - 188.) / 2., line, 60., 4.);
+    transport(app, ui, (left + room + end - 232.) / 2., line, 60., 4.);
 }
 
 fn title(app: &App, ui: &mut U, item: &Item, x: f32, art: Rect, room: f32, low: f32) {
     let th = ui.theme;
-    let who = if item.album.is_empty() { item.artists.clone() } else { format!("{}, {}", item.artists, item.album) };
+    let who = who(app, item);
     if low > 0.98 {
         let room = (ui.w * 0.4).max(x + 250.) - x - 30.;
         ui.write(x, art.y + 36., &item.name, b(28.), th.tx, room);
@@ -166,7 +167,7 @@ fn coming(app: &App, ui: &mut U, lit: f32) {
 fn library(app: &mut App, ui: &mut U, r: Rect) {
     let th = ui.theme;
     ui.write(r.x + 20., r.y + 31., "Tu biblioteca", b(18.), th.tx, ANY);
-    button(ui, r.right() - 32., r.y + 31., 40., crate::menu::PLUS, 20., 1.9, th.tx, None, Act::Ask(Ask::New));
+    button(ui, r.right() - 32., r.y + 31., 40., crate::menu::PLUS, 20., 1.9, th.tx, None, Act::Ask(Ask::New(Vec::new())));
     let area = rect(r.x + 10., r.y + 52., r.w - 20., ui.h - r.y - 52.);
     let now = app.now.item.as_ref().map(|i| i.album_uri.clone()).unwrap_or_default();
     let source = &app.view.place.source;
@@ -187,10 +188,11 @@ fn library(app: &mut App, ui: &mut U, r: Rect) {
         nav(ui, 1, "Me gusta", HEART, Act::Likes, *source == Some(Source::Liked));
         nav(ui, 2, "Etiquetas", TAG, Act::Tags, *source == Some(Source::Tags));
         nav(ui, 3, "Estadísticas", CHART, Act::Stats(0), matches!(source, Some(Source::Stats(_))));
+        nav(ui, 4, "Novedades", SPARK, Act::News, *source == Some(Source::News));
         let all = app.library.lists.iter().chain(&app.library.albums);
-        let first = ((at / 60.) as usize).saturating_sub(4);
+        let first = ((at / 60.) as usize).saturating_sub(5);
         for (i, tile) in all.enumerate().skip(first) {
-            let row = rect(area.x, area.y + (i + 4) as f32 * 60. - at, area.w, 60.);
+            let row = rect(area.x, area.y + (i + 5) as f32 * 60. - at, area.w, 60.);
             if row.y > area.bottom() {
                 break;
             }
@@ -198,7 +200,7 @@ fn library(app: &mut App, ui: &mut U, r: Rect) {
                 shelf(app, ui, row, tile, here(&tile.uri), !now.is_empty() && now == tile.uri);
             });
         }
-        (app.library.lists.len() + app.library.albums.len() + 4) as f32 * 60. + 20.
+        (app.library.lists.len() + app.library.albums.len() + 5) as f32 * 60. + 20.
     });
     if app.library.ready && ui.near_end(SHELVES) {
         app.more_library();

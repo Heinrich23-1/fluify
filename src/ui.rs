@@ -433,6 +433,13 @@ pub struct Ui<A> {
     anims: HashMap<u64, (f32, u64)>,
     scrolls: HashMap<u64, Scroll>,
     pub slide: Option<(Slide, Rect)>,
+    /// Botones que además se pueden arrastrar.
+    grips: Vec<(u64, A)>,
+    /// Lo que se apretó y todavía puede empezar a arrastrarse, y desde dónde.
+    grip: Option<((f32, f32), A)>,
+    /// Se está arrastrando algo: solo responden los lugares donde soltarlo.
+    pub dragging: bool,
+    targets: Vec<(Rect, A)>,
     /// Agranda las portadas dentro de su lugar.
     pub crop: f32,
     /// Listas que se están yendo, y desde cuándo.
@@ -483,6 +490,10 @@ impl<A: Clone> Ui<A> {
             anims: HashMap::new(),
             scrolls: HashMap::new(),
             slide: None,
+            grips: Vec::new(),
+            grip: None,
+            dragging: false,
+            targets: Vec::new(),
             crop: 1.,
             leaving: Vec::new(),
             settling: None,
@@ -506,10 +517,16 @@ impl<A: Clone> Ui<A> {
         self.jolts.retain(|_, since| since.elapsed().as_secs_f32() < JOLT);
         self.hot = match self.slide {
             Some(_) => self.pressed,
+            None if self.dragging => 0,
             None => self.top().map_or(0, |h| h.id),
         };
         self.hits.clear();
         self.menus.clear();
+        self.grips.clear();
+        self.targets.clear();
+        if self.dragging {
+            self.push_scroll();
+        }
         let frame = self.frame;
         self.scrolls.retain(|_, s| s.used + 600 > frame);
         for s in self.scrolls.values_mut() {
@@ -542,11 +559,46 @@ impl<A: Clone> Ui<A> {
         let hit = self.top().map(|h| (h.id, h.slide, h.area));
         self.pressed = hit.map_or(0, |h| h.0);
         self.slide = hit.and_then(|h| Some((h.1?, h.2)));
+        let mouse = self.mouse;
+        self.grip = self.grips.iter().find(|g| g.0 == self.pressed).map(|g| (mouse, g.1.clone()));
         self.slide.map(|s| s.0)
+    }
+
+    /// El mouse se alejó con algo apretado que se puede arrastrar. Ya no cuenta como clic.
+    pub fn pull(&mut self) -> Option<A> {
+        let from = self.grip.as_ref()?.0;
+        if !self.down || (from.0 - self.mouse.0).hypot(from.1 - self.mouse.1) < 7. {
+            return None;
+        }
+        self.pressed = 0;
+        self.dragging = true;
+        Some(self.grip.take()?.1)
+    }
+
+    /// Termina de arrastrar. Devuelve qué hacer en ese lugar, si se puede soltar ahí.
+    pub fn drop(&mut self) -> Option<A> {
+        (self.down, self.dragging) = (false, false);
+        let mouse = self.mouse;
+        self.targets.iter().rev().find(|t| t.0.has(mouse)).filter(|_| self.inside).map(|t| t.1.clone())
+    }
+
+    /// Al arrastrar cerca del borde de una lista, la lista avanza sola.
+    fn push_scroll(&mut self) {
+        let (mouse, frame) = (self.mouse, self.frame);
+        let area = self.scrolls.values_mut().filter(|s| s.used + 2 > frame && s.area.has(mouse));
+        let Some(s) = area.min_by(|a, b| (a.area.w * a.area.h).total_cmp(&(b.area.w * b.area.h))) else {
+            return;
+        };
+        let edge = 70f32.min(s.area.h * 0.2);
+        let near = |gap: f32| (1. - gap / edge).clamp(0., 1.);
+        let push = near(s.area.bottom() - mouse.1) - near(mouse.1 - s.area.y);
+        s.goal = (s.goal + push * 900. * self.dt).clamp(0., s.most);
+        self.moving |= push != 0.;
     }
 
     pub fn release(&mut self) -> Option<A> {
         self.down = false;
+        self.grip = None;
         let pressed = std::mem::take(&mut self.pressed);
         if self.slide.take().is_some() {
             return None;
@@ -560,11 +612,18 @@ impl<A: Clone> Ui<A> {
 
     /// 1: botón. 2: texto para escribir. 0: nada.
     pub fn cursor(&self) -> u8 {
+        if self.dragging {
+            return 1;
+        }
         self.top().map_or(0, |h| if h.text { 2 } else { u8::from(h.act.is_some() || h.slide.is_some()) })
     }
 
     /// Cambia si el mouse pasó a estar sobre otra cosa.
     pub fn hovered(&self) -> u64 {
+        if self.dragging {
+            // Cada paso mueve lo que se lleva.
+            return id((self.mouse.0 as i32, self.mouse.1 as i32));
+        }
         self.top().map_or(0, |h| h.id)
     }
 
@@ -1033,7 +1092,19 @@ impl<A: Clone> Ui<A> {
         self.hot == id
     }
 
-    /// Tapa lo que hay debajo sin hacer nada.
+    /// El botón `id` también se puede arrastrar.
+    pub fn grip(&mut self, id: u64, act: A) {
+        self.grips.push((id, act));
+    }
+
+    /// Lugar donde se puede soltar lo que se arrastra. Devuelve si está encima.
+    pub fn target(&mut self, r: Rect, act: A) -> bool {
+        let area = self.map(r).cut(&self.clips.last().unwrap().area);
+        // Lo que se dibujó después tapa a lo anterior.
+        self.targets.push((area, act));
+        self.dragging && self.inside && area.has(self.mouse)
+    }
+
     /// Lo que hace el clic derecho en `r`.
     pub fn context(&mut self, r: Rect, act: A) {
         let area = self.map(r).cut(&self.clips.last().unwrap().area);
@@ -1048,6 +1119,7 @@ impl<A: Clone> Ui<A> {
         (!covered).then(|| act.clone())
     }
 
+    /// Tapa lo que hay debajo sin hacer nada.
     pub fn block(&mut self, r: Rect) {
         self.add(r, 0, None, None, false);
     }
@@ -1063,7 +1135,7 @@ impl<A: Clone> Ui<A> {
 
     /// Está encima de `r`, sin nada que lo tape.
     pub fn over(&self, r: Rect) -> bool {
-        self.inside && self.map(r).cut(&self.clips.last().unwrap().area).has(self.mouse)
+        self.inside && !self.dragging && self.map(r).cut(&self.clips.last().unwrap().area).has(self.mouse)
     }
 
     pub fn is_pressed(&self, id: u64) -> bool {

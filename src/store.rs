@@ -21,6 +21,12 @@ pub struct Account {
     pub size: i32,
     pub ambient_off: bool,
     pub waves_off: bool,
+    /// No buscar versiones nuevas de Fluify.
+    pub update_off: bool,
+    /// Última versión que se intentó instalar sola: no se insiste.
+    pub tried: String,
+    /// Última versión de la que se vieron los cambios.
+    pub seen: String,
 }
 
 pub fn data_dir() -> PathBuf {
@@ -28,6 +34,14 @@ pub fn data_dir() -> PathBuf {
         .or_else(|| std::env::var_os("XDG_DATA_HOME"))
         .map_or_else(std::env::temp_dir, PathBuf::from);
     base.join("Fluify")
+}
+
+/// Dónde van las portadas y las actualizaciones, que son lo que más ocupa.
+pub fn bulky_dir() -> PathBuf {
+    #[cfg(windows)]
+    return crate::instalador::bulky();
+    #[cfg(not(windows))]
+    data_dir()
 }
 
 fn file() -> PathBuf {
@@ -58,6 +72,9 @@ impl Account {
             size: v["size"].as_i64().unwrap_or(0).clamp(-20, 40) as i32,
             ambient_off: v["ambient_off"].as_bool().unwrap_or(false),
             waves_off: v["waves_off"].as_bool().unwrap_or(false),
+            update_off: v["update_off"].as_bool().unwrap_or(false),
+            tried: text("tried"),
+            seen: text("seen"),
         })
     }
 
@@ -74,6 +91,9 @@ impl Account {
             "size": self.size,
             "ambient_off": self.ambient_off,
             "waves_off": self.waves_off,
+            "update_off": self.update_off,
+            "tried": self.tried,
+            "seen": self.seen,
         })
         .to_string()
         .into_bytes()
@@ -112,6 +132,9 @@ mod tests {
             size: 15,
             ambient_off: true,
             waves_off: false,
+            update_off: true,
+            tried: "0.5.0".into(),
+            seen: "0.4.0".into(),
         };
         assert_eq!(Account::parse(&a.encode()), Some(a));
         assert_eq!(Account::parse(b"basura"), None);

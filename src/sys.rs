@@ -7,7 +7,7 @@ pub const CLASS: &str = "FluifyVentana";
 mod imp {
     use std::os::windows::ffi::OsStringExt;
     use std::os::windows::io::AsRawHandle;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use windows_sys::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
     use windows_sys::Win32::UI::Controls::Dialogs::{
         GetOpenFileNameW, OFN_EXPLORER, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR, OPENFILENAMEW,
@@ -16,7 +16,7 @@ mod imp {
     use std::process::{Child, Command};
     use std::ptr::{null, null_mut};
     use windows_sys::Win32::Foundation::{
-        CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, LocalFree,
+        CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, LocalFree, WAIT_OBJECT_0,
     };
     use windows_sys::Win32::Security::Cryptography::{
         CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
@@ -36,7 +36,8 @@ mod imp {
         GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX2,
     };
     use windows_sys::Win32::System::Threading::{
-        CREATE_NO_WINDOW, CreateMutexW, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+        CREATE_NO_WINDOW, CreateMutexW, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
+        WaitForSingleObject,
     };
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         RegisterHotKey, VK_MEDIA_NEXT_TRACK, VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK,
@@ -46,8 +47,9 @@ mod imp {
         GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
     };
     use windows_sys::Win32::System::Registry::{
-        HKEY_CURRENT_USER, KEY_READ, REG_SZ, RegDeleteKeyValueW, RegSetKeyValueW, RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW,
+        HKEY_CURRENT_USER, KEY_READ, REG_DWORD, REG_SZ, RegDeleteKeyValueW, RegDeleteTreeW, RegSetKeyValueW, RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW,
     };
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
     use windows_sys::Win32::System::Threading::QueryFullProcessImageNameW;
     use windows_sys::Win32::System::Time::{GetTimeZoneInformation, TIME_ZONE_INFORMATION};
     use windows_sys::Win32::UI::Shell::{QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState, ShellExecuteW};
@@ -346,8 +348,7 @@ mod imp {
     }
 
     /// Lo activa o lo saca. Devuelve si se pudo.
-    pub fn start_with_windows(on: bool) -> bool {
-        let Ok(program) = std::env::current_exe() else { return false };
+    pub fn start_with_windows(program: &Path, on: bool) -> bool {
         let command = wide(&format!("\"{}\" {}", program.display(), super::HIDDEN));
         let (key, name) = (wide(STARTUP), wide("Fluify"));
         // SAFETY: cadenas terminadas en cero, y el tamaño es el real, en bytes.
@@ -357,6 +358,64 @@ mod imp {
             } else {
                 RegDeleteKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr()) == 0
             }
+        }
+    }
+
+    /// Anota textos y números en una clave del usuario.
+    pub fn register(key: &str, texts: &[(&str, &str)], numbers: &[(&str, u32)]) {
+        let key = wide(key);
+        // SAFETY: cadenas terminadas en cero, y cada tamaño es el real, en bytes.
+        unsafe {
+            for (name, text) in texts {
+                let (name, text) = (wide(name), wide(text));
+                RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), REG_SZ, text.as_ptr().cast(), (text.len() * 2) as u32);
+            }
+            for (name, number) in numbers {
+                let name = wide(name);
+                RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), REG_DWORD, (&raw const *number).cast(), 4);
+            }
+        }
+    }
+
+    /// Lee un texto anotado con `register`.
+    pub fn registered(key: &str, name: &str) -> Option<String> {
+        let (key, name) = (wide(key), wide(name));
+        let mut text = [0u16; 1024];
+        let mut size = size_of_val(&text) as u32;
+        // SAFETY: cadenas terminadas en cero, y `size` es el tamaño real en bytes.
+        let read = unsafe {
+            RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, null_mut(), text.as_mut_ptr().cast(), &mut size)
+        };
+        let end = text.iter().position(|u| *u == 0)?;
+        (read == 0 && end > 0).then(|| String::from_utf16_lossy(&text[..end]))
+    }
+
+    /// Bytes libres en el disco de una carpeta, que puede no existir todavía.
+    pub fn free_space(folder: &Path) -> Option<u64> {
+        let place = folder.ancestors().find(|p| p.exists())?;
+        let place = wide(&place.display().to_string());
+        let mut free = 0;
+        // SAFETY: cadena terminada en cero y un número propio donde escribir.
+        let read = unsafe { GetDiskFreeSpaceExW(place.as_ptr(), &mut free, null_mut(), null_mut()) };
+        (read != 0).then_some(free)
+    }
+
+    pub fn unregister(key: &str) {
+        // SAFETY: cadena terminada en cero.
+        unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(key).as_ptr()) };
+    }
+
+    /// Espera a que termine un proceso. Devuelve si terminó.
+    pub fn wait_exit(pid: u32, patience: std::time::Duration) -> bool {
+        // SAFETY: el handle es nuestro y se cierra.
+        unsafe {
+            let process = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+            if process.is_null() {
+                return true;
+            }
+            let ended = WaitForSingleObject(process, patience.as_millis() as u32) == WAIT_OBJECT_0;
+            CloseHandle(process);
+            ended
         }
     }
 
@@ -477,6 +536,10 @@ mod imp {
 /// Mensaje para que un Fluify ya abierto se muestre.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub const SHOW: u32 = 0x8000 + 3;
+
+/// Mensaje del instalador para que Fluify se cierre.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub const QUIT: u32 = 0x8000 + 4;
 
 /// Con este argumento arranca escondido, junto al reloj.
 #[cfg_attr(not(windows), allow(dead_code))]

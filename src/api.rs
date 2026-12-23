@@ -69,6 +69,10 @@ pub struct Track {
     pub ms: u64,
     /// Cuándo sonó, en segundos desde 1970. Cero si no viene al caso.
     pub at: i64,
+    /// Lugar que ocupa en su lista de Spotify, que cuenta también las que no se pueden mostrar.
+    pub pos: usize,
+    /// Distingue dos veces la misma canción en una lista. Lo pone quien la muestra.
+    pub mark: usize,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -98,6 +102,8 @@ pub enum Source {
     Stats(u8),
     /// La cuenta: lo más escuchado y los artistas que sigue.
     Profile,
+    /// Discos nuevos de los artistas que sigue: los junta `novedades`.
+    News,
 }
 
 #[derive(Debug, Default)]
@@ -347,7 +353,7 @@ impl Api {
     }
 
     /// Los artistas que sigue la cuenta, por nombre.
-    fn followed(&self) -> Result<Vec<Tile>> {
+    pub fn followed(&self) -> Result<Vec<Tile>> {
         self.needs("user-follow-read")?;
         let mut all: Vec<Tile> = Vec::new();
         let mut after = String::new();
@@ -391,12 +397,40 @@ impl Api {
         self.call("DELETE", &format!("/me/library?uris={}", encode(list)), None).map(drop)
     }
 
-    pub fn add_to_list(&self, list: &str, uri: &str) -> Result<()> {
-        self.call("POST", &list_path(list)?, Some(&json!({"uris": [uri]}))).map(drop)
+    /// Spotify acepta hasta cien canciones por pedido.
+    pub fn add_to_list(&self, list: &str, uris: &[String]) -> Result<()> {
+        let path = list_path(list)?;
+        for some in uris.chunks(100) {
+            self.call("POST", &path, Some(&json!({"uris": some})))?;
+        }
+        Ok(())
     }
 
-    pub fn remove_from_list(&self, list: &str, uri: &str) -> Result<()> {
-        self.call("DELETE", &list_path(list)?, Some(&json!({"items": [{"uri": uri}]}))).map(drop)
+    pub fn remove_from_list(&self, list: &str, uris: &[String]) -> Result<()> {
+        let path = list_path(list)?;
+        for some in uris.chunks(100) {
+            let items: Vec<Value> = some.iter().map(|uri| json!({"uri": uri})).collect();
+            self.call("DELETE", &path, Some(&json!({"items": items})))?;
+        }
+        Ok(())
+    }
+
+    /// Cambia de lugar tramos de una lista, uno atrás del otro.
+    pub fn move_in_list(&self, list: &str, moves: &[Move]) -> Result<()> {
+        let path = list_path(list)?;
+        for m in moves {
+            let body = json!({"range_start": m.start, "range_length": m.count, "insert_before": m.before});
+            self.call("PUT", &path, Some(&body))?;
+        }
+        Ok(())
+    }
+
+    /// Discos o sencillos de un artista, con su fecha de salida.
+    pub fn releases(&self, artist: &str, group: &str) -> Result<Vec<(Tile, String)>> {
+        let Some(("artist", id)) = split(artist) else { return Ok(Vec::new()) };
+        // Diez es el máximo que Spotify permite a las apps personales.
+        let v = self.call("GET", &format!("/artists/{id}/albums?include_groups={group}&limit=10"), None)?;
+        Ok(items(&v).iter().filter_map(|a| Some((tile(a)?, text(&a["release_date"])))).collect())
     }
 
     /// Una página de resultados a partir de `offset`.
@@ -416,7 +450,7 @@ impl Api {
                     ..Page::default()
                 })
             }
-            Source::Tags => Ok(Page::default()),
+            Source::Tags | Source::News => Ok(Page::default()),
             Source::Stats(3) => {
                 let v = get("/me/player/recently-played?limit=50".into())?;
                 let played = |i: &Value| {
@@ -552,21 +586,53 @@ impl Api {
         Ok(all)
     }
 
-    pub fn set_liked(&self, uri: &str, liked: bool) -> Result<()> {
+    pub fn set_liked(&self, uris: &[String], liked: bool) -> Result<()> {
         let method = if liked { "PUT" } else { "DELETE" };
-        self.call(method, &format!("/me/library?uris={}", encode(uri)), None)
-            .map(drop)
+        for some in uris.chunks(40) {
+            self.call(method, &format!("/me/library?uris={}", encode(&some.join(","))), None)?;
+        }
+        Ok(())
     }
 
     /// Id con el que Spotify conoce a nuestro reproductor.
     pub fn device(&self, name: &str) -> Result<Option<String>> {
+        Ok(self.devices()?.into_iter().find(|d| d.name == name).map(|d| d.id))
+    }
+
+    /// Dónde puede sonar la música de la cuenta ahora mismo.
+    pub fn devices(&self) -> Result<Vec<Device>> {
         let v = self.call("GET", "/me/player/devices", None)?;
-        Ok(v["devices"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|d| d["name"].as_str() == Some(name))
-            .and_then(|d| d["id"].as_str().map(str::to_owned)))
+        Ok(v["devices"].as_array().into_iter().flatten().filter_map(device).collect())
+    }
+
+    /// Lleva la música a otro dispositivo. Con `play` en falso queda como estaba.
+    pub fn transfer(&self, id: &str, play: bool) -> Result<()> {
+        self.call("PUT", "/me/player", Some(&json!({"device_ids": [id], "play": play}))).map(drop)
+    }
+
+    /// Lo que suena en la cuenta, en el dispositivo que sea. `None` si no hay nada.
+    pub fn playback(&self) -> Result<Option<Playback>> {
+        let v = self.call("GET", "/me/player", None)?;
+        let Some(device) = device(&v["device"]) else { return Ok(None) };
+        Ok(Some(Playback {
+            device,
+            track: track(&v["item"], None),
+            playing: v["is_playing"] == true,
+            ms: v["progress_ms"].as_u64().unwrap_or(0),
+            shuffle: v["shuffle_state"] == true,
+            repeat: text(&v["repeat_state"]),
+        }))
+    }
+
+    /// Lo que sigue en el dispositivo que suena.
+    pub fn upcoming(&self) -> Result<Vec<Track>> {
+        let v = self.call("GET", "/me/player/queue", None)?;
+        Ok(v["queue"].as_array().into_iter().flatten().filter_map(|t| track(t, None)).collect())
+    }
+
+    /// Una orden para el dispositivo que suena: `pause`, `next`, `volume?volume_percent=40`…
+    pub fn command(&self, method: &str, order: &str) -> Result<()> {
+        self.call(method, &format!("/me/player/{order}"), None).map(drop)
     }
 
     pub fn play(&self, device: &str, what: &Play, from_ms: u64) -> Result<()> {
@@ -577,6 +643,96 @@ impl Api {
         }
         self.call("PUT", &path, Some(&body)).map(drop)
     }
+}
+
+/// Un lugar donde puede sonar la música: esta PC, un teléfono, un parlante…
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Device {
+    pub id: String,
+    pub name: String,
+    /// `Computer`, `Smartphone`, `Speaker`, `TV`…
+    pub kind: String,
+    pub active: bool,
+    /// Spotify no deja manejarlo desde otras apps.
+    pub closed: bool,
+    pub volume: Option<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Playback {
+    pub device: Device,
+    pub track: Option<Track>,
+    pub playing: bool,
+    pub ms: u64,
+    pub shuffle: bool,
+    pub repeat: String,
+}
+
+/// Un tramo de una lista que va a quedar adelante de la canción que está en `before`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Move {
+    pub start: usize,
+    pub count: usize,
+    pub before: usize,
+}
+
+impl Move {
+    /// Dónde queda la canción que estaba en `pos`.
+    pub fn apply(&self, pos: usize) -> usize {
+        let end = self.start + self.count;
+        if (self.start..end).contains(&pos) {
+            let first = if self.before > self.start { self.before - self.count } else { self.before };
+            first + pos - self.start
+        } else if (end..self.before).contains(&pos) {
+            pos - self.count
+        } else if (self.before..self.start).contains(&pos) {
+            pos + self.count
+        } else {
+            pos
+        }
+    }
+}
+
+/// Los pasos para llevar unas posiciones, en orden, adelante de `to`.
+pub fn moves(picked: &[usize], mut to: usize) -> Vec<Move> {
+    let mut runs: Vec<(usize, usize)> = Vec::new();
+    for &p in picked {
+        match runs.last_mut() {
+            Some((start, count)) if *start + *count == p => *count += 1,
+            _ => runs.push((p, 1)),
+        }
+    }
+    // Soltar en el medio de un tramo elegido es dejarlo donde está.
+    if let Some((start, _)) = runs.iter().find(|(s, n)| *s < to && to < s + n) {
+        to = *start;
+    }
+    let mut out = Vec::new();
+    // Lo que ya salió de más arriba corre a lo que sigue.
+    let (mut gone, mut before) = (0, to);
+    for (start, count) in runs {
+        let step = if start < to {
+            gone += count;
+            Move { start: start + count - gone, count, before }
+        } else {
+            before += count;
+            Move { start, count, before: before - count }
+        };
+        if step.before != step.start && step.before != step.start + step.count {
+            out.push(step);
+        }
+    }
+    out
+}
+
+fn device(v: &Value) -> Option<Device> {
+    Some(Device {
+        id: v["id"].as_str().filter(|id| !id.is_empty())?.to_owned(),
+        name: text(&v["name"]),
+        kind: text(&v["type"]),
+        active: v["is_active"] == true,
+        closed: v["is_restricted"] == true,
+        volume: v["volume_percent"].as_u64().map(|n| n.min(100) as u8),
+    })
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -691,6 +847,7 @@ fn track(v: &Value, album: Option<&Value>) -> Option<Track> {
         },
         ms: v["duration_ms"].as_u64().unwrap_or(0),
         at: 0,
+        ..Track::default()
     })
 }
 
@@ -727,7 +884,8 @@ fn tracks_page<'a>(
     Page {
         tracks: items(v)
             .iter()
-            .filter_map(|i| track(pick(i), album))
+            .enumerate()
+            .filter_map(|(i, v)| Some(Track { pos: offset + i, ..track(pick(v), album)? }))
             .collect(),
         next: next(v, offset),
         total: v["total"].as_u64().unwrap_or(0) as usize,
@@ -753,6 +911,32 @@ mod tests {
         assert_eq!(split("spotify:album:../me"), None);
         assert_eq!(split("spotify:user:x:playlist:y"), None);
         assert_eq!(web_link("spotify:track:abc"), "https://open.spotify.com/track/abc");
+    }
+
+    #[test]
+    fn ordenar_una_lista_da_lo_mismo_que_mover_a_mano() {
+        // Todas las selecciones y todos los destinos de una lista de seis.
+        for bits in 1u32..64 {
+            let picked: Vec<usize> = (0..6).filter(|i| bits >> i & 1 == 1).collect();
+            for to in 0..=6 {
+                let steps = moves(&picked, to);
+                let mut list: Vec<usize> = (0..6).collect();
+                for m in &steps {
+                    // Lo que hace Spotify con cada pedido.
+                    let block: Vec<usize> = list.drain(m.start..m.start + m.count).collect();
+                    let at = if m.before > m.start { m.before - m.count } else { m.before };
+                    list.splice(at..at, block);
+                }
+                let rest = |r: std::ops::Range<usize>| r.filter(|i| !picked.contains(i));
+                let wanted: Vec<usize> = rest(0..to).chain(picked.iter().copied()).chain(rest(to..6)).collect();
+                assert_eq!(list, wanted, "{picked:?} a {to}");
+                for (at, i) in list.iter().enumerate() {
+                    assert_eq!(steps.iter().fold(*i, |p, m| m.apply(p)), at);
+                }
+            }
+        }
+        assert!(moves(&[2, 3], 3).is_empty());
+        assert_eq!(moves(&[0, 1, 2], 5).len(), 1);
     }
 
     #[test]
