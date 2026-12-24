@@ -24,6 +24,10 @@ pub struct Account {
     pub size: i32,
     pub ambient_off: bool,
     pub waves_off: bool,
+    /// En la portada grande se ve la letra en vez de la fila.
+    pub words: bool,
+    /// Sin letras: no se le pide nada a LRCLIB.
+    pub words_off: bool,
     /// Sin el sonido del comienzo.
     pub chime_off: bool,
     /// No buscar versiones nuevas de Fluify.
@@ -94,6 +98,8 @@ impl Account {
             size: v["size"].as_i64().unwrap_or(0).clamp(-20, 40) as i32,
             ambient_off: v["ambient_off"].as_bool().unwrap_or(false),
             waves_off: v["waves_off"].as_bool().unwrap_or(false),
+            words: v["words"].as_bool().unwrap_or(false),
+            words_off: v["words_off"].as_bool().unwrap_or(false),
             chime_off: v["chime_off"].as_bool().unwrap_or(false),
             update_off: v["update_off"].as_bool().unwrap_or(false),
             tried: text("tried"),
@@ -122,6 +128,8 @@ impl Account {
             "size": self.size,
             "ambient_off": self.ambient_off,
             "waves_off": self.waves_off,
+            "words": self.words,
+            "words_off": self.words_off,
             "chime_off": self.chime_off,
             "update_off": self.update_off,
             "tried": self.tried,
@@ -171,6 +179,8 @@ mod tests {
             size: 15,
             ambient_off: true,
             waves_off: false,
+            words: true,
+            words_off: true,
             chime_off: false,
             update_off: true,
             tried: "0.5.0".into(),

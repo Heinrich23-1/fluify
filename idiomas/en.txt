@@ -3,7 +3,6 @@
 1 canción elegida	1 song selected
 1 ya estaba	1 was already there
 32 letras y números	32 letters and numbers
-A los 2 minutos sin tocar nada	After 2 minutes without activity
 Abajo	Bottom
 Abierta	Open
 Abre Spotify en tu teléfono o en esta PC, con tu cuenta.	Open Spotify on your phone or on this PC, with your account.
@@ -143,7 +142,6 @@ En {}:	On {}:
 Encontré Soloist en {}	Found Soloist in {}
 Enlace copiado	Link copied
 Entendido	Got it
-Entra solo al abrir un juego	Turns on when you open a game
 Entrar	Enter
 Es una sola vez, para que Spotify sepa que este reproductor es tuyo.	It's just once, so Spotify knows this player is yours.
 Esa carpeta no contiene soloist.exe.	That folder doesn't contain soloist.exe.
@@ -267,7 +265,6 @@ Nombre de la lista	Playlist name
 Novedades	New releases
 Nueva lista	New playlist
 Ocultar	Hide
-Oculto junto al reloj	Hidden next to the clock
 Ondas con la música	Waves with the music
 Opciones	Options
 Otro programa está usando el puerto 8989. Ciérralo e inténtalo de nuevo.	Another program is using port 8989. Close it and try again.
@@ -323,14 +320,11 @@ Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la c
 Seis meses	Six months
 Sencillo	Single
 Sencillo de {}	Single, {}
-Siempre a la vista	Always in view
 Sigue en el navegador…	Continue in the browser…
 Sigue sonando	Now playing
-Siguen el volumen real de la canción	They follow the song's real volume
 Siguiente	Next
 Siguiente (Ctrl + →)	Next (Ctrl + →)
 Solo los íconos.	Only the icons.
-Solo si lo abres tú	Only if you open it
 Soloist es el reproductor oficial de Spotify, sin ventana. Hay que descargarlo una vez y renovarlo cada 90 días.	Soloist is Spotify's official player, without a window. You download it once and renew it every 90 days.
 Soloist no respondió al arrancar.	Soloist didn't respond when starting.
 Soloist se cerró sin decir por qué.	Soloist closed without saying why.
@@ -352,7 +346,7 @@ Tamaño de la interfaz	Interface size
 Tema	Theme
 Terminando	Finishing
 Tienes la versión {}	You have version {}
-Tienes la última, la {}	You have the latest, {}
+Es la última	It's the latest
 Toca Continuar. Tu clave y tu cuenta siguen siendo las mismas.	Press Continue. Your key and your account stay the same.
 Todavía no encuentro Soloist en Descargas. Si está en otro lugar, toca Elegir carpeta.	I can't find Soloist in Downloads yet. If it's somewhere else, press Choose folder.
 Todavía no encuentro una versión más nueva en Descargas. Si está en otro lugar, toca Elegir carpeta.	I can't find a newer version in Downloads yet. If it's somewhere else, press Choose folder.
@@ -466,7 +460,6 @@ un día	a day
 álbumes	albums
 Riel	Rail
 Sonido al abrir	Startup sound
-Acompaña la animación del logo	Goes with the logo animation
 Borrar también mi cuenta y mis datos	Also delete my account and my data
 Borrar todo	Clear all
 Buscando su biografía…	Looking for their biography…
@@ -477,7 +470,6 @@ Lo que buscaste antes	Recent searches
 Quitar del historial	Remove from history
 Salir de pantalla completa (F11)	Exit full screen (F11)
 Silenciar (Ctrl + M)	Mute (Ctrl + M)
-Una canción baja y la otra sube. Spotify no permite que se superpongan.	One song fades out and the next fades in. Spotify doesn't allow them to overlap.
 Volver a oír (Ctrl + M)	Unmute (Ctrl + M)
 Wikipedia no tiene una biografía de este artista.	Wikipedia doesn't have a biography of this artist.
 {} s	{} s
@@ -493,3 +485,23 @@ Faltan {} artistas por mirar. Fluify va de a 30, para no gastar los pedidos que 
 Título	Title
 Duración	Duration
 Cuándo	When
+Letra	Lyrics
+Letras	Lyrics
+Letra de LRCLIB	Lyrics from LRCLIB
+Buscando la letra…	Looking for the lyrics…
+No encontré la letra de esta canción.	I couldn't find the lyrics for this song.
+No pude conectarme con LRCLIB. Lo intento de nuevo en un rato.	I couldn't reach LRCLIB. I'll try again in a while.
+Es instrumental: no tiene letra.	It's instrumental: it has no lyrics.
+Pon algo a sonar para ver su letra.	Play something to see its lyrics.
+Seguir	Follow
+Siguiendo	Following
+Dejar de seguir	Unfollow
+Guardar en tu biblioteca	Save to your library
+Guardado	Saved
+Ahora sigues a {}	You now follow {}
+Dejaste de seguir a {}	You unfollowed {}
+Guardaste {} en tu biblioteca	You saved {} to your library
+Para seguir artistas desde Fluify, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	To follow artists from Fluify, Spotify asks you to accept it once in the browser. Then Fluify finishes what you chose on its own.
+El nombre de la canción se manda a LRCLIB	The song's name is sent to LRCLIB
+Al cambiarlo, la música se corta un momento	Changing it stops the music for a moment
+Más canciones	More songs

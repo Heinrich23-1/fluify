@@ -10,6 +10,7 @@ use std::io;
 use std::net::{IpAddr, SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tungstenite::{Message, WebSocket};
@@ -20,6 +21,8 @@ pub const DOWNLOAD_PAGE: &str =
 const ARCHIVE: &str = "soloist_release_windows_x86_64";
 const PROGRAM: &str = "soloist.exe";
 const EXPIRED: i32 = 10;
+/// Segundos de crossfade con los que arranca. Cero: sin crossfade.
+static FADE: AtomicU8 = AtomicU8::new(0);
 /// Cada cuánto se alternan leer y escribir en el WebSocket.
 const TURN: Duration = Duration::from_millis(60);
 
@@ -166,6 +169,13 @@ impl Now {
                 new.ms = old.ms;
             }
         }
+        // Lo que sigue en la fila ya se conoce entero, aunque el aviso traiga solo la uri.
+        if let Some(new) = &mut new
+            && new.artists.is_empty()
+            && let Some(known) = self.queue.iter().find(|q| q.uri == new.uri && !q.artists.is_empty())
+        {
+            new.clone_from(known);
+        }
         self.item = new;
     }
 
@@ -264,7 +274,9 @@ impl Player {
         Self { orders }
     }
 
-    pub fn start(&self, key: String, volume: Option<u8>) {
+    /// `fade`: segundos de crossfade. El reproductor lo lee solo al arrancar.
+    pub fn start(&self, key: String, volume: Option<u8>, fade: Option<u8>) {
+        FADE.store(fade.unwrap_or(0), Ordering::Relaxed);
         let _ = self.orders.send(Order::Start { key, volume });
     }
 
@@ -290,6 +302,11 @@ impl Player {
     fn send(&self, v: Value) {
         let _ = self.orders.send(Order::Say(v));
     }
+}
+
+/// Lo que el reproductor le puede estar restando a cada canción, en milisegundos.
+pub fn fade_ms() -> u32 {
+    u32::from(FADE.load(Ordering::Relaxed)) * 1000
 }
 
 fn folder() -> PathBuf {
@@ -432,6 +449,7 @@ fn last_words(key: &str) -> String {
 fn launch(key: &str, volume: Option<u8>) -> io::Result<Running> {
     let data = folder().join("datos");
     fs::create_dir_all(&data)?;
+    crate::fundido::tell(&data, Some(FADE.load(Ordering::Relaxed)).filter(|s| *s > 0));
     // De una ejecución anterior: harían conectar con un puerto que ya no existe.
     let _ = fs::remove_file(data.join("ws.addr"));
     let _ = fs::remove_file(data.join("ws.port"));

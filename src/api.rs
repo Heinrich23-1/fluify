@@ -243,6 +243,20 @@ pub fn read_json(url: &str) -> Option<Value> {
     serde_json::from_slice(&bytes).ok()
 }
 
+/// Como `read_json`, pero distingue "no hay" (`None`) de "no contestó" (`Err`).
+pub fn ask_json(url: &str) -> std::result::Result<Option<Value>, ()> {
+    let agent_name = concat!("Fluify/", env!("CARGO_PKG_VERSION"));
+    let mut response = agent().get(url).header("User-Agent", agent_name).call().map_err(|_| ())?;
+    match response.status().as_u16() {
+        200 => {
+            let bytes = response.body_mut().with_config().limit(4 * 1024 * 1024).read_to_vec().map_err(|_| ())?;
+            serde_json::from_slice(&bytes).map(Some).map_err(|_| ())
+        }
+        404 => Ok(None),
+        _ => Err(()),
+    }
+}
+
 /// Descarga una carátula. Solo por HTTPS y con un tope de tamaño.
 pub fn download(url: &str) -> Option<Vec<u8>> {
     if !(url.starts_with("https://") || cfg!(feature = "simulado")) {
@@ -462,14 +476,14 @@ impl Api {
         Ok(())
     }
 
-    /// Todo lo que hay en una lista, solo los uris.
-    pub fn inside(&self, list: &str) -> Result<Vec<String>> {
+    /// Todo lo que hay en una lista, con lo justo para reconocer cada canción.
+    pub fn inside(&self, list: &str) -> Result<Vec<Track>> {
+        const FIELDS: &str = "uri,name,duration_ms,artists(uri,name),album(name)";
         let path = list_path(list)?;
         let (mut all, mut offset) = (Vec::new(), 0);
         loop {
-            let v = self.call("GET", &format!("{path}?limit=100&offset={offset}&fields=next,items(item(uri),track(uri))"), None)?;
-            let uri = |i: &Value| i["item"]["uri"].as_str().or(i["track"]["uri"].as_str()).map(str::to_owned);
-            all.extend(items(&v).iter().filter_map(uri));
+            let v = self.call("GET", &format!("{path}?limit=100&offset={offset}&fields=next,items(item({FIELDS}),track({FIELDS}))"), None)?;
+            all.extend(items(&v).iter().filter_map(|i| track(&i["item"], None).or_else(|| track(&i["track"], None))));
             match next(&v, offset) {
                 Some(n) if n > offset => offset = n,
                 _ => return Ok(all),
@@ -615,10 +629,15 @@ impl Api {
                     }
                     "artist" => match offset {
                         0 => self.artist(uri, id),
-                        // Primero van los álbumes y después los sencillos.
+                        // Primero van los álbumes, después los sencillos y al final los recopilatorios.
+                        FOUND.. => self.albums_found(uri, offset),
+                        COMPILED.. => {
+                            let v = self.kept(&discography(id, "compilation", offset - COMPILED))?;
+                            Ok(Page { tiles: dated(&v), next: next(&v, offset), ..Page::default() })
+                        }
                         SINGLES.. => {
                             let v = self.kept(&discography(id, "single", offset - SINGLES))?;
-                            Ok(Page { tiles: dated(&v), next: next(&v, offset), ..Page::default() })
+                            Ok(Page { tiles: dated(&v), next: next(&v, offset).or(Some(COMPILED)), ..Page::default() })
                         }
                         _ => {
                             let v = self.kept(&discography(id, "album", offset))?;
@@ -696,7 +715,7 @@ impl Api {
             last: last.and_then(|v| Some((tile(v)?, date(v)))),
             limit: limit.unwrap_or_default(),
         };
-        let mine = |v: &&Value| v["artists"].as_array().into_iter().flatten().any(|a| a["uri"] == uri);
+        let mine = |v: &&Value| by(v, uri);
         let tracks = items(&found["tracks"]).iter().filter(mine).filter_map(|t| track(t, None)).collect();
         let mut page = Page { tracks, about: Some(about), ..Page::default() };
         if has(&discs) {
@@ -705,15 +724,41 @@ impl Api {
         }
         if page.next.is_none() && has(&singles) {
             page.tiles.extend(dated(&singles));
-            page.next = next(&singles, SINGLES);
-        } else if page.next.is_some() && !has(&singles) {
-            // Sin los sencillos no hace falta insistir: el límite sigue puesto.
-            page.next = None;
+            page.next = next(&singles, SINGLES).or(Some(COMPILED));
+        }
+        if !has(&discs) || !has(&singles) {
+            // El límite sigue puesto, pero el buscador va por otro lado.
+            page.next = Some(FOUND);
         }
         if !has(&discs) && !has(&singles) {
             page.tiles = items(&found["albums"]).iter().filter(mine).filter_map(|v| Some(Tile { note: release(v), ..tile(v)? })).collect();
         }
         Ok(page)
+    }
+
+    /// Los discos de un artista que da el buscador, que se cuenta aparte de la discografía.
+    fn albums_found(&self, artist: &str, offset: usize) -> Result<Page> {
+        let Some(name) = self.names.lock().unwrap().get(artist).cloned() else { return Ok(Page::default()) };
+        let from = offset - FOUND;
+        let v = self.kept(&format!("/search?type=album&limit=10&offset={from}&q={}", encode(&name)))?;
+        let tiles: Vec<Tile> = items(&v["albums"]).iter().filter(|v| by(v, artist)).filter_map(|v| Some(Tile { note: release(v), ..tile(v)? })).collect();
+        // Cuando ya no aparece ninguno suyo, lo que sigue es de otros.
+        let more = !tiles.is_empty() && from < 90;
+        Ok(Page { next: next(&v["albums"], offset).filter(|_| more), tiles, ..Page::default() })
+    }
+
+    /// Las canciones de un artista en estos discos. Si algo falla devuelve lo que juntó, y por qué.
+    pub fn songs_in(&self, artist: &str, albums: &[String]) -> (Vec<Track>, Option<Error>) {
+        let mut all = Vec::new();
+        for uri in albums {
+            let Some(("album", id)) = split(uri) else { continue };
+            let album = match self.kept(&format!("/albums/{id}")) {
+                Ok(v) => v,
+                Err(e) => return (all, Some(e)),
+            };
+            all.extend(items(&album["tracks"]).iter().filter(|v| by(v, artist)).filter_map(|v| track(v, Some(&album))));
+        }
+        (all, None)
     }
 
     /// Un pedido que se recuerda por un día. Si Spotify no contesta, sirve lo de esta semana.
@@ -765,6 +810,14 @@ impl Api {
             all.extend((0..some.len()).map(|i| v[i].as_bool().unwrap_or(false)));
         }
         Ok(all)
+    }
+
+    /// Sigue a un artista o guarda un álbum, o deja de hacerlo.
+    pub fn keep(&self, uri: &str, on: bool) -> Result<()> {
+        if uri.starts_with("spotify:artist:") {
+            self.needs("user-follow-modify")?;
+        }
+        self.set_liked(&[uri.to_owned()], on)
     }
 
     pub fn set_liked(&self, uris: &[String], liked: bool) -> Result<()> {
@@ -1016,6 +1069,15 @@ fn items(v: &Value) -> &[Value] {
 
 /// Desde este lugar, una página de un artista trae los sencillos.
 const SINGLES: usize = 1_000_000;
+/// Desde este, los recopilatorios.
+const COMPILED: usize = 2_000_000;
+/// Desde este, los discos que da el buscador, para cuando Spotify no entrega la discografía.
+const FOUND: usize = 3_000_000;
+
+/// Ese artista está entre los que firman.
+fn by(v: &Value, artist: &str) -> bool {
+    v["artists"].as_array().into_iter().flatten().any(|a| a["uri"] == artist)
+}
 
 /// Los discos de un artista. Diez es el máximo que Spotify permite a las apps personales.
 fn discography(id: &str, group: &str, offset: usize) -> String {

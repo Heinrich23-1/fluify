@@ -42,6 +42,8 @@ pub enum Undo {
     Line(usize, Item),
     List { list: String, name: String, tracks: Vec<Track> },
     Likes(Vec<Track>),
+    /// Se dejó de seguir o de guardar.
+    Keep(crate::api::Tile),
     /// Ya estaban en la lista: acá se elige agregarlas igual.
     Again { tracks: Vec<Track>, list: String, name: String },
 }
@@ -362,6 +364,7 @@ impl App {
             }
             Undo::List { list, name, tracks } => self.edit(Edit::Restore { tracks, list, name }),
             Undo::Again { tracks, list, name } => self.edit(Edit::Add { tracks, list, name, old: Some(Vec::new()) }),
+            Undo::Keep(tile) => self.follow(tile, true),
             Undo::Likes(tracks) => self.act(Act::LikeAll(tracks, true)),
         }
     }

@@ -623,7 +623,7 @@ mod tests {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(not(windows), allow(dead_code))]
 pub enum Key {
     Toggle,

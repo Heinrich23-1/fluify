@@ -16,7 +16,7 @@ pub const REDIRECT: &str = "http://127.0.0.1:8989/login";
 const SCOPES: &str = "user-library-read user-library-modify playlist-read-private \
     playlist-read-collaborative user-read-recently-played user-read-playback-state \
     user-modify-playback-state user-top-read playlist-modify-public playlist-modify-private \
-    user-follow-read ugc-image-upload";
+    user-follow-read user-follow-modify ugc-image-upload";
 const PATIENCE: Duration = Duration::from_secs(300);
 
 /// Cada intento nuevo cancela el anterior, que estaría ocupando el puerto.

@@ -2,6 +2,21 @@
 
 Fluify muestra estas notas después de actualizarse. Cada versión va con su número, y cada cambio en una línea con su título en negrita.
 
+## 0.8.0
+
+- **Más letras:** con crossfade, el reproductor de Spotify informa cada canción más corta, y Fluify no encontraba su letra. Ahora ves también la duración real. Si solo existe la letra de otra grabación, la muestra sin seguir el ritmo.
+- **Me gusta y listas al día:** Spotify a veces hace sonar otra copia de la canción que elegiste, y por eso no aparecía el corazón. Ahora Fluify muestra la que elegiste. Las copias del mismo álbum cuentan como la misma canción, y las de otro álbum siguen aparte.
+- **Artistas completos:** el botón Más canciones trae las de todos sus discos, y ahora también aparecen los recopilatorios. Si Spotify pone un límite, los discos salen del buscador.
+- **Seguir y guardar:** sigue artistas y guarda álbumes desde su página o con clic derecho. Para seguir artistas, Spotify te pide un permiso una vez.
+- **Panel multimedia de Windows:** la canción, su portada y los botones aparecen junto al volumen de Windows y en la pantalla de bloqueo.
+- **Ajustes más simples:** sin explicaciones debajo de cada opción, con los idiomas en una lista que se despliega y tu versión en su propio lugar.
+
+## 0.7.0
+
+- **Letras:** en la portada grande, elige Letra. Sigue la canción renglón por renglón, y un clic en uno te lleva a ese momento. Vienen de LRCLIB, y se apagan en Sonido.
+- **Crossfade de verdad:** ahora lo hace el reproductor de Spotify, con las dos canciones mezcladas, en vez de bajar y subir el volumen.
+- **Arreglado:** la medianoche se ve como 00:05, y no como 0:05.
+
 ## 0.6.2
 
 - **Artistas aunque Spotify ponga un límite:** su página muestra lo que se pueda y dice a qué hora vuelve el resto.

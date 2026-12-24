@@ -4,7 +4,7 @@
 use crate::covers::{Loaded, Loader, Request, Tint};
 use crate::text::{Run, Style, Text};
 use std::collections::HashMap;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 pub const ATLAS: u32 = 2048;
 pub const WALL: u32 = 64;
@@ -442,6 +442,8 @@ struct Scroll {
     /// En qué orden se dibujó, y cuántos botones había al terminar.
     order: usize,
     hits: usize,
+    /// Cuándo la movió una persona.
+    handled: Option<Instant>,
 }
 
 #[derive(Clone, Copy)]
@@ -819,6 +821,7 @@ impl<A: Clone> Ui<A> {
     pub fn wheel(&mut self, by: f32) -> bool {
         let Some(s) = self.scroll_here().and_then(|key| self.scrolls.get_mut(&key)) else { return false };
         s.goal = (s.goal + by).clamp(0., s.most);
+        s.handled = Some(Instant::now());
         true
     }
 
@@ -826,6 +829,20 @@ impl<A: Clone> Ui<A> {
         if let Some(s) = self.scrolls.get_mut(&id) {
             s.goal = 0.;
         }
+    }
+
+    /// Lleva una lista de a poco hasta ahí.
+    pub fn scroll_to(&mut self, id: u64, goal: f32) {
+        if let Some(s) = self.scrolls.get_mut(&id) {
+            let goal = goal.clamp(0., s.most);
+            self.moving |= s.goal != goal;
+            s.goal = goal;
+        }
+    }
+
+    /// La movió una persona hace menos de `time`.
+    pub fn handled(&self, id: u64, time: Duration) -> bool {
+        self.scrolls.get(&id).and_then(|s| s.handled).is_some_and(|at| at.elapsed() < time)
     }
 
     /// La lista vuelve al comienzo de una vez, sin pasar por todo lo del medio.
@@ -846,6 +863,7 @@ impl<A: Clone> Ui<A> {
             s.goal = (y * (s.most + s.area.h) - s.area.h / 2.).clamp(0., s.most);
             s.at = s.goal;
             s.moved = 1.;
+            s.handled = Some(Instant::now());
         }
     }
 

@@ -3,7 +3,6 @@
 1 canción elegida	1 música selecionada
 1 ya estaba	1 já estava
 32 letras y números	32 letras e números
-A los 2 minutos sin tocar nada	Após 2 minutos sem atividade
 Abajo	Embaixo
 Abierta	Aberta
 Abre Spotify en tu teléfono o en esta PC, con tu cuenta.	Abra o Spotify no celular ou neste PC, com a sua conta.
@@ -143,7 +142,6 @@ En {}:	Em {}:
 Encontré Soloist en {}	Encontrei o Soloist em {}
 Enlace copiado	Link copiado
 Entendido	Entendi
-Entra solo al abrir un juego	Entra sozinho ao abrir um jogo
 Entrar	Entrar
 Es una sola vez, para que Spotify sepa que este reproductor es tuyo.	É só uma vez, para o Spotify saber que este reprodutor é seu.
 Esa carpeta no contiene soloist.exe.	Essa pasta não contém soloist.exe.
@@ -267,7 +265,6 @@ Nombre de la lista	Nome da playlist
 Novedades	Lançamentos
 Nueva lista	Nova playlist
 Ocultar	Ocultar
-Oculto junto al reloj	Oculto ao lado do relógio
 Ondas con la música	Ondas com a música
 Opciones	Opções
 Otro programa está usando el puerto 8989. Ciérralo e inténtalo de nuevo.	Outro programa está usando a porta 8989. Feche e tente de novo.
@@ -323,14 +320,11 @@ Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la c
 Seis meses	Seis meses
 Sencillo	Single
 Sencillo de {}	Single de {}
-Siempre a la vista	Sempre à vista
 Sigue en el navegador…	Continue no navegador…
 Sigue sonando	Tocando agora
-Siguen el volumen real de la canción	Seguem o volume real da música
 Siguiente	Próxima
 Siguiente (Ctrl + →)	Próxima (Ctrl + →)
 Solo los íconos.	Só os ícones.
-Solo si lo abres tú	Só se você abrir
 Soloist es el reproductor oficial de Spotify, sin ventana. Hay que descargarlo una vez y renovarlo cada 90 días.	O Soloist é o reprodutor oficial do Spotify, sem janela. É preciso baixar uma vez e renovar a cada 90 dias.
 Soloist no respondió al arrancar.	O Soloist não respondeu ao iniciar.
 Soloist se cerró sin decir por qué.	O Soloist fechou sem dizer por quê.
@@ -352,7 +346,7 @@ Tamaño de la interfaz	Tamanho da interface
 Tema	Tema
 Terminando	Terminando
 Tienes la versión {}	Você tem a versão {}
-Tienes la última, la {}	Você tem a mais recente, a {}
+Es la última	É a mais recente
 Toca Continuar. Tu clave y tu cuenta siguen siendo las mismas.	Toque em Continuar. Sua chave e sua conta continuam as mesmas.
 Todavía no encuentro Soloist en Descargas. Si está en otro lugar, toca Elegir carpeta.	Ainda não encontro o Soloist em Downloads. Se estiver em outro lugar, toque em Escolher pasta.
 Todavía no encuentro una versión más nueva en Descargas. Si está en otro lugar, toca Elegir carpeta.	Ainda não encontro uma versão mais nova em Downloads. Se estiver em outro lugar, toque em Escolher pasta.
@@ -466,7 +460,6 @@ un día	um dia
 álbumes	álbuns
 Riel	Trilho
 Sonido al abrir	Som ao abrir
-Acompaña la animación del logo	Acompanha a animação do logo
 Borrar también mi cuenta y mis datos	Apagar também a minha conta e os meus dados
 Borrar todo	Apagar tudo
 Buscando su biografía…	Procurando a biografia…
@@ -477,7 +470,6 @@ Lo que buscaste antes	Buscas recentes
 Quitar del historial	Remover do histórico
 Salir de pantalla completa (F11)	Sair da tela cheia (F11)
 Silenciar (Ctrl + M)	Silenciar (Ctrl + M)
-Una canción baja y la otra sube. Spotify no permite que se superpongan.	Uma música abaixa e a outra sobe. O Spotify não permite que se sobreponham.
 Volver a oír (Ctrl + M)	Ativar o som (Ctrl + M)
 Wikipedia no tiene una biografía de este artista.	A Wikipédia não tem uma biografia deste artista.
 {} s	{} s
@@ -493,3 +485,23 @@ Faltan {} artistas por mirar. Fluify va de a 30, para no gastar los pedidos que 
 Título	Título
 Duración	Duração
 Cuándo	Quando
+Letra	Letra
+Letras	Letras
+Letra de LRCLIB	Letra do LRCLIB
+Buscando la letra…	Procurando a letra…
+No encontré la letra de esta canción.	Não encontrei a letra desta música.
+No pude conectarme con LRCLIB. Lo intento de nuevo en un rato.	Não consegui me conectar ao LRCLIB. Tento de novo daqui a pouco.
+Es instrumental: no tiene letra.	É instrumental: não tem letra.
+Pon algo a sonar para ver su letra.	Toque algo para ver a letra.
+Seguir	Seguir
+Siguiendo	Seguindo
+Dejar de seguir	Deixar de seguir
+Guardar en tu biblioteca	Salvar na sua biblioteca
+Guardado	Salvo
+Ahora sigues a {}	Agora você segue {}
+Dejaste de seguir a {}	Você deixou de seguir {}
+Guardaste {} en tu biblioteca	Você salvou {} na sua biblioteca
+Para seguir artistas desde Fluify, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	Para seguir artistas pelo Fluify, o Spotify pede que você aceite uma vez no navegador. Depois o Fluify termina sozinho o que você escolheu.
+El nombre de la canción se manda a LRCLIB	O nome da música é enviado ao LRCLIB
+Al cambiarlo, la música se corta un momento	Ao mudar, a música para por um momento
+Más canciones	Mais músicas

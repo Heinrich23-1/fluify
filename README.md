@@ -19,7 +19,7 @@ Fluify dibuja su propia interfaz con Direct3D 11, sin un navegador adentro, y so
 
 - **En seis idiomas:** español, inglés, portugués, francés, italiano y alemán. Usa el de Windows, y se cambia en Ajustes.
 - **Tu música:** agrega archivos MP3, M4A, FLAC, WAV u OGG que tengas en la PC y cámbiales la carátula. Suenan aparte de Spotify, con su propia fila, porque sus reglas no permiten mezclarlos.
-- **Crossfade** entre canciones, de 1 a 12 segundos: una baja al terminar y la siguiente sube, sin superponerse, porque Spotify no lo permite.
+- **Crossfade** entre canciones, de 1 a 12 segundos. Lo hace el reproductor de Spotify.
 - **Listas a tu manera:** fija arriba las que más usas y arrástralas para cambiarles el lugar. Ese orden queda en tu PC.
 - **Buscar en una lista** por canción, artista o álbum, sin importar los acentos.
 - **Historial del buscador**, guardado solo en tu PC, que puedes borrar.
@@ -33,7 +33,10 @@ Fluify dibuja su propia interfaz con Direct3D 11, sin un navegador adentro, y so
 - **Sin repetidas:** al agregar una canción, cada lista muestra si ya está.
 - **Cambiar de dispositivo:** pasa la música al teléfono, a un parlante o de vuelta a la PC.
 - **Novedades** de los artistas que sigues, juntas en una página.
-- **Página de cada artista:** sus discos y sencillos, desde cuándo publica, lo último que sacó, algunas canciones y su biografía, traída de Wikipedia.
+- **Página de cada artista:** sus discos y sencillos, desde cuándo publica, lo último que sacó, sus canciones y su biografía, traída de Wikipedia.
+- **Seguir artistas y guardar álbumes** desde su página o con clic derecho.
+- **Panel multimedia de Windows:** la canción, su portada y los botones, junto al volumen y en la pantalla de bloqueo.
+- **Letras:** en la portada grande, siguen la canción renglón por renglón. Un clic en un renglón te lleva a ese momento. Vienen de [LRCLIB](https://lrclib.net) y se apagan en Sonido.
 - **Cómoda de usar:** el nombre de cada artista y álbum lleva a su página, los íconos explican qué hacen, la rueda del mouse apretada desplaza rápido y la barra lateral de Riel queda abierta, angosta o automática.
 - **Menú en cada canción:** agregarla a una lista, crear una lista nueva, quitarla, sumarla a la fila, darle Me gusta, ir al artista o al álbum y copiar el enlace.
 - **Tus listas:** crear, cambiar el nombre o la imagen y borrar, con el botón "Nueva lista" y clic derecho sobre cada una. Las fotos se recortan y achican solas, con vista previa. Al borrar una lista, tiembla y se esfuma.
@@ -114,7 +117,7 @@ En modo juego funcionan aunque Fluify no esté al frente:
 - Tu contraseña se escribe en la página de Spotify. Fluify nunca la ve.
 - Los archivos de Tu música no se copian ni salen de tu PC.
 - El inicio de sesión y la clave de Soloist se guardan cifrados con tu usuario de Windows, en `%LOCALAPPDATA%\Fluify`.
-- Fluify no tiene servidor propio ni junta datos de uso. Se conecta con Spotify, con GitHub para buscar versiones nuevas, y con Wikidata y Wikipedia para la biografía al abrir la página de un artista. A esos dos les llega solo el código de ese artista y el nombre de su artículo.
+- Fluify no tiene servidor propio ni junta datos de uso. Se conecta con Spotify, con GitHub para buscar versiones nuevas, y con Wikidata y Wikipedia para la biografía al abrir la página de un artista. A esos dos les llega solo el código de ese artista y el nombre de su artículo. Con la letra a la vista, a LRCLIB le llegan el título, el artista, el álbum y la duración de la canción, y nada sobre ti.
 
 ## Compilar
 
@@ -165,6 +168,9 @@ Las copias instaladas la encuentran solas. El número de la etiqueta tiene que s
 | `src/idioma.rs`, `idiomas/` | Textos en otros idiomas. Las pruebas avisan si falta traducir alguno |
 | `src/reserva.rs` | Lo que Spotify ya contestó de un artista, por un día |
 | `src/biografia.rs` | Biografía de los artistas, desde Wikidata y Wikipedia |
+| `src/letras.rs` | Letras de las canciones, desde LRCLIB |
+| `src/gemelas.rs` | Duración real de lo que suena, y qué copia de la canción se eligió |
+| `src/panel.rs` | Panel multimedia de Windows |
 | `src/foto.rs` | Recorte de las imágenes para las listas |
 | `src/arrastre.rs`, `src/dispositivos.rs`, `src/novedades.rs` | Arrastrar canciones, cambiar de dispositivo y Novedades |
 | `src/fila.rs`, `src/repetidas.rs` | Fila de reproducción, deshacer y canciones que ya están en una lista |
@@ -194,7 +200,7 @@ Fluify draws its own interface with Direct3D 11, with no browser inside, and onl
 ### Features
 
 - **Your own music:** add MP3, M4A, FLAC, WAV or OGG files from your PC and change their cover. They play apart from Spotify, with their own queue, because its rules do not allow mixing them.
-- **Crossfade** between songs, from 1 to 12 seconds: one fades out and the next fades in, without overlapping, because Spotify does not allow it.
+- **Crossfade** between songs, from 1 to 12 seconds, done by Spotify's player.
 - **Playlists your way:** pin the ones you use most and drag them to reorder. That order stays on your PC.
 - **Search in a playlist** by song, artist or album.
 - **Search history**, stored only on your PC, which you can clear.
@@ -208,7 +214,10 @@ Fluify draws its own interface with Direct3D 11, with no browser inside, and onl
 - **No duplicates:** when adding a song, each playlist shows whether it is already there.
 - **Switch devices:** move the music to your phone, a speaker or back to the PC.
 - **New releases** from the artists you follow, on one page.
-- **Artist pages:** albums and singles, first release year, latest release, some songs and their biography, from Wikipedia.
+- **Artist pages:** albums and singles, first release year, latest release, songs and their biography, from Wikipedia.
+- **Follow artists and save albums** from their page or with a right click.
+- **Windows media panel:** the song, its cover and the buttons, next to the volume and on the lock screen.
+- **Lyrics:** in the big cover view, they follow the song line by line. Click a line to jump to it. They come from [LRCLIB](https://lrclib.net) and can be turned off in Sound.
 - **Easy to use:** every artist and album name opens its page, icons explain what they do, pressing the mouse wheel scrolls fast, and the Rail sidebar can stay open, narrow or automatic.
 - **Song menu:** add to a playlist, create a playlist, remove from a playlist, add to the queue, like, go to the artist or album, and copy the link.
 - **Your playlists:** create, rename and delete them or change their image, with the "New playlist" button and by right-clicking each one. Photos are cropped and resized for you, with a preview. A deleted playlist shakes and fades away.
@@ -269,7 +278,7 @@ In game mode, these work even when Fluify is in the background:
 
 ### Privacy
 
-You type your password on Spotify's page, and Fluify never sees it. Your login and Soloist key are stored encrypted with your Windows user in `%LOCALAPPDATA%\Fluify`. Fluify has no server of its own and collects no usage data. Your own music files are never copied or sent anywhere. It connects to Spotify, to GitHub to look for new versions, and to Wikidata and Wikipedia for the biography when you open an artist page. Those two only receive that artist's code and the name of their article.
+You type your password on Spotify's page, and Fluify never sees it. Your login and Soloist key are stored encrypted with your Windows user in `%LOCALAPPDATA%\Fluify`. Fluify has no server of its own and collects no usage data. Your own music files are never copied or sent anywhere. It connects to Spotify, to GitHub to look for new versions, and to Wikidata and Wikipedia for the biography when you open an artist page. Those two only receive that artist's code and the name of their article. While lyrics are showing, LRCLIB receives the title, artist, album and duration of the song, and nothing about you.
 
 ### Building
 

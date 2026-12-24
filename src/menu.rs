@@ -153,6 +153,10 @@ fn list_menu(app: &App, ui: &mut U) {
         rows.push((PENCIL, 1.7, tr("Cambiar nombre"), done(Act::Ask(Ask::Rename(tile.clone())))));
         rows.push((PICTURE, 1.7, tr("Cambiar imagen"), done(Act::Picture(tile.clone()))));
     }
+    if crate::app::keepable(&tile.uri) {
+        let on = app.liked(&tile.uri);
+        rows.push((HEART, 1.7, keep_text(&tile.uri, on), done(Act::Keep(tile.clone(), !on))));
+    }
     if app.library.lists.iter().any(|l| l.uri == tile.uri) {
         rows.insert(1, (crate::orden::PIN, 1.7, crate::orden::label(app, tile), done(Act::Pin(tile.clone()))));
         rows.push((TRASH, 1.7, if own { tr("Borrar lista") } else { tr("Quitar de tu biblioteca") }, done(Act::Ask(Ask::Drop(tile.clone())))));
@@ -177,6 +181,48 @@ fn list_menu(app: &App, ui: &mut U) {
 pub fn new_list(ui: &mut U, right: f32, y: f32) {
     let w = ui.measure(tr("Nueva lista"), m(15.)) + 32.;
     chip(ui, right - w, y - 19., tr("Nueva lista"), None, Act::Ask(Ask::New(Vec::new())));
+}
+
+fn keep_text(uri: &str, on: bool) -> &'static str {
+    match (uri.starts_with("spotify:artist:"), on) {
+        (true, false) => tr("Seguir"),
+        (true, true) => tr("Dejar de seguir"),
+        (false, false) => tr("Guardar en tu biblioteca"),
+        (false, true) => tr("Quitar de tu biblioteca"),
+    }
+}
+
+/// El artista o el álbum que se está viendo.
+fn shown_kept(app: &App) -> Option<Tile> {
+    let place = &app.view.place;
+    let Some(Source::Item(uri)) = place.source.as_ref().filter(|s| matches!(s, Source::Item(uri) if crate::app::keepable(uri))) else { return None };
+    Some(Tile { uri: uri.clone(), name: place.title.clone(), note: place.note.clone(), cover: place.cover.clone(), ..Tile::default() })
+}
+
+fn keep_label(app: &App, uri: &str) -> &'static str {
+    match (uri.starts_with("spotify:artist:"), app.liked(uri)) {
+        (true, false) => tr("Seguir"),
+        (true, true) => tr("Siguiendo"),
+        (false, false) => tr("Guardar"),
+        (false, true) => tr("Guardado"),
+    }
+}
+
+/// Lo que ocupa el botón de seguir o guardar, si en esta página va.
+pub fn keep_width(app: &App, ui: &mut U) -> f32 {
+    shown_kept(app).map_or(0., |tile| ui.measure(keep_label(app, &tile.uri), m(16.)) + 48.)
+}
+
+/// Botón de seguir al artista o guardar el álbum que se está viendo. Devuelve lo que ocupa.
+pub fn keep(app: &App, ui: &mut U, x: f32, y: f32) -> f32 {
+    let Some(tile) = shown_kept(app) else { return 0. };
+    let (th, on) = (ui.theme, app.liked(&tile.uri));
+    let text = keep_label(app, &tile.uri);
+    let wide = pill(ui, x, y, 54., text, None, false, Act::Keep(tile, !on));
+    if on {
+        ui.stroke(rect(x, y, wide, 54.), 27., 1.5, th.g);
+    }
+    wide
 }
 
 /// Los tres puntitos de la lista que se está viendo.
@@ -334,7 +380,7 @@ fn lists(app: &App, ui: &mut U, menu: &Menu, t: f32) {
 
 /// Spotify pide un permiso más para tocar las listas.
 pub fn permission(app: &App, ui: &mut U) {
-    let Some((_, since)) = &app.denied else { return };
+    let Some((edit, since)) = &app.denied else { return };
     let th = ui.theme;
     let t = curve(OUT, ui.since(*since, 0., 0.3));
     let all = rect(0., 0., ui.w, ui.h);
@@ -345,7 +391,11 @@ pub fn permission(app: &App, ui: &mut U) {
         ui.float(r, 22., th.pop);
         ui.block(r);
         ui.write(r.x + 32., r.y + 48., tr("Falta un permiso de Spotify"), b(23.), th.tx, ANY);
-        let text = tr("Para crear, cambiar o borrar listas, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.");
+        let text = if matches!(edit, Edit::Keep { .. }) {
+            tr("Para seguir artistas desde Fluify, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.")
+        } else {
+            tr("Para crear, cambiar o borrar listas, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.")
+        };
         for (i, l) in ui.wrap(text, n(16.), r.w - 64., 4).iter().enumerate() {
             ui.write(r.x + 32., r.y + 88. + i as f32 * 24., l, n(16.), th.t2, r.w - 60.);
         }

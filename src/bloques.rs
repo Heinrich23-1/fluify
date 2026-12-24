@@ -361,7 +361,11 @@ fn cover_block(app: &App, ui: &mut U, r: Rect) {
         count_line(app, ui, r.x + 28., y + 18., n(16.), th.t2, room);
         if playable {
             let wide = pill(ui, r.x + 28., r.bottom() - 82., 54., tr("Reproducir"), Some(PLAY), true, Act::PlayAll);
-            let more = mix_button(ui, r.x + 38. + wide, r.bottom() - 82.);
+            let mut more = mix_button(ui, r.x + 38. + wide, r.bottom() - 82.);
+            let kept = crate::menu::keep(app, ui, r.x + 48. + wide + more, r.bottom() - 82.);
+            if kept > 0. {
+                more += kept + 10.;
+            }
             crate::menu::dots(app, ui, r.x + 74. + wide + more, r.bottom() - 55.);
         } else if own {
             edit_profile(app, ui, r.x + 28., r.bottom() - 82.);

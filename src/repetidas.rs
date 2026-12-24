@@ -7,7 +7,8 @@ use crate::app::{App, Edit, job, post};
 use crate::fila::Undo;
 use crate::ui::*;
 use crate::view::*;
-use std::collections::HashSet;
+use crate::gemelas::same;
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 /// Después se vuelve a mirar: la lista pudo cambiar en otro lado.
@@ -20,13 +21,18 @@ pub const LIKES: &str = "me gusta";
 
 /// Lo que hay adentro de una lista.
 pub struct Inside {
-    songs: HashSet<u64>,
+    /// De cada código, su título, artista y álbum: la misma canción puede tener otro código.
+    songs: HashMap<u64, Option<u64>>,
     /// Se leyó entera.
     known: bool,
     since: Instant,
 }
 
 impl Inside {
+    fn has(&self, t: &Track) -> bool {
+        self.songs.contains_key(&id(&t.uri)) || same(t).is_some_and(|s| self.songs.values().any(|o| *o == Some(s)))
+    }
+
     fn stale(&self) -> bool {
         self.since.elapsed() > if self.known { FRESH } else { AGAIN }
     }
@@ -36,10 +42,10 @@ impl App {
     /// Cuántas de estas ya están en la lista. Nada si todavía no se sabe.
     pub fn already(&self, list: &str, tracks: &[Track]) -> Option<usize> {
         if list == LIKES {
-            return tracks.iter().map(|t| self.likes.get(&t.uri).map(|on| usize::from(*on))).sum();
+            return tracks.iter().map(|t| self.loved_as(&t.uri).map(|_| 1).or(self.likes.get(&t.uri).map(|_| 0))).sum();
         }
         let inside = self.inside.get(list).filter(|i| i.known)?;
-        Some(tracks.iter().filter(|t| inside.songs.contains(&id(&t.uri))).count())
+        Some(tracks.iter().filter(|t| inside.has(t)).count())
     }
 
     /// Mira adentro de las listas que se ofrecen, de a una y empezando por las que están a la vista.
@@ -68,7 +74,7 @@ impl App {
             post(move |app| {
                 app.reading = false;
                 let known = result.is_ok();
-                let songs = result.unwrap_or_default().iter().map(id).collect();
+                let songs = result.unwrap_or_default().iter().map(|t| (id(&t.uri), same(t))).collect();
                 app.inside.insert(list, Inside { songs, known, since: Instant::now() });
                 match then {
                     // Sin poder mirar, se agregan igual: es lo que se pidió.
@@ -87,7 +93,7 @@ impl App {
         let Some(inside) = self.inside.get(&list).filter(|i| i.known && !i.stale()) else {
             return self.read_list(list.clone(), Some(Edit::Add { tracks, list, name, old: None }));
         };
-        let (old, new): (Vec<Track>, Vec<Track>) = tracks.into_iter().partition(|t| inside.songs.contains(&id(&t.uri)));
+        let (old, new): (Vec<Track>, Vec<Track>) = tracks.into_iter().partition(|t| inside.has(t));
         if new.is_empty() {
             let text = match &old[..] {
                 [] => return,
@@ -104,7 +110,7 @@ impl App {
         if let Some(inside) = self.inside.get_mut(list) {
             for t in tracks {
                 if on {
-                    inside.songs.insert(id(&t.uri));
+                    inside.songs.insert(id(&t.uri), same(t));
                 } else {
                     inside.songs.remove(&id(&t.uri));
                 }

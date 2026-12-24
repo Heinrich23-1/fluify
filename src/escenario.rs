@@ -274,6 +274,11 @@ fn center(app: &mut App, ui: &mut U, r: Rect) {
                 end -= 54.;
                 go(ui, id("tocar lista"), end + 27., r.y + 49., 54., PLAY, Act::PlayAll);
             }
+            let kept = crate::menu::keep_width(app, ui);
+            if kept > 0. {
+                end -= kept + 10.;
+                crate::menu::keep(app, ui, end, r.y + 22.);
+            }
             if app.view.place.source == Some(Source::Profile) {
                 end -= ui.measure(tr("Editar en Spotify"), m(16.)) + 74.;
                 edit_profile(app, ui, end, r.y + 22.);

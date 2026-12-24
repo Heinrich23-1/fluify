@@ -1170,13 +1170,8 @@ pub fn run(quiet: bool) -> Result<()> {
         if !quiet {
             let _ = ShowWindow(window, SW_SHOW);
         }
-        sys::media_keys(|key| {
-            app::post(move |app| match key {
-                sys::Key::Toggle => app.toggle(),
-                sys::Key::Next => app.skip(true),
-                sys::Key::Previous => app.skip(false),
-            });
-        });
+        sys::media_keys(crate::panel::press);
+        let panel = crate::panel::Panel::new(window);
 
         let mut message = MSG::default();
         let mut beat = Instant::now();
@@ -1202,6 +1197,7 @@ pub fn run(quiet: bool) -> Result<()> {
                     win.dirty = true;
                 }
                 let wait = win.app.tick();
+                panel.show(&win.app.now);
                 let icon_on = win.app.startup || win.app.tray;
                 if icon_on != win.icon && icon(window, icon_on) {
                     win.icon = icon_on;

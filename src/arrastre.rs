@@ -235,7 +235,9 @@ impl App {
     }
 
     fn like_all(&mut self, tracks: Vec<Track>, on: bool) {
-        let uris: Vec<String> = tracks.into_iter().map(|t| t.uri).filter(|u| self.editable_song(u) && self.liked(u) != on).collect();
+        let uris: Vec<String> = tracks.into_iter().map(|t| t.uri).filter(|u| self.editable_song(u) && self.liked(u) != on)
+            // Al sacarla, la que vale es la que está guardada.
+            .map(|u| self.loved_as(&u).map_or(u.clone(), str::to_owned)).collect();
         let Some(api) = self.api.clone() else { return };
         self.picks.clear();
         self.say(&match (uris.len(), on) {
@@ -253,7 +255,7 @@ impl App {
             self.undo = Some(Undo::Likes(uris.iter().map(|uri| Track { uri: uri.clone(), ..Track::default() }).collect()));
         }
         for uri in &uris {
-            self.likes.insert(uri.clone(), on);
+            self.love(uri, on);
         }
         serial(move || {
             let result = api.set_liked(&uris, on);
@@ -261,7 +263,7 @@ impl App {
                 Ok(()) => app.refresh_liked(),
                 Err(e) => {
                     for uri in uris {
-                        app.likes.insert(uri, !on);
+                        app.love(&uri, !on);
                     }
                     app.failed(&e);
                 }

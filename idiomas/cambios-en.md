@@ -1,5 +1,20 @@
 # What's new in Fluify
 
+## 0.8.0
+
+- **More lyrics:** with crossfade, Spotify's player reports each song as shorter, and Fluify couldn't find its lyrics. You now also see the real duration. If only another recording has lyrics, they show without following along.
+- **Likes and playlists in step:** Spotify sometimes plays another copy of the song you chose, so the heart didn't show. Fluify now shows the one you chose. Copies from the same album count as the same song, and those from another album stay separate.
+- **Complete artists:** the More songs button brings in the ones from all their releases, and compilations now show too. If Spotify sets a limit, releases come from search.
+- **Follow and save:** follow artists and save albums from their page or with a right click. To follow artists, Spotify asks for permission once.
+- **Windows media panel:** the song, its cover and the buttons appear next to the Windows volume and on the lock screen.
+- **Simpler settings:** no explanations under each option, languages in a drop-down list, and your version in its own place.
+
+## 0.7.0
+
+- **Lyrics:** in the big cover view, choose Lyrics. They follow the song line by line, and clicking a line takes you to that moment. They come from LRCLIB, and you can turn them off in Sound.
+- **Real crossfade:** Spotify's player now does it, blending both songs instead of lowering and raising the volume.
+- **Fixed:** midnight shows as 00:05 instead of 0:05.
+
 ## 0.6.2
 
 - **Artists even when Spotify sets a limit:** their page shows what it can and says when the rest comes back.

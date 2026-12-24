@@ -1,5 +1,20 @@
 # Neu in Fluify
 
+## 0.8.0
+
+- **Mehr Songtexte:** Mit Crossfade meldet der Spotify-Player jeden Song kürzer, und Fluify fand den Text nicht. Jetzt siehst du auch die echte Dauer. Gibt es nur den Text einer anderen Aufnahme, wird er ohne Mitlaufen gezeigt.
+- **Lieblingssongs und Playlists stimmen:** Spotify spielt manchmal eine andere Kopie des gewählten Songs, deshalb fehlte das Herz. Fluify zeigt jetzt den, den du gewählt hast. Kopien aus demselben Album zählen als derselbe Song, Kopien aus anderen Alben bleiben für sich.
+- **Vollständige Künstler:** Mehr Songs holt die Titel all ihrer Veröffentlichungen, und auch Sammelalben erscheinen jetzt. Setzt Spotify ein Limit, kommen die Alben aus der Suche.
+- **Folgen und speichern:** Folge Künstlern und speichere Alben auf ihrer Seite oder per Rechtsklick. Um Künstlern zu folgen, fragt Spotify einmal um Erlaubnis.
+- **Windows-Mediensteuerung:** Song, Cover und Tasten erscheinen neben der Windows-Lautstärke und auf dem Sperrbildschirm.
+- **Einfachere Einstellungen:** ohne Erklärungen unter jeder Option, mit den Sprachen in einer Auswahlliste und deiner Version an einem eigenen Platz.
+
+## 0.7.0
+
+- **Songtexte:** Wähle beim großen Cover Songtext. Er folgt dem Song Zeile für Zeile, und ein Klick auf eine Zeile springt dorthin. Sie kommen von LRCLIB und lassen sich unter Ton ausschalten.
+- **Echter Crossfade:** Jetzt macht ihn der Spotify-Player und mischt beide Songs, statt die Lautstärke zu senken und zu heben.
+- **Behoben:** Mitternacht erscheint als 00:05 statt 0:05.
+
 ## 0.6.2
 
 - **Künstler auch dann, wenn Spotify ein Limit setzt:** Ihre Seite zeigt, was möglich ist, und wann der Rest zurückkommt.

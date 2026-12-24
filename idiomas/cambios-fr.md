@@ -1,5 +1,20 @@
 # Quoi de neuf dans Fluify
 
+## 0.8.0
+
+- **Plus de paroles :** avec le crossfade, le lecteur de Spotify annonce chaque chanson plus courte, et Fluify ne trouvait pas ses paroles. Tu vois aussi la vraie durée. Si seules les paroles d'un autre enregistrement existent, elles s'affichent sans suivre le rythme.
+- **Titres aimés et playlists à jour :** Spotify joue parfois une autre copie de la chanson choisie, et le cœur n'apparaissait pas. Fluify affiche maintenant celle que tu as choisie. Les copies du même album comptent comme la même chanson, celles d'un autre album restent à part.
+- **Artistes complets :** le bouton Plus de chansons ajoute celles de tous leurs disques, et les compilations apparaissent aussi. Si Spotify impose une limite, les disques viennent de la recherche.
+- **Suivre et enregistrer :** suis des artistes et enregistre des albums depuis leur page ou avec un clic droit. Pour suivre des artistes, Spotify demande une autorisation une seule fois.
+- **Panneau multimédia de Windows :** la chanson, sa pochette et les boutons apparaissent près du volume de Windows et sur l'écran de verrouillage.
+- **Réglages plus simples :** sans explications sous chaque option, avec les langues dans une liste déroulante et ta version à sa propre place.
+
+## 0.7.0
+
+- **Paroles :** avec la grande pochette, choisis Paroles. Elles suivent le titre ligne par ligne, et un clic sur une ligne t'amène à ce moment. Elles viennent de LRCLIB et se désactivent dans Son.
+- **Un vrai fondu :** le lecteur de Spotify s’en charge et mélange les deux titres, au lieu de baisser puis monter le volume.
+- **Corrigé :** minuit s’affiche 00:05 et non 0:05.
+
 ## 0.6.2
 
 - **Les artistes même quand Spotify impose une limite:** leur page montre ce qu'elle peut et dit quand le reste revient.

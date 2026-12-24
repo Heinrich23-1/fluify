@@ -71,13 +71,16 @@ fn same_day(a: i64, b: i64, offset: i64) -> bool {
     (a + offset).div_euclid(DAY) == (b + offset).div_euclid(DAY)
 }
 
-/// La hora de esta PC: "14:32".
+/// La hora de esta PC: "14:32", y a la medianoche "00:05".
 pub fn clock() -> String {
-    let second = (now() + crate::sys::utc_offset()).rem_euclid(DAY);
-    format!("{}:{:02}", second / 3600, second / 60 % 60)
+    face((now() + crate::sys::utc_offset()).rem_euclid(DAY))
 }
 
-/// Cuándo va a ser: "a las 21:40", "mañana a las 9:05" o "el 25/12 a las 9:05".
+fn face(second: i64) -> String {
+    format!("{:02}:{:02}", second / 3600, second / 60 % 60)
+}
+
+/// Cuándo va a ser: "a las 21:40", "mañana a las 09:05" o "el 25/12 a las 09:05".
 pub fn until(at: i64) -> String {
     ahead(at, now(), crate::sys::utc_offset())
 }
@@ -85,7 +88,7 @@ pub fn until(at: i64) -> String {
 fn ahead(at: i64, now: i64, offset: i64) -> String {
     let local = at + offset;
     let (day, second) = (local.div_euclid(DAY), local.rem_euclid(DAY));
-    let time = format!("{}:{:02}", second / 3600, second / 60 % 60);
+    let time = face(second);
     match day - (now + offset).div_euclid(DAY) {
         ..=0 => tf!("a las {}", time),
         1 => tf!("mañana a las {}", time),
@@ -96,7 +99,7 @@ fn ahead(at: i64, now: i64, offset: i64) -> String {
     }
 }
 
-/// "Hoy 14:32", "Ayer 9:05" o "21/12 23:10".
+/// "Hoy 14:32", "Ayer 09:05" o "21/12 23:10".
 pub fn label(at: i64) -> String {
     describe(at, now(), crate::sys::utc_offset())
 }
@@ -104,7 +107,7 @@ pub fn label(at: i64) -> String {
 fn describe(at: i64, now: i64, offset: i64) -> String {
     let local = at + offset;
     let (day, second) = (local.div_euclid(DAY), local.rem_euclid(DAY));
-    let time = format!("{}:{:02}", second / 3600, second / 60 % 60);
+    let time = face(second);
     match (now + offset).div_euclid(DAY) - day {
         0 => tf!("Hoy {}", time),
         1 => tf!("Ayer {}", time),
@@ -132,6 +135,7 @@ mod tests {
         assert_eq!(describe(at, at + 5 * DAY, buenos_aires), "22/12 23:49");
         assert_eq!(describe(parse("2028-02-29T12:05:00Z"), at, 0), "29/2 12:05");
         assert!(!same_day(at, at + 3600, buenos_aires));
+        assert_eq!([face(5 * 60), face(9 * 3600 + 5 * 60)], ["00:05", "09:05"]);
         assert_eq!(parse("ayer"), 0);
     }
 }

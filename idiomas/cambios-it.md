@@ -1,5 +1,20 @@
 # Cosa è cambiato in Fluify
 
+## 0.8.0
+
+- **Più testi:** con il crossfade, il lettore di Spotify indica ogni brano più corto, e Fluify non ne trovava il testo. Ora vedi anche la durata reale. Se esiste solo il testo di un'altra registrazione, appare senza seguire il ritmo.
+- **Mi piace e playlist aggiornati:** a volte Spotify riproduce un'altra copia del brano scelto, e il cuore non appariva. Ora Fluify mostra quello che hai scelto. Le copie dello stesso album contano come lo stesso brano, quelle di un altro album restano separate.
+- **Artisti completi:** il pulsante Altri brani aggiunge quelli di tutti i loro dischi, e ora ci sono anche le raccolte. Se Spotify mette un limite, i dischi arrivano dalla ricerca.
+- **Segui e salva:** segui artisti e salva album dalla loro pagina o con il clic destro. Per seguire artisti, Spotify chiede un permesso una sola volta.
+- **Pannello multimediale di Windows:** il brano, la copertina e i pulsanti appaiono accanto al volume di Windows e nella schermata di blocco.
+- **Impostazioni più semplici:** senza spiegazioni sotto ogni opzione, con le lingue in un elenco a discesa e la tua versione in un posto tutto suo.
+
+## 0.7.0
+
+- **Testi:** con la copertina grande, scegli Testo. Segue il brano riga per riga, e un clic su una riga ti porta a quel momento. Vengono da LRCLIB e si disattivano in Suono.
+- **Crossfade vero:** ora lo fa il lettore di Spotify, mescolando i due brani invece di abbassare e alzare il volume.
+- **Corretto:** la mezzanotte appare come 00:05 e non come 0:05.
+
 ## 0.6.2
 
 - **Artisti anche quando Spotify mette un limite:** la loro pagina mostra quello che può e dice quando torna il resto.

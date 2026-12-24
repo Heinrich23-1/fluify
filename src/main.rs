@@ -9,10 +9,14 @@ mod covers;
 mod foto;
 mod hora;
 mod idioma;
+#[cfg(windows)]
+mod letras;
 mod login;
 mod mezcla;
 mod musica;
 mod novedades;
+#[cfg(windows)]
+mod panel;
 mod player;
 mod store;
 mod sys;
@@ -43,12 +47,13 @@ mod orden;
 #[cfg(windows)]
 mod repetidas;
 mod reserva;
-#[cfg(windows)]
 mod fundido;
 #[cfg(windows)]
 mod propias;
 #[cfg(windows)]
 mod tocador;
+#[cfg(windows)]
+mod gemelas;
 #[cfg(windows)]
 mod gpu;
 #[cfg(windows)]

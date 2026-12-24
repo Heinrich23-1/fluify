@@ -3,7 +3,6 @@
 1 canción elegida	1 Song ausgewählt
 1 ya estaba	1 war schon drin
 32 letras y números	32 Buchstaben und Zahlen
-A los 2 minutos sin tocar nada	Nach 2 Minuten ohne Eingabe
 Abajo	Unten
 Abierta	Offen
 Abre Spotify en tu teléfono o en esta PC, con tu cuenta.	Öffne Spotify auf deinem Handy oder diesem PC, mit deinem Konto.
@@ -143,7 +142,6 @@ En {}:	Auf {}:
 Encontré Soloist en {}	Soloist gefunden in {}
 Enlace copiado	Link kopiert
 Entendido	Verstanden
-Entra solo al abrir un juego	Startet, wenn du ein Spiel öffnest
 Entrar	Starten
 Es una sola vez, para que Spotify sepa que este reproductor es tuyo.	Nur einmal nötig, damit Spotify weiß, dass dieser Player dir gehört.
 Esa carpeta no contiene soloist.exe.	Dieser Ordner enthält keine soloist.exe.
@@ -267,7 +265,6 @@ Nombre de la lista	Name der Playlist
 Novedades	Neuheiten
 Nueva lista	Neue Playlist
 Ocultar	Ausblenden
-Oculto junto al reloj	Versteckt neben der Uhr
 Ondas con la música	Wellen zur Musik
 Opciones	Optionen
 Otro programa está usando el puerto 8989. Ciérralo e inténtalo de nuevo.	Ein anderes Programm nutzt Port 8989. Schließe es und versuche es noch einmal.
@@ -323,14 +320,11 @@ Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la c
 Seis meses	Sechs Monate
 Sencillo	Single
 Sencillo de {}	Single von {}
-Siempre a la vista	Immer sichtbar
 Sigue en el navegador…	Weiter im Browser…
 Sigue sonando	Läuft gerade
-Siguen el volumen real de la canción	Sie folgen der Lautstärke des Songs
 Siguiente	Weiter
 Siguiente (Ctrl + →)	Weiter (Strg + →)
 Solo los íconos.	Nur die Symbole.
-Solo si lo abres tú	Nur wenn du ihn öffnest
 Soloist es el reproductor oficial de Spotify, sin ventana. Hay que descargarlo una vez y renovarlo cada 90 días.	Soloist ist der offizielle Player von Spotify, ohne Fenster. Du lädst ihn einmal herunter und erneuerst ihn alle 90 Tage.
 Soloist no respondió al arrancar.	Soloist hat beim Start nicht geantwortet.
 Soloist se cerró sin decir por qué.	Soloist hat sich ohne Angabe von Gründen geschlossen.
@@ -352,7 +346,7 @@ Tamaño de la interfaz	Größe der Oberfläche
 Tema	Thema
 Terminando	Wird abgeschlossen
 Tienes la versión {}	Du hast Version {}
-Tienes la última, la {}	Du hast die neueste: {}
+Es la última	Das ist die neueste
 Toca Continuar. Tu clave y tu cuenta siguen siendo las mismas.	Drücke Weiter. Schlüssel und Konto bleiben gleich.
 Todavía no encuentro Soloist en Descargas. Si está en otro lugar, toca Elegir carpeta.	Soloist ist noch nicht in Downloads. Liegt es woanders, drücke Ordner wählen.
 Todavía no encuentro una versión más nueva en Descargas. Si está en otro lugar, toca Elegir carpeta.	Noch keine neuere Version in Downloads. Liegt sie woanders, drücke Ordner wählen.
@@ -466,7 +460,6 @@ un día	einem Tag
 álbumes	Alben
 Riel	Schiene
 Sonido al abrir	Startklang
-Acompaña la animación del logo	Begleitet die Logo-Animation
 Borrar también mi cuenta y mis datos	Auch mein Konto und meine Daten löschen
 Borrar todo	Alles löschen
 Buscando su biografía…	Biografie wird gesucht…
@@ -477,7 +470,6 @@ Lo que buscaste antes	Letzte Suchen
 Quitar del historial	Aus dem Verlauf entfernen
 Salir de pantalla completa (F11)	Vollbild beenden (F11)
 Silenciar (Ctrl + M)	Stummschalten (Strg + M)
-Una canción baja y la otra sube. Spotify no permite que se superpongan.	Ein Song wird leiser, der nächste lauter. Überlappen erlaubt Spotify nicht.
 Volver a oír (Ctrl + M)	Ton an (Strg + M)
 Wikipedia no tiene una biografía de este artista.	Wikipedia hat keine Biografie zu diesem Künstler.
 {} s	{} s
@@ -493,3 +485,23 @@ Faltan {} artistas por mirar. Fluify va de a 30, para no gastar los pedidos que 
 Título	Titel
 Duración	Dauer
 Cuándo	Wann
+Letra	Songtext
+Letras	Songtexte
+Letra de LRCLIB	Songtext von LRCLIB
+Buscando la letra…	Songtext wird gesucht…
+No encontré la letra de esta canción.	Zu diesem Song habe ich keinen Text gefunden.
+No pude conectarme con LRCLIB. Lo intento de nuevo en un rato.	LRCLIB ist nicht erreichbar. Ich versuche es gleich noch einmal.
+Es instrumental: no tiene letra.	Ein Instrumentalstück ohne Text.
+Pon algo a sonar para ver su letra.	Spiel etwas ab, um den Text zu sehen.
+Seguir	Folgen
+Siguiendo	Gefolgt
+Dejar de seguir	Nicht mehr folgen
+Guardar en tu biblioteca	In deiner Bibliothek speichern
+Guardado	Gespeichert
+Ahora sigues a {}	Du folgst jetzt {}
+Dejaste de seguir a {}	Du folgst {} nicht mehr
+Guardaste {} en tu biblioteca	{} ist jetzt in deiner Bibliothek
+Para seguir artistas desde Fluify, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	Um Künstlern über Fluify zu folgen, bittet dich Spotify einmal im Browser um Zustimmung. Danach erledigt Fluify den Rest von selbst.
+El nombre de la canción se manda a LRCLIB	Der Songname wird an LRCLIB gesendet
+Al cambiarlo, la música se corta un momento	Beim Ändern setzt die Musik kurz aus
+Más canciones	Mehr Songs
