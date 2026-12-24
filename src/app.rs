@@ -2651,28 +2651,29 @@ impl App {
         });
     }
 
-    pub fn liked(&self, uri: &str) -> bool {
-        self.loved_as(uri).is_some()
-    }
-
     fn toggle_like(&mut self, uri: String) {
         let Some(api) = self.api.clone().filter(|_| !uri.is_empty()) else {
             return;
         };
-        // La que hay que sacar es la que está guardada, que puede tener otro código.
-        let loved = self.loved_as(&uri).map(str::to_owned);
-        let (liked, uri) = (loved.is_none(), loved.unwrap_or(uri));
-        self.love(&uri, liked);
+        // Las que hay que sacar son las que están guardadas, que pueden tener otro código.
+        let loved = self.loved_as(&uri);
+        let liked = loved.is_empty();
+        let uris = if liked { vec![uri] } else { loved };
+        for uri in &uris {
+            self.love(uri, liked);
+        }
         if !liked {
-            let track = Track { uri: uri.clone(), ..Track::default() };
-            self.say_undo(tr("Salió de Me gusta"), Undo::Likes(vec![track]));
+            let tracks = uris.iter().map(|uri| Track { uri: uri.clone(), ..Track::default() }).collect();
+            self.say_undo(tr("Salió de Me gusta"), Undo::Likes(tracks));
         }
         job(move || {
-            let result = api.set_liked(std::slice::from_ref(&uri), liked);
+            let result = api.set_liked(&uris, liked);
             post(move |app| match result {
                 Ok(()) => app.refresh_liked(),
                 Err(e) => {
-                    app.likes.insert(uri, !liked);
+                    for uri in uris {
+                        app.love(&uri, !liked);
+                    }
                     app.failed(&e);
                 }
             });
@@ -3229,8 +3230,10 @@ impl App {
         // Un aviso de lo anterior no debe pisar lo que se acaba de elegir.
         let stale = self.expected.as_ref().is_some_and(|e| e.0 != uri && e.1.elapsed() < Duration::from_secs(5));
         self.now.item = before.item.clone();
-        // Al abrir, el reproductor todavía no tiene nada: queda a la vista lo de la vez pasada.
-        if let Some(rest) = self.rest.as_ref().filter(|_| item.is_none()) {
+        // Al abrir, el reproductor no tiene nada, o recuerda la canción pero no su lista ni por dónde
+        // iba: hasta que algo suene, queda a la vista lo de la vez pasada.
+        let paused = !self.now.playing;
+        if let Some(rest) = self.rest.as_ref().filter(|r| item.is_none() || paused && !r.alone(uri)) {
             self.now.jump(rest.ms);
         } else if stale {
             self.now.jump(self.expected.as_ref().map_or(0, |e| e.2));

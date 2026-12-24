@@ -59,6 +59,8 @@ mod gpu;
 #[cfg(windows)]
 mod inicio;
 #[cfg(windows)]
+mod caida;
+#[cfg(windows)]
 mod instalador;
 #[cfg(windows)]
 mod juego;
@@ -79,6 +81,7 @@ mod window;
 
 #[cfg(windows)]
 fn main() {
+    caida::watch();
     idioma::set(&store::Account::load().language);
     if let Some(task) = instalador::wanted() {
         if let Err(e) = instalador::run(task) {

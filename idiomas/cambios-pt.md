@@ -1,5 +1,11 @@
 # O que mudou no Fluify
 
+## 0.8.1
+
+- **Continue de onde parou:** ao abrir, o Fluify não perde mais a playlist nem o minuto do que você ouviu por último.
+- **Curtidas com cópias:** ao tirar uma música que você tinha duas vezes do mesmo álbum, saem as duas e o coração se apaga.
+- **Registro de falhas:** se o Fluify fechar de repente, ele anota o motivo em %LOCALAPPDATA%\Fluify\cierres.txt. Fica só no seu PC.
+
 ## 0.8.0
 
 - **Mais letras:** com crossfade, o reprodutor do Spotify informa cada música mais curta, e o Fluify não encontrava a letra. Agora você também vê a duração real. Se só existe a letra de outra gravação, ela aparece sem acompanhar o ritmo.

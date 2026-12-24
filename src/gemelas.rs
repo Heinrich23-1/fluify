@@ -102,9 +102,9 @@ impl Twins {
         }
     }
 
-    /// Otro código de la misma canción que cumpla esto, entre los que están en Me gusta.
-    fn loved_twin(&self, uri: &str, still: impl Fn(&str) -> bool) -> Option<&str> {
-        self.loved.get(self.alike.get(uri)?)?.iter().map(String::as_str).find(|u| still(u))
+    /// Los códigos de la misma canción que cumplen esto, entre los que están en Me gusta.
+    fn loved_twins(&self, uri: &str, still: impl Fn(&str) -> bool) -> impl Iterator<Item = &str> {
+        self.alike.get(uri).and_then(|same| self.loved.get(same)).into_iter().flatten().map(String::as_str).filter(move |u| still(u))
     }
 
     /// Cuánto dura de verdad. Con crossfade, el reproductor la informa más corta.
@@ -142,12 +142,19 @@ impl App {
         }
     }
 
-    /// El código con el que esta canción está en Me gusta, que puede no ser el suyo.
-    pub fn loved_as(&self, uri: &str) -> Option<&str> {
-        if let Some((uri, true)) = self.likes.get_key_value(uri) {
-            return Some(uri);
-        }
-        self.twins.loved_twin(uri, |twin| self.likes.get(twin) == Some(&true))
+    fn loves(&self, uri: &str) -> bool {
+        self.likes.get(uri) == Some(&true)
+    }
+
+    pub fn liked(&self, uri: &str) -> bool {
+        self.loves(uri) || self.twins.loved_twins(uri, |twin| self.loves(twin)).next().is_some()
+    }
+
+    /// Los códigos con los que esta canción está en Me gusta: puede estar más de una vez.
+    pub fn loved_as(&self, uri: &str) -> Vec<String> {
+        let own = self.loves(uri).then_some(uri);
+        let twins = self.twins.loved_twins(uri, |twin| twin != uri && self.loves(twin));
+        own.into_iter().chain(twins).map(str::to_owned).collect()
     }
 
     /// Lee Me gusta entero, para reconocer copias. Si no cambió desde la última vez, no pide nada.
@@ -279,9 +286,13 @@ mod tests {
         let mut twins = Twins::default();
         [on("a", "Alba"), on("b", "Alba"), on("c", "Grandes éxitos")].iter().for_each(|t| twins.learn(t));
         twins.love("a");
-        assert_eq!(twins.loved_twin("b", |_| true), Some("a"));
-        assert_eq!(twins.loved_twin("b", |_| false), None);
-        assert_eq!(twins.loved_twin("c", |_| true), None);
+        let found = |twins: &Twins, uri: &str| twins.loved_twins(uri, |_| true).map(str::to_owned).collect::<Vec<_>>();
+        assert_eq!(found(&twins, "b"), ["a"]);
+        assert_eq!(twins.loved_twins("b", |_| false).count(), 0);
+        assert!(found(&twins, "c").is_empty());
+        // Las dos copias guardadas: al sacarla se van las dos.
+        twins.love("b");
+        assert_eq!(found(&twins, "b"), ["a", "b"]);
     }
 
     #[test]

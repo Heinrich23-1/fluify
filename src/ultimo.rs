@@ -49,6 +49,11 @@ impl Last {
         let _ = crate::store::write(&file(), &self.encode());
     }
 
+    /// Si es esta misma canción y no se sabe de qué lista salió: ahí el reproductor sabe más.
+    pub fn alone(&self, uri: &str) -> bool {
+        self.track.uri == uri && matches!(&self.what, Play::Tracks(all) if all.len() < 2)
+    }
+
     pub fn forget() {
         let _ = std::fs::remove_file(file());
     }
@@ -96,5 +101,9 @@ mod tests {
         let other = Last { track, ms: 0, what: Play::Tracks(vec!["spotify:track:8".into()]) };
         assert_eq!(Last::parse(&other.encode()).unwrap().what, Play::Tracks(vec!["spotify:track:2".into()]));
         assert_eq!(Last::parse(b"{}"), None);
+        // Sin lista manda el reproductor, si es la misma canción.
+        let solo = Last::parse(&other.encode()).unwrap();
+        assert!(solo.alone("spotify:track:2") && !solo.alone("spotify:track:3"));
+        assert!(!back.alone("spotify:track:2"));
     }
 }

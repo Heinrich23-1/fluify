@@ -1,5 +1,11 @@
 # Quoi de neuf dans Fluify
 
+## 0.8.1
+
+- **Reprends où tu en étais :** à l'ouverture, Fluify ne perd plus la playlist ni la minute de ta dernière écoute.
+- **Titres aimés en double :** si tu retires une chanson que tu avais deux fois dans le même album, les deux partent et le cœur s'éteint.
+- **Journal des plantages :** si Fluify se ferme brusquement, il note la raison dans %LOCALAPPDATA%\Fluify\cierres.txt. Le fichier reste sur ton PC.
+
 ## 0.8.0
 
 - **Plus de paroles :** avec le crossfade, le lecteur de Spotify annonce chaque chanson plus courte, et Fluify ne trouvait pas ses paroles. Tu vois aussi la vraie durée. Si seules les paroles d'un autre enregistrement existent, elles s'affichent sans suivre le rythme.

@@ -235,12 +235,17 @@ impl App {
     }
 
     fn like_all(&mut self, tracks: Vec<Track>, on: bool) {
-        let uris: Vec<String> = tracks.into_iter().map(|t| t.uri).filter(|u| self.editable_song(u) && self.liked(u) != on)
-            // Al sacarla, la que vale es la que está guardada.
-            .map(|u| self.loved_as(&u).map_or(u.clone(), str::to_owned)).collect();
+        let mut uris: Vec<String> = tracks.into_iter().map(|t| t.uri).filter(|u| self.editable_song(u) && self.liked(u) != on).collect();
+        let count = uris.len();
+        if !on {
+            // Las que hay que sacar son las que están guardadas, que pueden tener otro código.
+            uris = uris.iter().flat_map(|u| self.loved_as(u)).collect();
+            uris.sort();
+            uris.dedup();
+        }
         let Some(api) = self.api.clone() else { return };
         self.picks.clear();
-        self.say(&match (uris.len(), on) {
+        self.say(&match (count, on) {
             (0, true) => tr("Ya estaban en Me gusta").to_owned(),
             (0, false) => tr("No estaban en Me gusta").to_owned(),
             (1, true) => tr("Una canción quedó en Me gusta").to_owned(),

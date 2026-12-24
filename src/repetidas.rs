@@ -42,7 +42,7 @@ impl App {
     /// Cuántas de estas ya están en la lista. Nada si todavía no se sabe.
     pub fn already(&self, list: &str, tracks: &[Track]) -> Option<usize> {
         if list == LIKES {
-            return tracks.iter().map(|t| self.loved_as(&t.uri).map(|_| 1).or(self.likes.get(&t.uri).map(|_| 0))).sum();
+            return tracks.iter().map(|t| if self.liked(&t.uri) { Some(1) } else { self.likes.get(&t.uri).map(|_| 0) }).sum();
         }
         let inside = self.inside.get(list).filter(|i| i.known)?;
         Some(tracks.iter().filter(|t| inside.has(t)).count())

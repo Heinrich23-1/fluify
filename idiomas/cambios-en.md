@@ -1,5 +1,11 @@
 # What's new in Fluify
 
+## 0.8.1
+
+- **Pick up where you left off:** opening Fluify no longer loses the playlist or the minute of what you were last playing.
+- **Likes with copies:** when you remove a song you had twice from the same album, both go and the heart turns off.
+- **Crash log:** if Fluify closes unexpectedly, it notes the reason in %LOCALAPPDATA%\Fluify\cierres.txt. It stays on your PC.
+
 ## 0.8.0
 
 - **More lyrics:** with crossfade, Spotify's player reports each song as shorter, and Fluify couldn't find its lyrics. You now also see the real duration. If only another recording has lyrics, they show without following along.

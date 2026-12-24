@@ -1,5 +1,11 @@
 # Neu in Fluify
 
+## 0.8.1
+
+- **Weiter, wo du warst:** Beim Öffnen gehen die Playlist und die Stelle des zuletzt gehörten Songs nicht mehr verloren.
+- **Lieblingssongs mit Kopien:** Entfernst du einen Song, den du zweimal aus demselben Album hattest, verschwinden beide und das Herz geht aus.
+- **Absturzprotokoll:** Schließt sich Fluify unerwartet, steht der Grund in %LOCALAPPDATA%\Fluify\cierres.txt. Die Datei bleibt auf deinem PC.
+
 ## 0.8.0
 
 - **Mehr Songtexte:** Mit Crossfade meldet der Spotify-Player jeden Song kürzer, und Fluify fand den Text nicht. Jetzt siehst du auch die echte Dauer. Gibt es nur den Text einer anderen Aufnahme, wird er ohne Mitlaufen gezeigt.

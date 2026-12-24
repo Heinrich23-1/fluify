@@ -116,6 +116,7 @@ En modo juego funcionan aunque Fluify no esté al frente:
 
 - Tu contraseña se escribe en la página de Spotify. Fluify nunca la ve.
 - Los archivos de Tu música no se copian ni salen de tu PC.
+- Si Fluify se cierra de golpe, anota el motivo en `%LOCALAPPDATA%\Fluify\cierres.txt`. No se envía a ningún lado.
 - El inicio de sesión y la clave de Soloist se guardan cifrados con tu usuario de Windows, en `%LOCALAPPDATA%\Fluify`.
 - Fluify no tiene servidor propio ni junta datos de uso. Se conecta con Spotify, con GitHub para buscar versiones nuevas, y con Wikidata y Wikipedia para la biografía al abrir la página de un artista. A esos dos les llega solo el código de ese artista y el nombre de su artículo. Con la letra a la vista, a LRCLIB le llegan el título, el artista, el álbum y la duración de la canción, y nada sobre ti.
 
@@ -278,7 +279,7 @@ In game mode, these work even when Fluify is in the background:
 
 ### Privacy
 
-You type your password on Spotify's page, and Fluify never sees it. Your login and Soloist key are stored encrypted with your Windows user in `%LOCALAPPDATA%\Fluify`. Fluify has no server of its own and collects no usage data. Your own music files are never copied or sent anywhere. It connects to Spotify, to GitHub to look for new versions, and to Wikidata and Wikipedia for the biography when you open an artist page. Those two only receive that artist's code and the name of their article. While lyrics are showing, LRCLIB receives the title, artist, album and duration of the song, and nothing about you.
+You type your password on Spotify's page, and Fluify never sees it. Your login and Soloist key are stored encrypted with your Windows user in `%LOCALAPPDATA%\Fluify`. If Fluify closes unexpectedly, it notes the reason in `cierres.txt` in that same folder, and never sends it. Fluify has no server of its own and collects no usage data. Your own music files are never copied or sent anywhere. It connects to Spotify, to GitHub to look for new versions, and to Wikidata and Wikipedia for the biography when you open an artist page. Those two only receive that artist's code and the name of their article. While lyrics are showing, LRCLIB receives the title, artist, album and duration of the song, and nothing about you.
 
 ### Building
 

@@ -2,6 +2,12 @@
 
 Fluify muestra estas notas después de actualizarse. Cada versión va con su número, y cada cambio en una línea con su título en negrita.
 
+## 0.8.1
+
+- **Sigue donde estabas:** al abrir Fluify ya no se pierden la lista ni el minuto de lo último que escuchabas.
+- **Me gusta con copias:** al sacar una canción que tenías dos veces del mismo álbum, salen las dos y el corazón se apaga.
+- **Registro de cierres:** si Fluify se cierra de golpe, anota el motivo en %LOCALAPPDATA%\Fluify\cierres.txt. Queda solo en tu PC.
+
 ## 0.8.0
 
 - **Más letras:** con crossfade, el reproductor de Spotify informa cada canción más corta, y Fluify no encontraba su letra. Ahora ves también la duración real. Si solo existe la letra de otra grabación, la muestra sin seguir el ritmo.
