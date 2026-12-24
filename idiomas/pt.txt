@@ -17,6 +17,7 @@ Acceso directo en el escritorio	Atalho na área de trabalho
 Actualizando Fluify	Atualizando o Fluify
 Actualizando a la {}	Atualizando para a {}
 Actualizar Fluify	Atualizar o Fluify
+Adornos de Navidad	Enfeites de Natal
 Agrega canciones que tengas en esta PC, en MP3, M4A, FLAC, WAV u OGG. Suenan aparte de las de Spotify, y los archivos quedan donde están.	Adicione músicas que você tem neste PC, em MP3, M4A, FLAC, WAV ou OGG. Elas tocam à parte das do Spotify, e os arquivos ficam onde estão.
 Agrega el reproductor	Adicione o reprodutor
 Agregar a la fila	Adicionar à fila
@@ -44,6 +45,7 @@ Artistas que más escuchas	Artistas que você mais ouve
 Artistas que sigues	Artistas que você segue
 Auto	Auto
 Ayer {}	Ontem {}
+Año Nuevo	Ano-Novo
 Barra lateral	Barra lateral
 Biografía	Biografia
 Blanco	Branco
@@ -284,6 +286,7 @@ Primero hay que configurar el reproductor.	Primeiro é preciso configurar o repr
 Primero pon algo a sonar.	Primeiro coloque algo para tocar.
 Puesto {}	{}º lugar
 Pégala aquí. Queda cifrada en esta PC.	Cole aqui. Fica criptografada neste PC.
+Que este año suene todavía mejor.	Que este ano soe ainda melhor.
 Que esté en la misma red wifi que esta PC.	Precisa estar na mesma rede wifi que este PC.
 Queda siempre a la vista.	Fica sempre à vista.
 Quedan {} libres: no alcanza. Elige otro disco.	Restam {} livres: não basta. Escolha outro disco.
@@ -446,6 +449,7 @@ un día	um dia
 {} ya no está fijada	{} não está mais fixada
 {}/{}	{}/{}
 {}/{} {}	{}/{} {}
+¡Feliz {}!	Feliz {}!
 ¿Borrar “{}”?	Apagar “{}”?
 ¿Desinstalar Fluify?	Desinstalar o Fluify?
 ¿Dónde instalar Fluify?	Onde instalar o Fluify?

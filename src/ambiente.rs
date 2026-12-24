@@ -44,6 +44,7 @@ pub fn draw(app: &App, ui: &mut U, since: std::time::Instant) {
     if app.now.playing && !app.account.waves_off {
         skyline(app, ui, come);
     }
+    ui.group(come, (0., 0.), 1., (0., 0.), |ui| crate::fiestas::air(app, ui));
     ui.group(come, (0., 0.), mix(0.94, 1., come), art.center(), |ui| {
         ui.shadow(art, 14., 60., 26., fade(th.sh, 0.5));
         playing_cover(app, ui, art, 14., 2, [0.; 4]);

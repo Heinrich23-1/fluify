@@ -45,6 +45,7 @@ Fluify dibuja su propia interfaz con Direct3D 11, sin un navegador adentro, y so
 - **Estadísticas de Spotify:** tus canciones y artistas más escuchados.
 - **Modo juego:** una barra chica con atajos de teclado, que aparece sola al abrir un juego.
 - **Mini reproductor** siempre a la vista y **modo ambiente** a pantalla completa, con la hora, lo que suena y lo que sigue.
+- **Adornos de Navidad y Año Nuevo** en sus fechas, con el cambio de año animado a la medianoche. Se quitan en Apariencia.
 - **Inicio con Windows**, opcional, y retomar lo último que sonó.
 - **Ondas que siguen la música** en la barra de la canción, en prueba.
 - **Se actualiza sola:** al abrir busca una versión nueva y la instala. Se puede apagar en Ajustes. Después te cuenta qué cambió.
@@ -227,6 +228,7 @@ Fluify draws its own interface with Direct3D 11, with no browser inside, and onl
 - **Spotify stats:** your top tracks and artists.
 - **Game mode:** a small bar with keyboard shortcuts that appears when you open a game.
 - **Mini player** that stays on top, and a full-screen **ambient mode** with the time, the current song and the next one.
+- **Christmas and New Year decorations** in season, with an animated year change at midnight. Turn them off in Appearance.
 - **Optional start with Windows**, and resuming the last thing you played.
 - **Waves that follow the music**, experimental.
 - **Automatic updates:** it looks for a new version when it opens and installs it. You can turn this off in **Settings**. Afterwards it shows what changed.

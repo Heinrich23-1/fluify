@@ -1,5 +1,11 @@
 # Cosa è cambiato in Fluify
 
+## 0.8.2
+
+- **Natale:** un cappello sul logo, qualche regalo e la neve mentre suona la musica. Resta fino al 6 gennaio.
+- **Capodanno:** dal 28 dicembre, un cappellino, calici e bollicine dorate. A mezzanotte il vecchio anno si trasforma nel nuovo. Se Fluify era chiuso, lo vedi la prima volta che lo apri.
+- **Come vuoi tu:** entrambi si tolgono nell'aspetto, ognuno con la sua opzione. Lì puoi anche rivedere l'animazione quando vuoi.
+
 ## 0.8.1
 
 - **Riprendi da dove eri:** all'apertura Fluify non perde più la playlist né il minuto dell'ultimo ascolto.

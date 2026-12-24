@@ -1,5 +1,11 @@
 # What's new in Fluify
 
+## 0.8.2
+
+- **Christmas:** a hat on the logo, a few presents and snow while music plays. It stays until January 6.
+- **New Year:** from December 28, a party hat, glasses and golden bubbles. At midnight, the old year turns into the new one. If Fluify was closed, you see it the first time you open it.
+- **Your choice:** turn either one off in Appearance, each with its own option. View plays the animation whenever you like.
+
 ## 0.8.1
 
 - **Pick up where you left off:** opening Fluify no longer loses the playlist or the minute of what you were last playing.

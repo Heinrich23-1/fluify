@@ -2,6 +2,12 @@
 
 Fluify muestra estas notas después de actualizarse. Cada versión va con su número, y cada cambio en una línea con su título en negrita.
 
+## 0.8.2
+
+- **Navidad:** un gorro en el logo, unos regalos y nieve mientras suena la música. Está hasta el 6 de enero.
+- **Año Nuevo:** desde el 28 de diciembre, un bonete, copas y burbujas doradas. A la medianoche, el año viejo se transforma en el nuevo. Si Fluify estaba cerrado, lo ves la primera vez que lo abras.
+- **A tu gusto:** los dos se quitan en Apariencia, cada uno con su opción. Ver muestra la animación cuando quieras.
+
 ## 0.8.1
 
 - **Sigue donde estabas:** al abrir Fluify ya no se pierden la lista ni el minuto de lo último que escuchabas.

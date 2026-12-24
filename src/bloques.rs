@@ -1,5 +1,6 @@
 //! Distribución Bloques: el inicio es un mosaico y el reproductor flota abajo.
 
+use crate::fiestas;
 use crate::tf;
 use crate::fila::queue;
 use crate::idioma::tr;
@@ -382,6 +383,7 @@ fn bar(app: &App, ui: &mut U, item: &Item) {
     let r = rect((ui.w - w) / 2., ui.h - 100., w, 80.);
     ui.float(r, 40., th.rail);
     ui.block(r);
+    fiestas::on_shelf(ui, r.right() - 86., r.y + 1., 32.);
     let y = r.y + 40.;
     let mid = 340.;
     let side = (w - mid) / 2.;

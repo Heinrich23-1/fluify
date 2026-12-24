@@ -1197,6 +1197,8 @@ pub fn run(quiet: bool) -> Result<()> {
                     win.dirty = true;
                 }
                 let wait = win.app.tick();
+                // El año nuevo se festeja apenas se vea la ventana.
+                win.dirty |= win.app.toast_due();
                 panel.show(&win.app.now);
                 let icon_on = win.app.startup || win.app.tray;
                 if icon_on != win.icon && icon(window, icon_on) {

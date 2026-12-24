@@ -1,5 +1,11 @@
 # Neu in Fluify
 
+## 0.8.2
+
+- **Weihnachten:** eine Mütze auf dem Logo, ein paar Geschenke und Schnee, solange Musik läuft. Das bleibt bis zum 6. Januar.
+- **Neujahr:** ab dem 28. Dezember ein Partyhut, Gläser und goldene Bläschen. Um Mitternacht verwandelt sich das alte Jahr in das neue. War Fluify geschlossen, siehst du es beim ersten Öffnen.
+- **Du entscheidest:** beides lässt sich im Bereich für das Aussehen einzeln ausschalten. Dort kannst du die Animation auch jederzeit ansehen.
+
 ## 0.8.1
 
 - **Weiter, wo du warst:** Beim Öffnen gehen die Playlist und die Stelle des zuletzt gehörten Songs nicht mehr verloren.

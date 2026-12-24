@@ -24,6 +24,11 @@ pub struct Account {
     pub size: i32,
     pub ambient_off: bool,
     pub waves_off: bool,
+    /// Sin los adornos de Navidad, y sin los de Año Nuevo.
+    pub xmas_off: bool,
+    pub new_year_off: bool,
+    /// El último año nuevo que se festejó.
+    pub greeted: i32,
     /// En la portada grande se ve la letra en vez de la fila.
     pub words: bool,
     /// Sin letras: no se le pide nada a LRCLIB.
@@ -98,6 +103,9 @@ impl Account {
             size: v["size"].as_i64().unwrap_or(0).clamp(-20, 40) as i32,
             ambient_off: v["ambient_off"].as_bool().unwrap_or(false),
             waves_off: v["waves_off"].as_bool().unwrap_or(false),
+            xmas_off: v["xmas_off"].as_bool().unwrap_or(false),
+            new_year_off: v["new_year_off"].as_bool().unwrap_or(false),
+            greeted: v["greeted"].as_i64().unwrap_or(0) as i32,
             words: v["words"].as_bool().unwrap_or(false),
             words_off: v["words_off"].as_bool().unwrap_or(false),
             chime_off: v["chime_off"].as_bool().unwrap_or(false),
@@ -128,6 +136,9 @@ impl Account {
             "size": self.size,
             "ambient_off": self.ambient_off,
             "waves_off": self.waves_off,
+            "xmas_off": self.xmas_off,
+            "new_year_off": self.new_year_off,
+            "greeted": self.greeted,
             "words": self.words,
             "words_off": self.words_off,
             "chime_off": self.chime_off,
@@ -179,6 +190,9 @@ mod tests {
             size: 15,
             ambient_off: true,
             waves_off: false,
+            xmas_off: true,
+            new_year_off: true,
+            greeted: 2027,
             words: true,
             words_off: true,
             chime_off: false,

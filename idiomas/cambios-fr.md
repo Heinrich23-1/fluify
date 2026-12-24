@@ -1,5 +1,11 @@
 # Quoi de neuf dans Fluify
 
+## 0.8.2
+
+- **Noël:** un bonnet sur le logo, quelques cadeaux et de la neige pendant la musique. Jusqu'au 6 janvier.
+- **Nouvel An:** dès le 28 décembre, un chapeau de fête, des coupes et des bulles dorées. À minuit, l'ancienne année se transforme en nouvelle. Si Fluify était fermé, tu la vois à la première ouverture.
+- **À ton goût:** les deux se désactivent dans l'apparence, chacun avec son option. Tu peux aussi y revoir l'animation quand tu veux.
+
 ## 0.8.1
 
 - **Reprends où tu en étais :** à l'ouverture, Fluify ne perd plus la playlist ni la minute de ta dernière écoute.

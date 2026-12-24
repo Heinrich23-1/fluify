@@ -1,5 +1,11 @@
 # O que mudou no Fluify
 
+## 0.8.2
+
+- **Natal:** um gorro no logo, alguns presentes e neve enquanto a música toca. Fica até 6 de janeiro.
+- **Ano-Novo:** a partir de 28 de dezembro, um chapéu de festa, taças e bolhas douradas. À meia-noite, o ano velho se transforma no novo. Se o Fluify estava fechado, você vê na primeira vez que abrir.
+- **Do seu jeito:** os dois saem na aparência, cada um com sua opção. Lá você também pode rever a animação quando quiser.
+
 ## 0.8.1
 
 - **Continue de onde parou:** ao abrir, o Fluify não perde mais a playlist nem o minuto do que você ouviu por último.

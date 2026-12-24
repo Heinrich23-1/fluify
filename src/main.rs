@@ -69,6 +69,8 @@ mod medidor;
 #[cfg(windows)]
 mod menu;
 #[cfg(windows)]
+mod fiestas;
+#[cfg(windows)]
 mod mini;
 #[cfg(windows)]
 mod text;

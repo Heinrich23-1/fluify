@@ -103,6 +103,12 @@ pub enum Act {
     WordsOff,
     SeekTo(u64),
     Waves,
+    /// Pone o saca los adornos de Navidad, y los de Año Nuevo.
+    Xmas,
+    NewYear,
+    /// Muestra el cambio de año, o lo cierra.
+    Toast,
+    ToastEnd,
     Startup,
     /// Menú de una canción. `true` si es de la lista que se está viendo.
     Menu(Track, bool),
@@ -534,6 +540,8 @@ pub struct App {
     editing: usize,
     pub library: Library,
     pub likes: HashMap<String, bool>,
+    pub season: crate::fiestas::Season,
+    pub toast: Option<crate::fiestas::Toast>,
     asked: HashSet<String>,
     pub finder: Option<Finder>,
     pub inputs: HashMap<Field, Input>,
@@ -780,6 +788,8 @@ impl App {
             editing: 0,
             library: Library::default(),
             likes: HashMap::new(),
+            season: crate::fiestas::Season::default(),
+            toast: None,
             asked: HashSet::new(),
             finder: None,
             inputs,
@@ -960,7 +970,8 @@ impl App {
                 self.start_player();
             }
         }
-        let calm = self.step == 0 && self.rail_menu.is_none() && self.looks.is_none() && self.finder.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none() && self.picker.is_none() && self.drag.is_none() && self.changes.is_none();
+        let calm = self.step == 0 && self.rail_menu.is_none() && self.looks.is_none() && self.finder.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none() && self.picker.is_none() && self.drag.is_none() && self.changes.is_none() && self.toast.is_none();
+        let midnight = self.follow_season();
         let away = self.follow_away().min(self.tick_line());
         self.maybe_update(calm);
         if calm && self.now.playing && !self.account.ambient_off && !self.mini && !self.game.on && !self.tray
@@ -969,6 +980,7 @@ impl App {
             self.ambient = Some(now);
         }
         let mut wait = if self.step == 2 || self.looks.is_some() || self.picker.is_some() || self.update.is_some() { 3000 } else { 60_000 };
+        wait = wait.min(midnight.as_millis() as u64);
         wait = wait.min(away.as_millis() as u64 + 1).min(self.follow_words().as_millis() as u64 + 1).min(self.renew_fade().as_millis() as u64 + 1);
         if let Some(since) = self.updating {
             wait = wait.min(UPDATING.saturating_sub(since.elapsed()).as_millis() as u64 + 1);
@@ -1341,6 +1353,16 @@ impl App {
                 self.account.ambient_off = !self.account.ambient_off;
                 self.save();
             }
+            Act::Xmas => {
+                self.account.xmas_off = !self.account.xmas_off;
+                self.save();
+            }
+            Act::NewYear => {
+                self.account.new_year_off = !self.account.new_year_off;
+                self.save();
+            }
+            Act::Toast => self.start_toast(),
+            Act::ToastEnd => self.end_toast(),
             Act::Waves => {
                 self.account.waves_off = !self.account.waves_off;
                 self.save();
@@ -3350,7 +3372,9 @@ impl App {
 
     /// Escape cierra lo que esté más arriba.
     pub fn escape(&mut self) {
-        if self.drag.is_some() {
+        if self.toast.is_some() {
+            self.end_toast();
+        } else if self.drag.is_some() {
             self.drag = None;
         } else if self.rail_menu.is_some() {
             self.rail_menu = None;

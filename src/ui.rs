@@ -489,6 +489,9 @@ pub struct Ui<A> {
     pub idle: bool,
     /// Sin animaciones: todo salta directo al final.
     pub still: bool,
+    /// Cuánto se ven los adornos de cada fiesta.
+    pub xmas: f32,
+    pub new_year: f32,
     /// El adorno se dibuja a 30 cuadros por segundo en vez de 20.
     pub quick: bool,
     /// Transparencia del vidrio: 0 opaco, 0.5 lo normal, 1 casi invisible.
@@ -565,6 +568,8 @@ impl<A: Clone> Ui<A> {
             moving: false,
             idle: false,
             still: false,
+            xmas: 0.,
+            new_year: 0.,
             quick: false,
             clear: 0.5,
             jolts: HashMap::new(),
@@ -1297,6 +1302,7 @@ impl<A: Clone> Ui<A> {
             q.c2 = fade(rgb(0x22c48a), alpha);
             q.g[2] = 3.;
         }
+        crate::fiestas::hats(self, x, y, size);
     }
 
     // ---------- Zonas sensibles ----------

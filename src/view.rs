@@ -1,5 +1,6 @@
 //! Lo que se ve: piezas comunes, la distribución Riel, la portada grande, el buscador y la configuración.
 
+use crate::fiestas;
 use crate::api::{self, Source, Tile, Track};
 use crate::app::{Act, App, Ask, CLOSING, Field, List, clock};
 use crate::{hora, login, medidor};
@@ -75,6 +76,15 @@ pub const fn b(size: f32) -> Style {
 pub const ANY: f32 = f32::INFINITY;
 
 pub fn draw(app: &mut App, ui: &mut U) {
+    fiestas::dress(app, ui);
+    window(app, ui);
+    if app.toast.is_some() || app.toast_due() {
+        fiestas::toast(app, ui);
+        caption(app, ui);
+    }
+}
+
+fn window(app: &mut App, ui: &mut U) {
     if crate::inicio::covers(app) {
         crate::inicio::draw(app, ui);
         return caption(app, ui);
@@ -102,6 +112,7 @@ pub fn draw(app: &mut App, ui: &mut U) {
         if app.big.is_some() {
             big(app, ui);
         }
+        fiestas::air(app, ui);
         if app.looks.is_some() {
             looks(app, ui);
         }
@@ -687,6 +698,7 @@ pub fn search_bar(ui: &mut U, bar: Rect) {
     if bar.w > 200. {
         key_hint(ui, bar.right() - 10., y, "Ctrl K");
     }
+    fiestas::on_search(ui, bar.right() - bar.w.min(200.) * 0.42, bar.y + 1.);
 }
 
 pub fn back(app: &App, ui: &mut U, x: f32, y: f32) {
@@ -718,6 +730,7 @@ pub fn home(app: &App, ui: &mut U, x: f32, top: f32, w: f32) -> f32 {
     let count = some.len().min(((w / 110.) as usize).clamp(4, 8));
     if count > 0 {
         strip(app, ui, rect(x, y, w, 330.), &some[..count]);
+        fiestas::on_shelf(ui, x + w - 74., y + 1., 36.);
     } else if lib.ready {
         ui.card(rect(x, y, w, 330.), 12., th.sf);
         ui.label(x + w / 2., y + 165., tr("Todavía no escuchaste nada. Busca una canción arriba."), n(16.), th.mu, w - 40., Align::Center);
@@ -1940,7 +1953,8 @@ pub fn looks(app: &App, ui: &mut U) {
     let tab = app.looks_tab;
     let glass = th.glass;
     let (w, h) = (430., match tab {
-        0 => 560.,
+        // Cada fiesta suma su opción mientras dura.
+        0 => 560. + if app.season.xmas { 50. } else { 0. } + if app.season.new_year { ROW + 8. } else { 0. },
         1 => 304.,
         _ => 610.,
     });
@@ -1988,6 +2002,13 @@ fn appearance(app: &App, ui: &mut U, r: Rect, glass: bool) {
     ui.write(r.x + 20., y, tr("Tamaño de la interfaz"), m(15.), th.tx, ANY);
     ui.label(r.right() - 20., y, &format!("{} %", 100 + size), n(14.), th.t2, ANY, Align::Right);
     track_bar(ui, bar(y + 12.), (size + 20) as f32 / 60., Slide::Size, 5., true);
+    let mut y = y + 42.;
+    if app.season.xmas {
+        y = option(ui, r, y, (fiestas::TREE, tr("Adornos de Navidad"), Some((!app.account.xmas_off, Act::Xmas)), None));
+    }
+    if app.season.new_year {
+        option(ui, r, y, (fiestas::BURST, tr("Año Nuevo"), Some((!app.account.new_year_off, Act::NewYear)), Some((tr("Ver"), Act::Toast))));
+    }
 }
 
 /// Un ajuste: ícono, nombre, llave y botón.
