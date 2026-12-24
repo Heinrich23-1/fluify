@@ -5,6 +5,7 @@
 - **Riprendi da dove eri:** all'apertura Fluify non perde più la playlist né il minuto dell'ultimo ascolto.
 - **Mi piace con copie:** se togli un brano che avevi due volte dallo stesso album, escono entrambi e il cuore si spegne.
 - **Registro delle chiusure:** se Fluify si chiude all'improvviso, annota il motivo in %LOCALAPPDATA%\Fluify\cierres.txt. Resta solo sul tuo PC.
+- **Trascina nella playlist aperta:** quando trascini un brano dalla copertina, dalla coda o dalla ricerca, appare anche la playlist che stai guardando.
 
 ## 0.8.0
 

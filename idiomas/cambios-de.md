@@ -5,6 +5,7 @@
 - **Weiter, wo du warst:** Beim Öffnen gehen die Playlist und die Stelle des zuletzt gehörten Songs nicht mehr verloren.
 - **Lieblingssongs mit Kopien:** Entfernst du einen Song, den du zweimal aus demselben Album hattest, verschwinden beide und das Herz geht aus.
 - **Absturzprotokoll:** Schließt sich Fluify unerwartet, steht der Grund in %LOCALAPPDATA%\Fluify\cierres.txt. Die Datei bleibt auf deinem PC.
+- **In die offene Playlist ziehen:** Ziehst du einen Song vom Cover, aus der Warteschlange oder der Suche, erscheint auch die Playlist, die du gerade ansiehst.
 
 ## 0.8.0
 

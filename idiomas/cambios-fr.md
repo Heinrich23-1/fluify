@@ -5,6 +5,7 @@
 - **Reprends où tu en étais :** à l'ouverture, Fluify ne perd plus la playlist ni la minute de ta dernière écoute.
 - **Titres aimés en double :** si tu retires une chanson que tu avais deux fois dans le même album, les deux partent et le cœur s'éteint.
 - **Journal des plantages :** si Fluify se ferme brusquement, il note la raison dans %LOCALAPPDATA%\Fluify\cierres.txt. Le fichier reste sur ton PC.
+- **Glisser vers la playlist ouverte :** quand tu fais glisser une chanson depuis la pochette, la file ou la recherche, la playlist affichée apparaît aussi.
 
 ## 0.8.0
 

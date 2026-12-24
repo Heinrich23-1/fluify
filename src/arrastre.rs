@@ -382,11 +382,13 @@ fn ghost(ui: &mut U, d: &Drag, at: (f32, f32)) {
 
 fn panel(app: &App, ui: &mut U, on: f32) {
     let th = ui.theme;
-    let here = match &app.view.place.source {
-        Some(Source::Item(uri)) => uri.as_str(),
+    // La lista de donde salió lo que se lleva no se ofrece. La que está abierta sí, si vino de otro lado.
+    let from = match (app.drag.as_ref().or(app.dropped.as_ref()), &app.view.place.source) {
+        (Some(d), Some(Source::Item(uri))) if !d.rows.is_empty() => uri.as_str(),
+        (Some(Drag { tile: Some(tile), .. }), _) => tile.uri.as_str(),
         _ => "",
     };
-    let lists: Vec<&Tile> = app.library.lists.iter().filter(|l| app.can_edit(l) && l.uri != here).collect();
+    let lists: Vec<&Tile> = app.library.lists.iter().filter(|l| app.can_edit(l) && l.uri != from).collect();
     let count = lists.len() + 2;
     let room = ui.h - 190.;
     let r = rect(16., 0., WIDE, 58. + (count as f32 * ROW + 8.).min(room - 58.));

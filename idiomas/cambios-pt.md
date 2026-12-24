@@ -5,6 +5,7 @@
 - **Continue de onde parou:** ao abrir, o Fluify não perde mais a playlist nem o minuto do que você ouviu por último.
 - **Curtidas com cópias:** ao tirar uma música que você tinha duas vezes do mesmo álbum, saem as duas e o coração se apaga.
 - **Registro de falhas:** se o Fluify fechar de repente, ele anota o motivo em %LOCALAPPDATA%\Fluify\cierres.txt. Fica só no seu PC.
+- **Arrastar para a playlist aberta:** ao arrastar uma música da capa, da fila ou da busca, também aparece a playlist que você está vendo.
 
 ## 0.8.0
 

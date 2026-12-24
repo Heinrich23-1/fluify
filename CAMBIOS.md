@@ -7,6 +7,7 @@ Fluify muestra estas notas después de actualizarse. Cada versión va con su nú
 - **Sigue donde estabas:** al abrir Fluify ya no se pierden la lista ni el minuto de lo último que escuchabas.
 - **Me gusta con copias:** al sacar una canción que tenías dos veces del mismo álbum, salen las dos y el corazón se apaga.
 - **Registro de cierres:** si Fluify se cierra de golpe, anota el motivo en %LOCALAPPDATA%\Fluify\cierres.txt. Queda solo en tu PC.
+- **Arrastrar a la lista abierta:** al arrastrar una canción desde la portada, la fila o el buscador, también aparece la lista que estás viendo.
 
 ## 0.8.0
 
