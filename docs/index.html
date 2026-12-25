@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es" data-t="negro">
+<head>
+<meta charset="utf-8">
+<title>Fluify</title>
+<meta name="description" content="Página de presentación de Fluify, un reproductor de escritorio para Windows y Linux hecho en Rust que usa tu cuenta de Spotify. Abre con el logo en movimiento sobre fondo negro, y hay una demo de la app para tocar, con tres distribuciones y cuatro temas. Muestra letras, crossfade, modo juego y los pasos para instalarla. Se lee en español, inglés, portugués, francés, italiano y alemán. Landing page, sitio web de producto.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="pared" aria-hidden="true"></div>
+
+<header id="nav">
+  <a class="marca" href="#arriba" aria-label="Fluify"><svg id="logo" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8ff7bd"/><stop offset=".55" stop-color="#5bea9c"/><stop offset="1" stop-color="#22c48a"/></linearGradient><mask id="lm"><rect width="512" height="512" fill="#fff"/><path d="M-20 300C90 170 180 200 256 256S420 340 532 212" fill="none" stroke="#000" stroke-width="48"/></mask></defs><circle cx="256" cy="256" r="240" fill="url(#lg)" mask="url(#lm)"/></svg><span>Fluify</span></a>
+  <nav data-al="secc" aria-label="Secciones"><a href="#demo" data-i="nDemo">Probarla</a><a href="#funciones" data-i="nFun">Funciones</a><a href="#juego" data-i="nJuego">Modo juego</a><a href="#empezar" data-i="nIni">Cómo empezar</a></nav>
+  <div class="idioma">
+    <button id="lang" aria-haspopup="menu" aria-expanded="false" aria-controls="langs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span id="langN">Español</span><svg class="flecha" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div id="langs" role="menu" data-al="idioma" aria-label="Idioma" hidden></div>
+  </div>
+  <a class="boton" data-baja="auto" href="https://github.com/Heinrich23-1/fluify/releases/latest"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span data-i="nBaja">Descargar</span></a>
+</header>
+
+<main id="arriba">
+<section class="hero">
+  <canvas id="nieve" aria-hidden="true"></canvas>
+  <div class="ancho">
+    <div class="dicho">
+      <h1 data-i="h1">Tu música de Spotify, liviana</h1>
+      <p data-i="sub">Fluify es un reproductor para Windows y Linux hecho en Rust. Entras con tu cuenta Premium y la música suena sin tener abierta la app de Spotify.</p>
+      <div class="descarga">
+        <a class="boton" data-baja="win" href="https://github.com/Heinrich23-1/fluify/releases/latest" data-i="baja">Descargar para Windows</a>
+        <a class="boton claro" data-baja="linux" href="https://github.com/Heinrich23-1/fluify/releases/latest" data-i="bajaL">Descargar para Linux</a>
+        <a class="boton claro" data-repo href="https://github.com/Heinrich23-1/fluify"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.580 0 0 3.580 0 8c0 3.540 2.290 6.530 5.470 7.590.4.070.550-.170.550-.380 0-.190-.010-.820-.010-1.490-2.010.370-2.530-.490-2.690-.940-.090-.230-.480-.940-.820-1.130-.280-.150-.680-.520-.010-.530.630-.010 1.080.580 1.230.820.720 1.210 1.870.870 2.330.660.070-.520.280-.870.510-1.070-1.780-.2-3.640-.890-3.640-3.950 0-.870.310-1.590.820-2.150-.080-.2-.360-1.020.080-2.120 0 0 .670-.210 2.200.820.640-.180 1.320-.270 2-.270s1.360.090 2 .270c1.530-1.040 2.200-.820 2.200-.820.440 1.100.160 1.920.080 2.120.510.560.820 1.270.820 2.150 0 3.070-1.870 3.750-3.650 3.950.290.250.540.730.540 1.480 0 1.070-.010 1.930-.010 2.200 0 .210.150.460.550.380A8.010 8.010 0 0 0 16 8c0-4.420-3.580-8-8-8z"/></svg><span data-i="git">Ver en GitHub</span></a>
+      </div>
+      <span class="estado" data-estado role="status"></span>
+    </div>
+    <div class="disco" aria-hidden="true"><canvas id="disco"></canvas></div>
+  </div>
+</section>
+
+<section class="ancho demo" id="demo">
+  <div class="mandos">
+    <div role="group" data-al="dist" aria-label="Distribución" id="lays"></div>
+    <div role="group" data-al="tema" aria-label="Tema" id="temas"></div>
+  </div>
+  <div class="ventana" id="win" role="region" data-al="demo" aria-label="Demo de Fluify"></div>
+  <p class="nota" data-i="nota">Tócala: el tema cambia toda la página. No tiene sonido, y las canciones, los artistas y las portadas son inventados.</p>
+</section>
+
+<section class="letras">
+  <div class="ancho">
+    <div class="letI"><h2 data-i="letH">La letra va con la canción</h2><p data-i="letP">En la portada grande, cada renglón se enciende cuando suena. Haz clic en uno y la canción salta a ese momento. Las letras vienen de LRCLIB y se apagan en Sonido.</p><div class="suelta"><img src="img/p4.jpg" alt="" loading="lazy"><span><b>Satélite</b>Órbita Doble</span></div></div>
+    <div id="letra" lang="es"></div>
+  </div>
+</section>
+
+<section id="funciones" class="ancho">
+  <h2 data-i="funH">Escucha a tu manera</h2>
+  <div class="mosaico">
+    <article class="panel m3">
+      <h3 data-i="croH">Crossfade</h3><p data-i="croP">Una canción se mezcla con la siguiente, de 1 a 12 segundos. Lo hace el reproductor de Spotify.</p>
+      <div class="pistas" id="pistas" aria-hidden="true"></div>
+      <label class="desliza" for="seg"><span data-i="dura">Duración</span><output id="segN" for="seg"></output></label>
+      <input type="range" id="seg" min="1" max="12" value="6">
+    </article>
+    <article class="panel m3">
+      <h3 data-i="mezH">Mezclar sin repeticiones</h3><p data-i="mezP">Fluify evita dos canciones seguidas del mismo artista y deja afuera lo que ya sonó hoy.</p>
+      <div class="mezcla"><h4 data-i="comun">Aleatorio común</h4><div class="fichas" id="comun"></div><p id="comunN"></p></div>
+      <div class="mezcla"><h4 data-i="mia">Mezclar de Fluify</h4><div class="fichas" id="mia"></div></div>
+      <button class="boton" id="mezclar" data-i="otra">Mezclar de nuevo</button>
+    </article>
+    <article class="panel m4 sala">
+      <div class="reloj"><span class="tapa" data-cov></span><div><time id="hora"></time><b class="el" data-n></b><span class="el" data-a></span><div class="sigue" data-sigue></div></div></div>
+      <div><h3 data-i="ambH">Modo ambiente</h3><p data-i="ambP">Tras dos minutos sin tocar nada, quedan la hora, lo que suena y lo que sigue, con los colores de la portada.</p></div>
+    </article>
+    <article class="panel m2 pie">
+      <div class="mini"><span class="tapa" data-cov></span><b class="el" data-n></b><span class="el" data-a></span><div class="barra"><i data-p></i></div><div class="tr" data-tr></div></div>
+      <div><h3 data-i="minH">Mini reproductor</h3><p data-i="minP">Una ventana chica, siempre a la vista, que arrastras a donde quieras.</p></div>
+    </article>
+    <article class="panel m2 pie">
+      <div class="win11"><div><span class="tapa" data-cov></span><span><b class="el" data-n></b><small class="el" data-a></small></span></div><div class="tr" data-tr></div><div class="vol"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><i><i id="volW"></i></i></div></div>
+      <div><h3 data-i="panH">En el panel del sistema</h3><p data-i="panP">La canción, su portada y los botones, junto al volumen de Windows y en los escritorios de Linux con MPRIS, como KDE y GNOME.</p></div>
+    </article>
+    <article class="panel m4 fiesta" id="fiesta">
+      <div class="cielo" id="cielo" aria-hidden="true"></div>
+      <div class="anio"><div aria-hidden="true"><span id="fijo"></span><span class="cambia"><i id="viejo"></i><i id="nuevo"></i></span></div><div class="bajo"><p class="antes">23:59</p><p class="feliz"><b id="feliz"></b><span data-i="suene">Que este año suene todavía mejor.</span></p></div></div>
+      <div><h3 data-i="fieH">Vestida para las fiestas</h3><p data-i="fieP">En diciembre cae nieve mientras suena la música. A la medianoche del 31, el año se transforma en el nuevo. Si no te gusta, se quita en Apariencia.</p><div class="fbot"><button class="boton" id="ver" data-i="verM">Ver la medianoche</button><button class="llave" id="copos" role="switch" aria-checked="true" hidden><i></i><span data-i="nieve">Nieve en esta página</span></button></div></div>
+    </article>
+  </div>
+  <div class="todo">
+    <div><h3 data-i="g1">Tus listas</h3><p data-i="g1a"><b>Ordena a tu gusto.</b> Arrastra las canciones, o haz clic en Título, Álbum, Agregada o la duración.</p><p data-i="g1b"><b>Las que más usas, primero.</b> Fíjalas arriba y ordena el resto por nombre o por recientes.</p><p data-i="g1c"><b>Sin repetidas.</b> Al agregar una canción ves en qué listas ya está.</p><p data-i="g1d"><b>Deshacer.</b> Si quitas algo por error, lo recuperas con un clic.</p></div>
+    <div><h3 data-i="g2">Tus artistas</h3><p data-i="g2a"><b>Su página completa.</b> Discos, sencillos, canciones y biografía de Wikipedia.</p><p data-i="g2b"><b>Seguir y guardar.</b> Sigue artistas y guarda álbumes sin salir de la app.</p><p data-i="g2c"><b>Novedades.</b> Lo último de quienes sigues, en un solo lugar.</p><p data-i="g2d"><b>Tus estadísticas.</b> Lo que más escuchaste en un mes, seis meses o un año.</p></div>
+    <div><h3 data-i="g3">Tu sonido</h3><p data-i="g3a"><b>Tus archivos.</b> MP3, M4A, FLAC, WAV y OGG, con su propia fila aparte de Spotify.</p><p data-i="g3b"><b>Cambiar de dispositivo.</b> Pasa la música al teléfono, a un parlante o de vuelta a la PC.</p><p data-i="g3c"><b>Retoma donde quedaste.</b> La misma lista, la misma canción y el mismo minuto.</p><p data-i="g3d"><b>Ondas con la música.</b> La barra se mueve con el volumen real. Está en prueba.</p></div>
+    <div><h3 data-i="g4">Tu PC</h3><p data-i="g4a"><b>Todo con el teclado.</b> Ctrl + K busca, Ctrl + M silencia y F11 llena la pantalla.</p><p data-i="g4b"><b>A tu medida.</b> Agranda la interfaz hasta 140 % y regula la transparencia del vidrio.</p><p data-i="g4c"><b>En seis idiomas.</b> Usa el de tu sistema, y lo cambias en Ajustes.</p><p data-i="g4d"><b>Se actualiza sola.</b> Busca versiones nuevas al abrir y te cuenta qué cambió.</p></div>
+  </div>
+</section>
+
+<section class="ancho capturas" aria-labelledby="tcap">
+  <h2 id="tcap" data-i="capH">Así se ve la app</h2>
+  <div class="cuadro" id="cuadro"><img src="img/riel.jpg" width="1400" height="875" alt="" loading="lazy"></div>
+  <div class="minis" id="fotos" role="group" aria-labelledby="tcap"></div>
+</section>
+
+<section id="juego" class="juego">
+  <svg class="escena" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#10243f"/><stop offset=".55" stop-color="#2a6a78"/><stop offset="1" stop-color="#f0a06a"/></linearGradient><linearGradient id="sol" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0c4"/><stop offset="1" stop-color="#ffb35c"/></linearGradient><linearGradient id="lago" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e79a6b"/><stop offset="1" stop-color="#1b4a59"/></linearGradient></defs>
+    <rect width="1440" height="760" fill="url(#cielo)"/><circle cx="930" cy="395" r="92" fill="url(#sol)"/>
+    <path d="M0 470C120 390 210 350 320 400S520 330 640 380 830 470 960 420 1190 320 1440 430V760H0z" fill="#4d8a8c"/>
+    <path d="M320 400C400 372 470 346 560 354L520 430 600 470H250z" fill="#3f787d"/>
+    <path d="M0 530C160 440 300 480 430 500S700 520 820 500 1100 420 1440 520V760H0z" fill="#235a66"/>
+    <path d="M380 560C560 520 900 520 1120 556L1240 680H300z" fill="url(#lago)"/><path d="M880 552h100M860 572h150M890 594h84M872 618h122" stroke="#ffd9a0" stroke-width="6" stroke-linecap="round"/>
+    <path d="M0 590C140 540 330 560 420 620S640 700 760 690 1100 580 1440 600V760H0z" fill="#12343f"/>
+    <g fill="#0b222b"><path d="M96 690l34-190 34 190zM170 700l26-150 28 150zM30 700l24-130 26 130zM1240 680l38-220 38 220zM1330 700l30-170 32 170zM1180 700l22-120 24 120z"/><path d="M0 680C300 640 480 720 720 716S1200 650 1440 676V760H0z"/></g>
+    <g><path d="M640 712l26-10h70l30-34h58l34 34h22q14 2 14 18v8H640z" fill="#c8402f"/><path d="M640 728h254v-12H640z" fill="#8c2a22"/><path d="M746 700l26-26h24v26zM804 674h16l26 26h-42z" fill="#bfe6e4"/><circle cx="694" cy="728" r="20" fill="#0a1216"/><circle cx="694" cy="728" r="8" fill="#a9b7b8"/><circle cx="848" cy="728" r="20" fill="#0a1216"/><circle cx="848" cy="728" r="8" fill="#a9b7b8"/><path d="M890 708l210-22v42z" fill="#ffe9a8" opacity=".35"/></g>
+  </svg>
+  <div class="ancho">
+    <div class="fbarra" id="gbar"><span class="tapa" data-cov></span><span class="el"><b class="el" data-n></b><small class="el">Vol. <span id="vol"></span>, <span data-a></span></small></span><span class="tr" data-tr></span><i data-p></i></div>
+    <div class="jt"><h2 data-i="jueH">Cuando juegas, se corre a un lado</h2><p data-i="jueP">En Windows y en Linux, al abrir un juego Fluify queda en una barra chica, sin animaciones. La manejas sin salir del juego:</p><div class="teclas" id="teclas"></div><p class="chico" data-i="jueC">Si el juego usa pantalla completa exclusiva, puede que la barra no se vea.</p></div>
+  </div>
+</section>
+
+<section class="menta"><div class="ancho">
+  <div class="peso"><strong>37 <span data-i="mb">MB</span></strong><b data-i="ramH">de RAM usa Fluify</b><p data-i="ramP">Más 34 MB del reproductor de audio. Medido en una PC con Windows, con la versión 0.1; puede variar. En Apariencia ves cuánto usa en la tuya.</p></div>
+  <div class="razones"><p data-i="liv1"><b>Sin navegador adentro.</b> La interfaz se dibuja directo con la placa de video, con Direct3D 11 en Windows y OpenGL en Linux.</p><p data-i="liv2"><b>Quieta cuando nada se mueve.</b> Solo dibuja si algo cambia. Los temas de vidrio trabajan un poco más.</p><p data-i="liv3"><b>10 MB de programa.</b> Sin contar el reproductor de Spotify, que se baja aparte.</p><p data-i="liv4"><b>Tu contraseña no pasa por aquí.</b> La escribes en la página de Spotify. Tus claves quedan en tu PC, y en Windows, cifradas.</p></div>
+</div></section>
+
+<section id="empezar" class="ancho empezar">
+  <div class="cab"><h2 data-i="iniH">Se configura una vez</h2><p data-i="iniP">Necesitas Windows o Linux de 64 bits y una cuenta de Spotify Premium. Fluify te guía en cada paso.</p></div>
+  <img src="img/instalador.jpg" width="720" height="494" alt="Instalador de Fluify, con la carpeta, las opciones y el botón Instalar" data-alt="instAlt" loading="lazy">
+  <ol>
+    <li><h3 data-i="p1">Instálala</h3><p data-i="p1p">En Windows, abre el instalador y toca Instalar. En Linux, dale permiso de ejecución al AppImage en sus propiedades y ábrelo.</p></li>
+    <li><h3 data-i="p2">Conecta tu cuenta</h3><p data-i="p2p">Crea una app gratis en el <a href="https://developer.spotify.com/dashboard">panel de Spotify</a>, pega su Client ID en Fluify y entra desde el navegador.</p></li>
+    <li><h3 data-i="p3">Suma el reproductor</h3><p data-i="p3p">Baja <a href="https://developer.spotify.com/documentation/soloist">Soloist</a>, el reproductor oficial sin ventana, y pega su clave. Spotify pide bajarlo de nuevo cada 90 días, y Fluify te avisa antes.</p></li>
+    <li><h3 data-i="p4">Elige Fluify desde Spotify</h3><p data-i="p4p">En tu teléfono, con la misma red wifi, toca el ícono de dispositivos y elige Fluify. Ya suena.</p></li>
+  </ol>
+</section>
+</main>
+
+<footer>
+  <div class="ancho">
+    <h2 data-i="finH">Descarga Fluify</h2>
+    <div class="descarga">
+      <a class="boton" data-baja="win" href="https://github.com/Heinrich23-1/fluify/releases/latest" data-i="baja">Descargar para Windows</a>
+      <a class="boton claro" data-baja="linux" href="https://github.com/Heinrich23-1/fluify/releases/latest" data-i="bajaL">Descargar para Linux</a>
+      <a class="boton claro" data-repo href="https://github.com/Heinrich23-1/fluify"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.580 0 0 3.580 0 8c0 3.540 2.290 6.530 5.470 7.590.4.070.550-.170.550-.380 0-.190-.010-.820-.010-1.490-2.010.370-2.530-.490-2.690-.940-.090-.230-.480-.940-.820-1.130-.280-.150-.680-.520-.010-.530.630-.010 1.080.580 1.230.820.720 1.210 1.870.870 2.330.660.070-.520.280-.870.510-1.070-1.780-.2-3.640-.890-3.640-3.950 0-.870.310-1.590.820-2.150-.080-.2-.360-1.020.080-2.120 0 0 .670-.210 2.200.820.640-.180 1.320-.270 2-.270s1.360.090 2 .270c1.530-1.040 2.200-.820 2.200-.820.440 1.100.160 1.920.080 2.120.510.560.820 1.270.820 2.150 0 3.070-1.870 3.750-3.650 3.950.290.250.540.730.540 1.480 0 1.070-.010 1.930-.010 2.200 0 .210.150.460.550.380A8.010 8.010 0 0 0 16 8c0-4.420-3.580-8-8-8z"/></svg><span data-i="git">Ver en GitHub</span></a>
+    </div>
+    <span class="estado" data-estado role="status"></span>
+    <p class="firma" data-i="firma">Windows puede avisar que no conoce el programa, porque no está firmado: toca “Más información” y después “Ejecutar de todas formas”.</p>
+  </div>
+  <canvas id="alba" aria-hidden="true"></canvas>
+  <div class="ancho legal"><p data-i="legal">Proyecto personal e independiente. No es un producto de Spotify ni está asociado a Spotify AB. En la app, la música y las portadas vienen de Spotify.</p><a href="#arriba" data-i="arriba">Volver arriba</a></div>
+</footer>
+<script src="textos.js"></script>
+<script src="fluify.js"></script>
+</body>
+</html>
