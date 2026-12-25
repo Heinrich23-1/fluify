@@ -17,12 +17,19 @@ fn days(y: i64, m: i64, d: i64) -> i64 {
 
 /// Día y mes de un día contado desde 1970.
 fn date(day: i64) -> (i64, i64) {
+    let (d, m, _) = whole_date(day);
+    (d, m)
+}
+
+/// Día, mes y año.
+fn whole_date(day: i64) -> (i64, i64, i64) {
     let z = day + 719_468;
     let of_era = z.rem_euclid(146_097);
     let year = (of_era - of_era / 1460 + of_era / 36_524 - of_era / 146_096) / 365;
     let of_year = of_era - (365 * year + year / 4 - year / 100);
     let m = (5 * of_year + 2) / 153;
-    (of_year - (153 * m + 2) / 5 + 1, if m < 10 { m + 3 } else { m - 9 })
+    let month = if m < 10 { m + 3 } else { m - 9 };
+    (of_year - (153 * m + 2) / 5 + 1, month, z.div_euclid(146_097) * 400 + year + i64::from(month <= 2))
 }
 
 /// `2026-12-23T02:49:07.123Z` en segundos desde 1970. Cero si no se entiende.
@@ -59,6 +66,32 @@ pub fn long(iso: &str) -> String {
         (Some(month), Some(day)) => tf!("{} de {} de {}", day, month, year),
         (Some(month), None) => tf!("{} de {}", month, year),
         _ => year.to_owned(),
+    }
+}
+
+/// Un día, para una columna: "Hoy", "Ayer" o "24/12/2026".
+pub fn day(at: i64) -> String {
+    dated(at, now(), crate::sys::utc_offset())
+}
+
+fn dated(at: i64, now: i64, offset: i64) -> String {
+    let day = (at + offset).div_euclid(DAY);
+    match (now + offset).div_euclid(DAY) - day {
+        0 => tr("Hoy").to_owned(),
+        1 => tr("Ayer").to_owned(),
+        _ => {
+            let (d, m, y) = whole_date(day);
+            tf!("{}/{}/{}", d, m, y)
+        }
+    }
+}
+
+/// Cuánto dura todo: "3 h 12 min" o "42 min".
+pub fn span(ms: u64) -> String {
+    let minutes = (ms + 30_000) / 60_000;
+    match minutes / 60 {
+        0 => tf!("{} min", minutes.max(1)),
+        h => tf!("{} h {} min", h, minutes % 60),
     }
 }
 
@@ -137,5 +170,17 @@ mod tests {
         assert!(!same_day(at, at + 3600, buenos_aires));
         assert_eq!([face(5 * 60), face(9 * 3600 + 5 * 60)], ["00:05", "09:05"]);
         assert_eq!(parse("ayer"), 0);
+        assert_eq!(dated(at, at + 60, buenos_aires), "Hoy");
+        assert_eq!(dated(at, at + 3600, buenos_aires), "Ayer");
+        assert_eq!(dated(at, at + 5 * DAY, buenos_aires), "22/12/2026");
+        for day in (-1000..40_000).step_by(13) {
+            let (d, m, y) = whole_date(day);
+            assert_eq!(days(y, m, d), day);
+        }
+    }
+
+    #[test]
+    fn suma_duraciones() {
+        assert_eq!([span(20_000), span(42 * 60_000), span(11_520_000)], ["1 min", "42 min", "3 h 12 min"]);
     }
 }

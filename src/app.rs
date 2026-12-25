@@ -6,14 +6,12 @@ use crate::api::{self, Api, Move, Page, Play, Source, Tile, Track};
 use crate::arrastre::Drag;
 use crate::dispositivos::Away;
 use crate::novedades::News;
-use crate::orden::arrange;
 use crate::covers::Loaded;
 use crate::foto::Photo;
 use crate::fila::{Line, Undo};
 use crate::repetidas::Inside;
 use crate::mezcla;
 use crate::biografia::Life;
-use crate::fundido;
 use crate::idioma::tr;
 use crate::inicio::Intro;
 use crate::musica::{Music, is_own};
@@ -106,8 +104,9 @@ pub enum Act {
     /// Pone o saca los adornos de Navidad, y los de Año Nuevo.
     Xmas,
     NewYear,
-    /// Muestra el cambio de año, o lo cierra.
+    /// Muestra el cambio de año o la Navidad, o lo cierra.
     Toast,
+    Carol,
     ToastEnd,
     Startup,
     /// Menú de una canción. `true` si es de la lista que se está viendo.
@@ -177,6 +176,13 @@ pub enum Act {
     Undo,
     /// Fija una lista arriba de las demás, o la suelta.
     Pin(Tile),
+    /// Formas de ordenar las listas: abrirlas, y elegir una.
+    OrderMenu,
+    OrderBy(u8),
+    /// Ordena las canciones por esa columna.
+    Sort(crate::columnas::Column),
+    /// Pasa de cuánto dura la canción a cuánto le falta.
+    Remain,
     /// Cambiar de lugar una lista: levantarla, y soltarla adelante de otra.
     ListLift(Tile),
     ListBefore(usize),
@@ -447,6 +453,8 @@ impl View {
 pub struct Library {
     pub lists: Vec<Tile>,
     pub albums: Vec<Tile>,
+    /// El orden en que Spotify dio las listas.
+    pub first: Vec<String>,
     /// Discos de lo último que sonó.
     pub recent: Vec<Tile>,
     pub liked: Vec<Track>,
@@ -502,6 +510,16 @@ pub struct ListMenu {
     pub from: (f32, f32),
 }
 
+/// Lo último que se buscó u ordenó en la lista a la vista, para no rehacerlo en cada cuadro.
+#[derive(Default)]
+struct Sifted {
+    query: String,
+    sort: Option<(crate::columnas::Column, bool)>,
+    ticket: u64,
+    count: usize,
+    rows: Rc<Vec<usize>>,
+}
+
 /// Modo juego.
 #[derive(Default)]
 pub struct Game {
@@ -525,7 +543,7 @@ pub struct App {
     /// Lo que ya se abrió, de lo más viejo a lo más nuevo: al volver no se carga otra vez.
     seen: Vec<View>,
     /// Canciones que coinciden con lo que se busca en la lista, y para qué se calcularon.
-    sifted: RefCell<(String, u64, usize, Rc<Vec<usize>>)>,
+    sifted: RefCell<Sifted>,
     pub music: Music,
     pub playing_own: Option<crate::propias::Playing>,
     pub own_turn: u64,
@@ -552,6 +570,10 @@ pub struct App {
     pub looks: Option<Instant>,
     pub looks_tab: u8,
     pub rail_menu: Option<Instant>,
+    /// Formas de ordenar las listas: desde cuándo, y dónde se tocó.
+    pub order_menu: Option<(Instant, (f32, f32))>,
+    /// La columna por la que se ordenó cada lista de canciones, y si va de mayor a menor.
+    pub sorts: HashMap<String, (crate::columnas::Column, bool)>,
     /// Tamaño que se está eligiendo; se aplica al soltar.
     pub sizing: Option<i32>,
     pub mini: bool,
@@ -696,12 +718,13 @@ pub struct App {
 }
 
 type Job = Box<dyn FnOnce() + Send>;
-type Post = Box<dyn FnOnce(&mut App) + Send>;
+/// Un pedido para la ventana.
+pub type Letter = Box<dyn FnOnce(&mut App) + Send>;
 
-static POST: Mutex<Option<(Sender<Post>, fn())>> = Mutex::new(None);
+static POST: Mutex<Option<(Sender<Letter>, fn())>> = Mutex::new(None);
 
 /// Prepara el buzón. `wake` despierta a la ventana.
-pub fn mailbox(wake: fn()) -> std::sync::mpsc::Receiver<Post> {
+pub fn mailbox(wake: fn()) -> std::sync::mpsc::Receiver<Letter> {
     let (tx, rx) = channel();
     *POST.lock().unwrap() = Some((tx, wake));
     rx
@@ -800,6 +823,8 @@ impl App {
             looks: None,
             looks_tab: 0,
             rail_menu: None,
+            order_menu: None,
+            sorts: HashMap::new(),
             sizing: None,
             mini: false,
             maximized: false,
@@ -970,7 +995,7 @@ impl App {
                 self.start_player();
             }
         }
-        let calm = self.step == 0 && self.rail_menu.is_none() && self.looks.is_none() && self.finder.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none() && self.picker.is_none() && self.drag.is_none() && self.changes.is_none() && self.toast.is_none();
+        let calm = self.step == 0 && self.rail_menu.is_none() && self.order_menu.is_none() && self.looks.is_none() && self.finder.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none() && self.picker.is_none() && self.drag.is_none() && self.changes.is_none() && self.toast.is_none();
         let midnight = self.follow_season();
         let away = self.follow_away().min(self.tick_line());
         self.maybe_update(calm);
@@ -1295,7 +1320,7 @@ impl App {
             Act::UpdateLook => self.look_updates(),
             Act::FindPlayer => self.pick_player(),
             Act::Shelf | Act::LineLift(_) | Act::LineDrop(_) | Act::LineRemove(_) | Act::Undo => self.act_line(act),
-            Act::Pin(_) | Act::ListLift(_) | Act::ListBefore(_) => self.act_order(act),
+            Act::Pin(_) | Act::OrderMenu | Act::OrderBy(_) | Act::ListLift(_) | Act::ListBefore(_) => self.act_order(act),
             Act::Own | Act::OwnAdd(_) | Act::OwnRemove(_) => self.act_own(act),
             Act::ClearFilter => {
                 self.inputs.insert(Field::Filter, Input::default());
@@ -1361,7 +1386,16 @@ impl App {
                 self.account.new_year_off = !self.account.new_year_off;
                 self.save();
             }
-            Act::Toast => self.start_toast(),
+            Act::Toast => self.start_toast(false),
+            Act::Carol => self.start_toast(true),
+            Act::Sort(column) => {
+                self.picks.clear();
+                self.sort_by(column);
+            }
+            Act::Remain => {
+                self.account.remain = !self.account.remain;
+                self.save();
+            }
             Act::ToastEnd => self.end_toast(),
             Act::Waves => {
                 self.account.waves_off = !self.account.waves_off;
@@ -1384,7 +1418,7 @@ impl App {
                 if own_startup(!self.startup) {
                     self.startup = !self.startup;
                 } else {
-                    self.say(tr("Windows no me dejó cambiarlo."));
+                    self.say(if cfg!(windows) { tr("Windows no me dejó cambiarlo.") } else { tr("No me dejaron cambiarlo.") });
                 }
             }
         }
@@ -1755,7 +1789,10 @@ impl App {
         job(move || {
             let recent = api.page(&Source::Recent, 0);
             post(move |app| match recent {
-                Ok(page) => app.library.recent = albums_of(&page.tracks),
+                Ok(page) => {
+                    app.library.recent = albums_of(&page.tracks);
+                    app.merge_played(page.played);
+                }
                 Err(api::Error::Net) => {
                     app.library.again = Some(Instant::now());
                     if !app.tray {
@@ -1780,8 +1817,10 @@ impl App {
                 l.ready = !matches!(liked, Err(api::Error::Net));
                 if let Ok(page) = lists {
                     (l.lists, l.more[0]) = (page.tiles, page.next);
-                    arrange(&mut l.lists, &app.account.pins, &app.account.order);
+                    l.first.clear();
+                    app.arrange_lists();
                 }
+                let l = &mut app.library;
                 if let Ok(page) = albums {
                     (l.albums, l.more[1]) = (page.tiles, page.next);
                 }
@@ -1973,17 +2012,22 @@ impl App {
         self.inputs[&Field::Filter].text.trim()
     }
 
-    /// Lugares de las canciones a la vista, si se está buscando.
+    /// Lugares de las canciones a la vista, si se está buscando o se ordenaron por una columna.
     pub fn sifted(&self) -> Option<Rc<Vec<usize>>> {
-        let query = self.filter();
-        if query.is_empty() || !self.searchable() {
+        let (query, sort) = (self.filter(), self.sorting());
+        if query.is_empty() && sort.is_none() || !self.searchable() {
             return None;
         }
+        let all = &self.view.tracks;
         let mut old = self.sifted.borrow_mut();
-        if old.0 != query || old.1 != self.view.ticket || old.2 != self.view.tracks.len() {
-            *old = (query.to_owned(), self.view.ticket, self.view.tracks.len(), Rc::new(busca::sift(&self.view.tracks, query)));
+        if old.query != query || old.sort != sort || old.ticket != self.view.ticket || old.count != all.len() {
+            let mut rows = if query.is_empty() { (0..all.len()).collect() } else { busca::sift(all, query) };
+            if let Some(sort) = sort {
+                crate::columnas::arrange(all, &mut rows, sort);
+            }
+            *old = Sifted { query: query.to_owned(), sort, ticket: self.view.ticket, count: all.len(), rows: Rc::new(rows) };
         }
-        Some(old.3.clone())
+        Some(old.rows.clone())
     }
 
     /// Lo que se está viendo es una lista de canciones donde se puede buscar.
@@ -2215,9 +2259,8 @@ impl App {
             return;
         }
         std::thread::spawn(|| {
-            let owner = windows::Win32::Foundation::HWND(sys::main_window());
             let near = sys::usual_folders().into_iter().next().unwrap_or_default().join("soloist");
-            let folder = crate::instalador::choose_folder(owner, &near, tr("¿En qué carpeta está Soloist?"));
+            let folder = sys::choose_folder(&near, tr("¿En qué carpeta está Soloist?"));
             let found = folder.map(|f| player::find_in(&f));
             post(move |app| {
                 app.choosing = false;
@@ -2226,7 +2269,11 @@ impl App {
                         app.setup_problem.clear();
                         (app.chosen_player, app.archive) = (Some(path), true);
                     }
-                    Some(None) => app.setup_problem = tr("En esa carpeta no está Soloist. Elige la que tiene soloist.exe, o el zip que descargaste de Spotify.").into(),
+                    Some(None) => app.setup_problem = if cfg!(windows) {
+                        tr("En esa carpeta no está Soloist. Elige la que tiene soloist.exe, o el zip que descargaste de Spotify.")
+                    } else {
+                        tr("En esa carpeta no está Soloist. Elige la que tiene el archivo que descargaste de Spotify.")
+                    }.into(),
                     None => {}
                 }
             });
@@ -2321,8 +2368,10 @@ impl App {
     fn update_now(&mut self) {
         if crate::instalador::installed_copy() {
             self.updating = Some(Instant::now());
-        } else {
+        } else if cfg!(windows) {
             self.launch_update(false, false);
+        } else {
+            sys::open(&format!("{}/releases/latest", actualizar::page()));
         }
     }
 
@@ -2334,18 +2383,24 @@ impl App {
         if !actualizar::intact(&path, &release) {
             return self.say(tr("El instalador quedó incompleto. Fluify lo vuelve a descargar la próxima vez."));
         }
-        let mut program = std::process::Command::new(path);
-        program.arg(format!("{}{}", crate::instalador::AFTER, std::process::id()));
-        if crate::instalador::installed_copy() {
-            program.arg(crate::instalador::UPDATE);
-            if closing {
-                program.arg(crate::instalador::STAY_CLOSED);
-            } else if hidden {
-                program.arg(sys::HIDDEN);
+        #[cfg(windows)]
+        let done = {
+            let mut program = std::process::Command::new(path);
+            program.arg(format!("{}{}", crate::instalador::AFTER, std::process::id()));
+            if crate::instalador::installed_copy() {
+                program.arg(crate::instalador::UPDATE);
+                if closing {
+                    program.arg(crate::instalador::STAY_CLOSED);
+                } else if hidden {
+                    program.arg(sys::HIDDEN);
+                }
             }
-        }
-        match program.spawn() {
-            Ok(_) => self.quit = true,
+            program.spawn().map(drop)
+        };
+        #[cfg(not(windows))]
+        let done = crate::instalador::replace(&path, !closing, hidden);
+        match done {
+            Ok(()) => self.quit = true,
             Err(e) => self.say(&tf!("No pude abrir el instalador: {}", e)),
         }
     }
@@ -2560,7 +2615,7 @@ impl App {
                     self.view.total += tracks.len();
                 } else if here(self, &list) {
                     for track in tracks {
-                        self.view.tracks.push(Track { pos: self.view.total, mark: usize::MAX - self.view.total, at: 0, ..track });
+                        self.view.tracks.push(Track { pos: self.view.total, mark: usize::MAX - self.view.total, at: 0, added: hora::now(), ..track });
                         self.view.total += 1;
                     }
                 }
@@ -3036,6 +3091,7 @@ impl App {
             self.heard.iter().filter(|(_, at)| hora::today(**at)).map(|(uri, _)| uri.clone()).collect();
         let whole = matches!(source, Source::Liked | Source::Item(_)) && !crate::view::is_artist(self) && self.view.next.is_some();
         let known = self.view.tracks.clone();
+        let mixed = source.clone();
         job(move || {
             let tracks = if whole { api.sample(&source).unwrap_or(known) } else { known };
             // Lo que sonó hoy en el teléfono o en otra PC también cuenta.
@@ -3057,6 +3113,9 @@ impl App {
                 app.set_shuffle(false);
                 let first = tracks.first().cloned();
                 app.play(Play::Tracks(tracks.into_iter().map(|t| t.uri).collect()), first);
+                if let Source::Item(uri) = &mixed {
+                    app.note_played(uri);
+                }
                 app.say(&match left_out {
                     0 => tr("Mezcla sin repetir artista seguido").to_owned(),
                     1 => tr("Mezcla lista. Dejé fuera una que ya sonó hoy").to_owned(),
@@ -3081,6 +3140,9 @@ impl App {
     }
 
     fn play_all(&mut self) {
+        if let Some(first) = self.sifted().filter(|_| self.sorting().is_some()).and_then(|rows| rows.first().copied()) {
+            return self.song(List::View, first, false);
+        }
         match &self.view.place.source {
             Some(Source::Item(uri)) if !uri.starts_with("spotify:artist:") => {
                 let uri = uri.clone();
@@ -3103,13 +3165,17 @@ impl App {
             },
             List::Now => return,
         };
-        let tracks = tracks.clone();
         let Some(chosen) = tracks.get(i).cloned() else {
             return;
         };
+        // Ordenada por una columna, suena en el orden que se ve.
+        let sorted = if list == List::View { self.sorted_tracks() } else { None };
+        let by_column = sorted.is_some();
+        let tracks = sorted.unwrap_or_else(|| tracks.clone());
+        let i = if by_column { tracks.iter().position(|t| (&t.uri, t.mark) == (&chosen.uri, chosen.mark)).unwrap_or(0) } else { i };
         let what = match (&self.view.place.source, list) {
             // De un artista se ven algunas canciones: siguen esas.
-            (Some(Source::Item(uri)), List::View) if !uri.starts_with("spotify:artist:") => {
+            (Some(Source::Item(uri)), List::View) if !by_column && !uri.starts_with("spotify:artist:") => {
                 Play::Context { uri: uri.clone(), start: Some(chosen.uri.clone()) }
             }
             _ => Play::Tracks(tracks[i..].iter().filter(|t| !is_own(&t.uri)).take(BATCH).map(|t| t.uri.clone()).collect()),
@@ -3127,6 +3193,9 @@ impl App {
             return;
         }
         self.play(what, Some(chosen));
+        if let (true, Some(Source::Item(uri))) = (by_column, self.view.place.source.clone()) {
+            self.note_played(&uri);
+        }
         if grow && (self.now.phase == Phase::Ready || self.away.is_some()) {
             self.grow();
         }
@@ -3180,6 +3249,9 @@ impl App {
         }
         let Some(api) = self.api.clone() else { return };
         self.leave_own();
+        if let Play::Context { uri, .. } = &what {
+            self.note_played(&uri.clone());
+        }
         self.ahead = true;
         self.expected = first.as_ref().map(|t| (t.uri.clone(), Instant::now(), from));
         self.rest = None;
@@ -3283,7 +3355,8 @@ impl App {
                 self.setup_hidden = false;
                 self.setup_problem.clear();
                 self.player.say("get_queue");
-                fundido::mend(self.now.pid);
+                #[cfg(windows)]
+                crate::fundido::mend(self.now.pid);
                 if self.expires.is_none() {
                     self.learn_expiry();
                 }
@@ -3347,7 +3420,7 @@ impl App {
 
     /// Hay algo abierto encima de la página.
     pub fn covered(&self) -> bool {
-        self.rail_menu.is_some() || self.changes.is_some() || self.denied.is_some() || self.ask.is_some() || self.menu.is_some() || self.list_menu.is_some()
+        self.rail_menu.is_some() || self.order_menu.is_some() || self.changes.is_some() || self.denied.is_some() || self.ask.is_some() || self.menu.is_some() || self.list_menu.is_some()
             || self.finder.is_some() || self.picker.is_some() || self.looks.is_some() || self.big.as_ref().is_some_and(|b| b.closing.is_none())
     }
 
@@ -3376,6 +3449,8 @@ impl App {
             self.end_toast();
         } else if self.drag.is_some() {
             self.drag = None;
+        } else if self.order_menu.is_some() {
+            self.order_menu = None;
         } else if self.rail_menu.is_some() {
             self.rail_menu = None;
         } else if self.changes.is_some() {

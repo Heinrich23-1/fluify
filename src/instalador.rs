@@ -2,6 +2,7 @@
 //! instala, y ya instalado sabe actualizarse y desinstalarse. Todo queda en la carpeta
 //! del usuario, así que no pide permisos de administrador.
 
+use crate::inicio::skyline;
 use crate::idioma::tr;
 use crate::tf;
 use crate::covers::Loader;
@@ -764,21 +765,6 @@ impl Win {
     }
 }
 
-/// Barras de sonido al pie, como un horizonte.
-pub fn skyline<A: Clone>(ui: &mut Ui<A>, force: f32) {
-    let time = ui.time;
-    let c = ui.theme.g;
-    let count = 60;
-    let each = ui.w / count as f32;
-    for i in 0..count {
-        let k = i as f32;
-        // Más bajas al medio, donde está el texto.
-        let side = ((k + 0.5) / count as f32 * 2. - 1.).abs();
-        let h = 6. + 70. * force * crate::view::swell(time, k) * mix(0.25, 1., side * side);
-        ui.fill(rect(k * each + 2., ui.h - h, each - 4., h + 4.), 3., fade(c, mix(0.1, 0.34, side)));
-    }
-}
-
 fn centered(ui: &mut Ui<Act>, x: f32, y: f32, text: &str, icon: Option<&'static str>, strong: bool, act: Act) {
     let st = if strong { Style { weight: crate::text::Weight::Bold, ..m(16.) } } else { m(16.) };
     let w = ui.measure(text, st) + 48. + if icon.is_some() { 26. } else { 0. };
@@ -841,7 +827,7 @@ fn ask_page(ui: &mut Ui<Act>, x: f32, task: Task, options: &Options, free: Optio
         ui.label(x, 252., tr("Tus listas y tu música siguen en Spotify."), n(16.), th.t2, ANY, Align::Center);
         choice(ui, 288., tr("Borrar también mi cuenta y mis datos"), options.data, Act::Data);
     } else {
-        ui.label(x, 210., "fluify", b(46.), rgb(0xffffff), ANY, Align::Center);
+        ui.label(x, 210., "Fluify", b(46.), rgb(0xffffff), ANY, Align::Center);
         ui.label(x, 246., tr("Tu música de Spotify, liviana."), n(16.), th.t2, ANY, Align::Center);
         place(ui, rect(x - 235., 272., 470., 54.), &options.folder, free);
         choice(ui, 332., tr("Acceso directo en el escritorio"), options.desktop, Act::Desktop);

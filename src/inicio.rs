@@ -5,8 +5,7 @@ use crate::app::App;
 use crate::player::Phase;
 use crate::text::LOGO;
 use crate::tocador;
-use crate::ui::{OPEN, OUT, curve, fade, mix, rect};
-use crate::instalador::skyline;
+use crate::ui::{Ui, OPEN, OUT, curve, fade, mix, rect};
 use crate::view::{ANY, U, b};
 use std::time::{Duration, Instant};
 
@@ -119,7 +118,7 @@ pub fn draw(app: &mut App, ui: &mut U) {
         }
         let size = 128. * (1. + 0.07 * (step(FULL, 0.45) * std::f32::consts::PI).sin());
         let name = b(76.);
-        let wide = ui.measure("fluify", name);
+        let wide = ui.measure("Fluify", name);
         // El logo se corre para hacerle lugar al nombre.
         let whole = size + 26. + wide;
         let at = mix(x, x - whole / 2. + size / 2., word);
@@ -137,7 +136,7 @@ pub fn draw(app: &mut App, ui: &mut U) {
             draw(ui);
         }
         let mut place = x + whole / 2. - wide;
-        for (i, letter) in ["f", "l", "u", "i", "f", "y"].into_iter().enumerate() {
+        for (i, letter) in ["F", "l", "u", "i", "f", "y"].into_iter().enumerate() {
             let come = curve(OUT, step(FULL + 0.18 + i as f32 * 0.05, 0.5));
             let step = ui.measure(letter, name);
             ui.group(come, (0., (1. - come) * 26.), 1., (0., 0.), |ui| {
@@ -205,6 +204,21 @@ fn chime() -> Vec<f32> {
         *v = (*v * 0.75).tanh() * (left / end).min(1.);
     }
     sound
+}
+
+/// Barras de sonido al pie, como un horizonte.
+pub fn skyline<A: Clone>(ui: &mut Ui<A>, force: f32) {
+    let time = ui.time;
+    let c = ui.theme.g;
+    let count = 60;
+    let each = ui.w / count as f32;
+    for i in 0..count {
+        let k = i as f32;
+        // Más bajas al medio, donde está el texto.
+        let side = ((k + 0.5) / count as f32 * 2. - 1.).abs();
+        let h = 6. + 70. * force * crate::view::swell(time, k) * mix(0.25, 1., side * side);
+        ui.fill(rect(k * each + 2., ui.h - h, each - 4., h + 4.), 3., fade(c, mix(0.1, 0.34, side)));
+    }
 }
 
 #[cfg(test)]

@@ -1,5 +1,18 @@
 # What's new in Fluify
 
+## 0.9.0
+
+- **Sort your songs:** click Title, Album, Added or the clock. A second click reverses the order and a third one goes back to Spotify's.
+- **When you added each song:** in your playlists and in your liked songs.
+- **Sort your playlists:** by name, by recently played or in your own order, with the icon next to New playlist.
+- **Time left:** click the length of the song that is playing to see how much is left.
+- **Change the cover and the name faster:** move the pointer over the picture or the title of one of your playlists.
+- **Forward:** a button next to Back. Both dim when there is nowhere to go.
+- **Total length:** shown next to the number of songs.
+- **Game mode on Linux:** when you open a game from Steam, Lutris, Heroic, Minecraft or Roblox, Fluify becomes a small bar over the game, and comes back when you close it. You can turn it off in Settings.
+- **Shortcuts while you play:** Ctrl + Alt with space, the arrows or F. On KDE you can change them in the system's shortcut settings.
+- **Icon on Linux:** Fluify shows its icon in the applications menu.
+
 ## 0.8.2
 
 - **Christmas:** a hat on the logo, a few presents and snow while music plays. It stays until January 6.

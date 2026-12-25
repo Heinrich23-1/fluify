@@ -789,7 +789,7 @@ extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> L
         }),
         WM_HOTKEY => with(|win| {
             win.dirty = true;
-            juego::shortcut(&mut win.app, w.0 as i32);
+            juego::shortcut(&mut win.app, w.0.wrapping_sub(juego::FIRST as usize));
             true
         }),
         WM_KEYDOWN => with(|win| win.key(VIRTUAL_KEY(w.0 as u16))),

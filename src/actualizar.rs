@@ -9,6 +9,8 @@ use ureq::Agent;
 /// Repositorio donde se publican. Quien haga su propia versión tiene que cambiarlo.
 const REPOSITORY: &str = "Heinrich23-1/fluify";
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
+/// Cómo termina el archivo de cada sistema.
+const ASSET: &str = if cfg!(windows) { "-instalador.exe" } else { ".appimage" };
 /// Un instalador más grande que esto no es de Fluify.
 const LIMIT: u64 = 80 * 1024 * 1024;
 
@@ -54,7 +56,7 @@ fn read(v: &Value, current: &str) -> Option<Release> {
     if v["draft"] == true || v["prerelease"] == true || !newer(version, current) {
         return None;
     }
-    let ends = |a: &&Value| a["name"].as_str().is_some_and(|n| n.to_lowercase().ends_with("-instalador.exe"));
+    let ends = |a: &&Value| a["name"].as_str().is_some_and(|n| n.to_lowercase().ends_with(ASSET));
     let asset = v["assets"].as_array()?.iter().find(ends)?;
     let url = asset["browser_download_url"].as_str()?;
     let ours = format!("https://github.com/{REPOSITORY}/releases/download/").to_lowercase();
@@ -90,7 +92,7 @@ pub fn folder() -> PathBuf {
 
 /// Baja el instalador y comprueba que llegó entero.
 pub fn download(release: &Release) -> Option<PathBuf> {
-    let path = folder().join(format!("Fluify-{}-instalador.exe", release.version));
+    let path = folder().join(format!("Fluify-{}{ASSET}", release.version));
     if std::fs::read(&path).is_ok_and(|b| matches(&b, &release.digest)) {
         return Some(path);
     }
@@ -135,12 +137,13 @@ mod tests {
             ]})
         };
         let good = format!("sha256:{digest}");
-        let found = read(&release("v0.5.0", "Fluify-0.5.0-instalador.exe", &good), "0.4.0").unwrap();
+        let file = |version: &str| format!("Fluify-{version}{ASSET}");
+        let found = read(&release("v0.5.0", &file("0.5.0"), &good), "0.4.0").unwrap();
         assert_eq!((found.version.as_str(), found.digest), ("0.5.0", digest.to_lowercase()));
-        assert_eq!(read(&release("v0.4.0", "Fluify-0.4.0-instalador.exe", &good), "0.4.0"), None);
-        assert_eq!(read(&release("v0.5.0", "otra-cosa.exe", &good), "0.4.0"), None);
-        assert_eq!(read(&release("v0.5.0", "Fluify-0.5.0-instalador.exe", "sha256:12"), "0.4.0"), None);
-        let mut early = release("v0.5.0", "Fluify-0.5.0-instalador.exe", &good);
+        assert_eq!(read(&release("v0.4.0", &file("0.4.0"), &good), "0.4.0"), None);
+        assert_eq!(read(&release("v0.5.0", "otra-cosa.zip", &good), "0.4.0"), None);
+        assert_eq!(read(&release("v0.5.0", &file("0.5.0"), "sha256:12"), "0.4.0"), None);
+        let mut early = release("v0.5.0", &file("0.5.0"), &good);
         early["prerelease"] = json!(true);
         assert_eq!(read(&early, "0.4.0"), None);
     }

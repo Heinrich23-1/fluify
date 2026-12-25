@@ -105,9 +105,11 @@ Dar permiso	Give permission
 Dejar de elegir	Clear selection
 Dejar de fijar	Unpin
 Derecha	Right
+Descarga Soloist para Linux, o elige la carpeta donde está.	Download Soloist for Linux, or choose the folder it's in.
 Descarga Soloist para Windows, o elige la carpeta donde está.	Download Soloist for Windows, or choose the folder where it is.
 Descarga la versión nueva de Soloist desde Spotify. Mientras tanto, la música sigue sonando.	Download the new version of Soloist from Spotify. The music keeps playing in the meantime.
 Descargando la {}…	Downloading {}…
+Descárgala de la página del proyecto.	Download it from the project page.
 Deshacer	Undo
 Desinstalando	Uninstalling
 Desinstalar	Uninstall
@@ -126,6 +128,7 @@ El reproductor no pudo arrancar. {}	The player couldn't start. {}
 El reproductor respondió: {}	The player said: {}
 El reproductor vence en {}	The player expires in {}
 El reproductor vence en {}.	The player expires in {}.
+El sistema no me está pasando el volumen	The system isn't giving me the volume
 Elegir carpeta	Choose folder
 Elegir dónde suena	Choose where it plays
 Elegir otra	Choose another
@@ -135,6 +138,7 @@ Elige algo para escuchar	Choose something to play
 Elige las canciones	Choose the songs
 Elige una imagen	Choose a picture
 En Redirect URI pega esta dirección y marca Web API.	Under Redirect URI paste this address, and check Web API.
+En esa carpeta no está Soloist. Elige la que tiene el archivo que descargaste de Spotify.	Soloist isn't in that folder. Choose the one with the file you downloaded from Spotify.
 En esa carpeta no está Soloist. Elige la que tiene soloist.exe, o el zip que descargaste de Spotify.	Soloist isn't in that folder. Choose the one with soloist.exe, or the zip you downloaded from Spotify.
 En esta PC	On this PC
 En pausa	Paused
@@ -146,11 +150,13 @@ Enlace copiado	Link copied
 Entendido	Got it
 Entrar	Enter
 Es una sola vez, para que Spotify sepa que este reproductor es tuyo.	It's just once, so Spotify knows this player is yours.
+Esa carpeta no contiene Soloist.	That folder doesn't contain Soloist.
 Esa carpeta no contiene soloist.exe.	That folder doesn't contain soloist.exe.
 Esas canciones ya estaban en Tu música.	Those songs were already in Your music.
 Escenario	Stage
 Escribe un nombre para crear una.	Type a name to create one.
 Ese Client ID no parece completo: son 32 letras y números. Cópialo de nuevo.	That Client ID doesn't look complete: it has 32 letters and numbers. Copy it again.
+Ese archivo no contiene Soloist.	That file doesn't contain Soloist.
 Ese dispositivo no acepta esa orden.	That device doesn't accept that command.
 Ese dispositivo se desconectó. Elige otro, o esta PC.	That device disconnected. Choose another, or this PC.
 Ese dispositivo ya no está. Abre Spotify ahí e inténtalo de nuevo.	That device is gone. Open Spotify on it and try again.
@@ -192,6 +198,7 @@ Idioma	Language
 Imagen de la lista	Playlist picture
 Imágenes JPG y PNG	JPG and PNG images
 Iniciar con Windows	Start with Windows
+Iniciar con el sistema	Start with the system
 Iniciar sesión	Log in
 Inicio	Home
 Instalando	Installing
@@ -236,11 +243,14 @@ Más tarde	Later
 Música	Music
 Negro	Black
 Ninguna coincide	No matches
+No encontré con qué elegir archivos. Instala xdg-desktop-portal o zenity.	I couldn't find a file picker. Install xdg-desktop-portal or zenity.
 No encontré nada con ese nombre.	I found nothing with that name.
 No estaban en Me gusta	They weren't in Liked Songs
 No está	Not in it
 No está ninguna	None of them in it
+No hay dónde reproducir el sonido.	There's nowhere to play the sound.
 No hay nada con ese nombre. Prueba con el artista.	There's nothing with that name. Try the artist.
+No me dejaron cambiarlo.	I wasn't allowed to change it.
 No pude abrir Soloist: {}	I couldn't open Soloist: {}
 No pude abrir el archivo de {}. ¿Se movió o se borró?	I couldn't open the file for {}. Was it moved or deleted?
 No pude abrir el instalador: {}	I couldn't open the installer: {}
@@ -286,6 +296,7 @@ Primero hay que configurar el reproductor.	First, set up the player.
 Primero pon algo a sonar.	Play something first.
 Puesto {}	No. {}
 Pégala aquí. Queda cifrada en esta PC.	Paste it here. It's kept encrypted on this PC.
+Pégala aquí. Queda guardada solo en esta PC.	Paste it here. It's kept only on this PC.
 Que este año suene todavía mejor.	May this year sound even better.
 Que esté en la misma red wifi que esta PC.	It has to be on the same Wi-Fi network as this PC.
 Queda siempre a la vista.	Always in view.
@@ -309,6 +320,7 @@ Repitiendo todo	Repeating everything
 Reproducir	Play
 Reproducir (espacio)	Play (space)
 Reproductor	Player
+Reproductor liviano para tu cuenta de Spotify	Lightweight player for your Spotify account
 Restaurar	Restore
 Resultados de “{}”	Results for “{}”
 Salir	Quit
@@ -509,3 +521,25 @@ Para seguir artistas desde Fluify, Spotify te pide aceptarlo una vez en el naveg
 El nombre de la canción se manda a LRCLIB	The song's name is sent to LRCLIB
 Al cambiarlo, la música se corta un momento	Changing it stops the music for a moment
 Más canciones	More songs
+Reproducir o pausar	Play or pause
+Subir el volumen	Volume up
+Bajar el volumen	Volume down
+Mostrar u ocultar la barra	Show or hide the bar
+Anterior	Previous
+Agregada	Added
+Ordenar listas por	Sort playlists by
+Nombre	Name
+Escuchadas recientemente	Recently played
+Orden personalizado	Custom order
+Para mover las listas, elige el orden personalizado.	To move playlists, choose the custom order.
+Adelante	Forward
+Ordenar listas	Sort playlists
+Ver cuánto dura	See the length
+Ver cuánto falta	See the time left
+Hoy	Today
+Ayer	Yesterday
+{}/{}/{}	{}/{}/{}
+{} h {} min	{} h {} min
+{} min	{} min
+¡Feliz Navidad!	Merry Christmas!
+Que no falte la música.	May the music never stop.

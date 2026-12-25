@@ -1,4 +1,4 @@
-//! Las fiestas. Navidad: un gorro en el logo, regalos chicos y nieve. Año Nuevo: un bonete, copas,
+//! Las fiestas. Navidad: un gorro en el logo, regalos chicos, nieve y, el 25, un árbol (`navidad.rs`). Año Nuevo: un bonete, copas,
 //! burbujas doradas y, al cambiar el año, los números que se transforman. Cada una aparece sola en
 //! sus fechas, y ahí mismo se ofrece en Apariencia para quitarla.
 
@@ -9,8 +9,6 @@ use crate::ui::*;
 use crate::view::*;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
-use windows_sys::Win32::Foundation::SYSTEMTIME;
-use windows_sys::Win32::System::SystemInformation::GetLocalTime;
 
 pub const TREE: &str = "M12 3l4.500 6H14l4 5h-3l4 5H5l4-5H6l4-5H7.500zM12 19v2.500";
 pub const BURST: &str = "M12 3v4.500M12 16.500V21M3 12h4.500M16.500 12H21M5.600 5.600l3.200 3.200M15.200 15.200l3.200 3.200M18.400 5.600l-3.200 3.200M8.800 15.200l-3.200 3.200";
@@ -32,6 +30,8 @@ pub struct Season {
     pub year: i32,
     /// Ya empezó.
     pub begun: bool,
+    /// Es 25 de diciembre.
+    pub today: bool,
 }
 
 /// Navidad va del 1 de diciembre al 6 de enero, y Año Nuevo desde el 28 de diciembre.
@@ -42,29 +42,13 @@ pub fn season(year: i32, month: u16, day: u16) -> Season {
         new_year: month == 12 && day >= 28 || january,
         year: if month == 12 { year + 1 } else { year },
         begun: january,
+        today: month == 12 && day == 25,
     }
 }
 
-/// La fecha y la hora de esta PC.
-fn local() -> SYSTEMTIME {
-    // SAFETY: Windows completa la fecha.
-    unsafe {
-        let mut t: SYSTEMTIME = std::mem::zeroed();
-        GetLocalTime(&mut t);
-        #[cfg(feature = "simulado")]
-        if let Ok(fake) = std::env::var("FINGIDO_HOY") {
-            use windows_sys::Win32::{Foundation::FILETIME, System::Time::FileTimeToSystemTime};
-            static START: OnceLock<Instant> = OnceLock::new();
-            let past = START.get_or_init(Instant::now).elapsed().as_nanos() as u64 / 100;
-            let at = (crate::hora::parse(&fake) + 11_644_473_600) as u64 * 10_000_000 + past;
-            FileTimeToSystemTime(&FILETIME { dwLowDateTime: at as u32, dwHighDateTime: (at >> 32) as u32 }, &mut t);
-        }
-        t
-    }
-}
-
-/// El festejo del año nuevo, a pantalla completa.
+/// El festejo de la Navidad o del año nuevo, a pantalla completa.
 pub struct Toast {
+    xmas: bool,
     since: Instant,
     closing: Option<Instant>,
 }
@@ -72,13 +56,12 @@ pub struct Toast {
 impl App {
     /// Mira la fecha, y dice cuánto falta para volver a mirarla.
     pub fn follow_season(&mut self) -> Duration {
-        let t = local();
-        self.season = season(i32::from(t.wYear), t.wMonth, t.wDay);
+        let t = crate::sys::local_time();
+        self.season = season(t.year, t.month, t.day);
         if self.toast.as_ref().and_then(|t| t.closing).is_some_and(|c| c.elapsed() > LEAVE) {
             self.toast = None;
         }
-        let past = (u64::from(t.wHour) * 3600 + u64::from(t.wMinute) * 60 + u64::from(t.wSecond)) * 1000 + u64::from(t.wMilliseconds);
-        Duration::from_millis(86_400_000_u64.saturating_sub(past) + 5)
+        Duration::from_millis(86_400_000_u64.saturating_sub(t.ms) + 5)
     }
 
     pub fn xmas(&self) -> bool {
@@ -89,15 +72,16 @@ impl App {
         self.season.new_year && !self.account.new_year_off
     }
 
-    /// Empezó el año y todavía no se festejó.
+    /// Empezó el año, o la Navidad, y todavía no se festejó.
     pub fn toast_due(&self) -> bool {
-        self.new_year() && self.season.begun && self.account.greeted < self.season.year
+        let year = self.new_year() && self.season.begun && self.account.greeted < self.season.year;
+        (year || self.xmas() && self.season.today && self.account.caroled < self.season.year)
             && self.toast.is_none() && self.step == 0 && self.intro.is_none() && !self.mini && !self.game.on
     }
 
-    pub fn start_toast(&mut self) {
+    pub fn start_toast(&mut self, xmas: bool) {
         self.looks = None;
-        self.toast = Some(Toast { since: Instant::now(), closing: None });
+        self.toast = Some(Toast { xmas, since: Instant::now(), closing: None });
     }
 
     pub fn end_toast(&mut self) {
@@ -123,7 +107,7 @@ pub fn air(app: &App, ui: &mut U) {
 }
 
 /// Un número entre 0 y 1, siempre el mismo para cada copo.
-fn luck(i: usize, what: u32) -> f32 {
+pub fn luck(i: usize, what: u32) -> f32 {
     let mut n = (i as u32).wrapping_mul(0x9e37_79b1) ^ what.wrapping_mul(0x85eb_ca6b);
     n = (n ^ (n >> 15)).wrapping_mul(0x2c1b_3c6d);
     n = (n ^ (n >> 12)).wrapping_mul(0x297a_2d39);
@@ -181,7 +165,7 @@ fn bubbles(app: &App, ui: &mut U) {
 }
 
 /// Un fuego artificial que se abre, cae un poco y se apaga.
-fn burst(ui: &mut U, (x, y): (f32, f32), age: f32, seed: usize, size: f32, a: f32) {
+pub fn burst(ui: &mut U, (x, y): (f32, f32), age: f32, seed: usize, size: f32, a: f32) {
     const LIFE: f32 = 1.7;
     if !(0. ..LIFE).contains(&age) {
         return;
@@ -247,6 +231,11 @@ fn cone<A: Clone>(ui: &mut Ui<A>, x: f32, y: f32, size: f32) {
 /// Un regalo apoyado en `base`, con el centro en `x`. Aparece y se va con los adornos.
 pub fn gift<A: Clone>(ui: &mut Ui<A>, x: f32, base: f32, size: f32, paper: Color, bow: Color) {
     let on = ui.xmas;
+    gift_on(ui, x, base, size, paper, bow, on);
+}
+
+/// `on`: cuánto se ve.
+pub fn gift_on<A: Clone>(ui: &mut Ui<A>, x: f32, base: f32, size: f32, paper: Color, bow: Color, on: f32) {
     if on < 0.01 {
         return;
     }
@@ -277,19 +266,13 @@ fn glasses<A: Clone>(ui: &mut Ui<A>, x: f32, base: f32, size: f32, on: f32) {
     });
 }
 
-/// Lo que va sobre el buscador: un regalo, o las copas cuando llega Año Nuevo.
-pub fn on_search<A: Clone>(ui: &mut Ui<A>, x: f32, base: f32) {
-    let party = ui.new_year;
-    ui.group(1. - party, (0., 0.), 1., (0., 0.), |ui| gift(ui, x, base, 17., RED, SNOW));
-    glasses(ui, x, base, 26., party);
-}
-
-/// Los dos regalos grandes. Sin los de Navidad, en Año Nuevo van las copas.
-pub fn on_shelf<A: Clone>(ui: &mut Ui<A>, x: f32, base: f32, size: f32) {
-    gift(ui, x, base, size, PINE, GOLD);
-    gift(ui, x + size * 0.89, base, size * 0.69, RED, SNOW);
-    let on = ui.new_year * (1. - ui.xmas);
-    glasses(ui, x + size * 0.4, base, size * 1.5, on);
+/// Los regalos y las copas, a la derecha de un título y apoyados en su renglón.
+pub fn by_title<A: Clone>(ui: &mut Ui<A>, x: f32, base: f32, size: f32) {
+    gift(ui, x + size * 0.5, base, size, PINE, GOLD);
+    gift(ui, x + size * 1.39, base, size * 0.69, RED, SNOW);
+    // Sin los regalos, las copas ocupan su lugar.
+    let on = ui.new_year;
+    glasses(ui, x + size * (0.6 + 1.95 * ui.xmas), base, size * 1.35, on);
 }
 
 // ---------- El cambio de año ----------
@@ -301,7 +284,7 @@ const MELT: f32 = 2.2;
 const DONE: f32 = 3.55;
 /// Se va solo.
 const STAY: f32 = 10.;
-const LEAVE: Duration = Duration::from_millis(1100);
+pub const LEAVE: Duration = Duration::from_millis(1100);
 
 /// El recorrido de cada número, en un lugar de 100 por 160.
 const DIGITS: [&str; 10] = [
@@ -342,13 +325,13 @@ fn traces() -> &'static [Trace; 10] {
 }
 
 /// De 0 a 1, arrancando y frenando suave.
-fn soft(t: f32) -> f32 {
+pub fn soft(t: f32) -> f32 {
     let t = t.clamp(0., 1.);
     t * t * t * (t * (t * 6. - 15.) + 10.)
 }
 
 /// Como `soft`, pero se pasa un poco y vuelve.
-fn spring(t: f32) -> f32 {
+pub fn spring(t: f32) -> f32 {
     let t = t.clamp(0., 1.) - 1.;
     1. + 2.7 * t * t * t + 1.7 * t * t
 }
@@ -360,11 +343,12 @@ fn digits(year: i32) -> [usize; 4] {
 /// Lo que se ve al empezar el año.
 pub fn toast(app: &mut App, ui: &mut U) {
     if app.toast_due() {
-        app.account.greeted = app.season.year;
+        let xmas = app.season.today;
+        *(if xmas { &mut app.account.caroled } else { &mut app.account.greeted }) = app.season.year;
         app.save();
-        app.start_toast();
+        app.start_toast(xmas);
     }
-    let Some(Toast { since, closing }) = &app.toast else { return };
+    let Some(Toast { xmas, since, closing }) = &app.toast else { return };
     let t = since.elapsed().as_secs_f32();
     let gone = closing.map_or(0., |c| (c.elapsed().as_secs_f32() / LEAVE.as_secs_f32()).min(1.));
     let (year, late) = (app.season.year, closing.is_none() && t > STAY);
@@ -374,6 +358,12 @@ pub fn toast(app: &mut App, ui: &mut U) {
     let all = rect(0., 0., w, h);
     ui.hit(id("festejo"), all, Act::ToastEnd);
     ui.block(all);
+    if *xmas {
+        if crate::navidad::draw(ui, t, gone) && closing.is_none() {
+            app.end_toast();
+        }
+        return;
+    }
     let veil = soft(t / 0.6) * (1. - soft((gone - 0.35) / 0.65));
     ui.fill(all, 0., fade(th.bg, 0.94 * veil));
     let lit = soft((t - DONE) / 0.8);

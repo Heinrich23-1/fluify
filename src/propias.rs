@@ -65,10 +65,9 @@ impl App {
         }
         // Hilo propio: el explorador puede quedar abierto un buen rato, y leer muchos tarda.
         std::thread::spawn(move || {
-            let owner = windows::Win32::Foundation::HWND(crate::sys::main_window());
             let paths = if folder {
-                let near = std::env::var_os("USERPROFILE").map(std::path::PathBuf::from).unwrap_or_default().join("Music").join("x");
-                crate::instalador::choose_folder(owner, &near, tr("¿En qué carpeta está tu música?")).map(|f| musica::within(&f))
+                let near = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(std::path::PathBuf::from).unwrap_or_default().join("Music").join("x");
+                crate::sys::choose_folder(&near, tr("¿En qué carpeta está tu música?")).map(|f| musica::within(&f))
             } else {
                 crate::sys::choose_music()
             };
@@ -185,7 +184,7 @@ impl App {
                 if all { self.stop_own() } else { self.next_own(false) }
             }
             News::Silent(_) => {
-                self.say(tr("Windows no tiene dónde reproducir el sonido."));
+                self.say(if cfg!(windows) { tr("Windows no tiene dónde reproducir el sonido.") } else { tr("No hay dónde reproducir el sonido.") });
                 self.stop_own();
             }
         }

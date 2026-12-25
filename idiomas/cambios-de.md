@@ -1,5 +1,18 @@
 # Neu in Fluify
 
+## 0.9.0
+
+- **Songs sortieren:** Klicke auf Titel, Album, Datum oder die Uhr. Der zweite Klick kehrt die Reihenfolge um, der dritte stellt die von Spotify wieder her.
+- **Wann du einen Song hinzugefügt hast:** in deinen Playlists und Lieblingssongs.
+- **Playlists sortieren:** nach Name, zuletzt gehört oder in deiner Reihenfolge, mit dem Symbol neben der Schaltfläche für neue Playlists.
+- **Restzeit:** Klicke auf die Länge des laufenden Songs, um zu sehen, wie viel noch bleibt.
+- **Cover und Name schneller ändern:** Fahre mit der Maus über das Bild oder den Titel einer eigenen Playlist.
+- **Vorwärts:** eine Schaltfläche neben Zurück. Beide werden blasser, wenn es nicht weitergeht.
+- **Gesamtdauer:** steht neben der Anzahl der Songs.
+- **Spielmodus unter Linux:** Öffnest du ein Spiel aus Steam, Lutris, Heroic, Minecraft oder Roblox, wird Fluify zu einer kleinen Leiste über dem Spiel und kommt zurück, wenn du es schließt. In den Einstellungen lässt sich das ausschalten.
+- **Tastenkürzel beim Spielen:** Strg + Alt mit der Leertaste, den Pfeilen oder F. Unter KDE änderst du sie in den Kurzbefehl-Einstellungen des Systems.
+- **Symbol unter Linux:** Fluify erscheint mit seinem Symbol im Programmmenü.
+
 ## 0.8.2
 
 - **Weihnachten:** eine Mütze auf dem Logo, ein paar Geschenke und Schnee, solange Musik läuft. Das bleibt bis zum 6. Januar.

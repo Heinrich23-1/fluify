@@ -63,7 +63,7 @@ pub fn draw(app: &App, ui: &mut U, since: std::time::Instant) {
         y += 80.;
         progress(app, ui, rect(left, y, column, 20.));
         ui.write(left, y + 34., &clock(app.now.position_ms()), n(15.), th.t2, ANY);
-        ui.label(left + column, y + 34., &clock(item.ms), n(15.), th.t2, ANY, Align::Right);
+        ui.label(left + column, y + 34., &length(app, item.ms), n(15.), th.t2, ANY, Align::Right);
         if let Some(next) = next {
             y += 74.;
             let cover = rect(left, y, 104., 104.);

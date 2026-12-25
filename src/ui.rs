@@ -277,6 +277,7 @@ impl Covers {
     }
 
     /// La placa de video se reinició y perdió las imágenes.
+    #[cfg(windows)]
     pub fn forget(&mut self) {
         self.slots = Default::default();
         self.room = std::array::from_fn(tier_slots);

@@ -14,8 +14,8 @@ const TRASH: &str = "M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7";
 pub const PERSON: &str = "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 20a7.500 7.500 0 0 1 15 0";
 const DISC: &str = "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 10.300a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400z";
 const LINK: &str = "M10 14l4-4M8.500 11l-2.500 2.500a3.500 3.500 0 0 0 5 5L13.500 16M10.500 8L13 5.500a3.500 3.500 0 0 1 5 5L15.500 13";
-const PICTURE: &str = "M5 5h14v14H5zM5 16l4.500-4.500 4 4 2-2L19 17M15 8.300a.800.800 0 1 0 0 1.600.800.800 0 0 0 0-1.600z";
-const PENCIL: &str = "M5 19l1-4L16.500 4.500l3 3L9 18zM14 7l3 3";
+pub const PICTURE: &str = "M5 5h14v14H5zM5 16l4.500-4.500 4 4 2-2L19 17M15 8.300a.800.800 0 1 0 0 1.600.800.800 0 0 0 0-1.600z";
+pub const PENCIL: &str = "M5 19l1-4L16.500 4.500l3 3L9 18zM14 7l3 3";
 pub const PLUS: &str = "M12 5v14M5 12h14";
 
 const ROW: f32 = 42.;
@@ -177,10 +177,11 @@ fn list_menu(app: &App, ui: &mut U) {
     });
 }
 
-/// Botón con texto para crear una lista, con el borde derecho en `right`.
-pub fn new_list(ui: &mut U, right: f32, y: f32) {
+/// Botón con texto para crear una lista, con el borde derecho en `right`, y el de ordenarlas.
+pub fn new_list(app: &App, ui: &mut U, right: f32, y: f32) {
     let w = ui.measure(tr("Nueva lista"), m(15.)) + 32.;
     chip(ui, right - w, y - 19., tr("Nueva lista"), None, Act::Ask(Ask::New(Vec::new())));
+    crate::orden::button_at(app, ui, right - w - 26., y);
 }
 
 fn keep_text(uri: &str, on: bool) -> &'static str {

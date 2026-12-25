@@ -1,13 +1,12 @@
-//! Hace sonar los archivos propios, directo en la salida de audio de Windows. Es aparte de
+//! Hace sonar los archivos propios, directo en la salida de audio del sistema. Es aparte de
 //! Soloist, y nunca suenan los dos juntos.
 
 use crate::archivos::Tape;
+use crate::salida::{Output, Ready};
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
-use windows::Win32::Media::Audio::*;
-use windows::Win32::System::Com::*;
 
 pub enum Order {
     /// Archivo, desde dónde, si viene de otra canción, y con qué número se avisa.
@@ -37,13 +36,8 @@ impl Deck {
     pub fn new(tell: impl Fn(News) + Send + 'static) -> Self {
         let (orders, inbox) = channel();
         std::thread::spawn(move || {
-            // SAFETY: COM se prepara en este hilo y se suelta al terminar.
-            let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+            let _ready = Ready::new();
             run(&inbox, &tell);
-            if com.is_ok() {
-                // SAFETY: ya no queda nada de COM vivo en este hilo.
-                unsafe { CoUninitialize() };
-            }
         });
         Self { orders }
     }
@@ -56,91 +50,26 @@ impl Deck {
 /// Hace sonar algo corto una sola vez, sin tocar lo demás. Sin salida de audio no pasa nada.
 pub fn once(rate: u32, make: impl FnOnce() -> Vec<f32> + Send + 'static) {
     std::thread::spawn(move || {
-        // SAFETY: COM se prepara en este hilo y se suelta al terminar.
-        let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        let _ready = Ready::new();
         let _ = play_once(rate, &make());
-        if com.is_ok() {
-            // SAFETY: la salida ya se cerró.
-            unsafe { CoUninitialize() };
-        }
     });
 }
 
-fn play_once(rate: u32, mut sound: &[f32]) -> windows::core::Result<()> {
-    let output = Output::open(rate)?;
+fn play_once(rate: u32, mut sound: &[f32]) -> Option<()> {
+    let output = Output::open(rate).ok()?;
     while !sound.is_empty() {
-        let room = output.room.saturating_sub(output.waiting()?) as usize * 2;
+        let room = output.room.saturating_sub(output.waiting().ok()?) as usize * 2;
         let (now, rest) = sound.split_at(room.min(sound.len()));
         if !now.is_empty() {
-            output.give(now)?;
+            output.give(now).ok()?;
         }
         sound = rest;
         std::thread::sleep(Duration::from_millis(20));
     }
-    while output.waiting()? > 0 {
+    while output.waiting().ok()? > 0 {
         std::thread::sleep(Duration::from_millis(20));
     }
-    Ok(())
-}
-
-/// La salida de audio, en dos canales de 32 bits.
-struct Output {
-    client: IAudioClient,
-    render: IAudioRenderClient,
-    room: u32,
-}
-
-impl Output {
-    fn open(rate: u32) -> windows::core::Result<Self> {
-        let format = WAVEFORMATEX {
-            wFormatTag: 3,
-            nChannels: 2,
-            nSamplesPerSec: rate,
-            nAvgBytesPerSec: rate * 8,
-            nBlockAlign: 8,
-            wBitsPerSample: 32,
-            cbSize: 0,
-        };
-        // SAFETY: llamadas COM comunes, con un formato que vive toda la llamada.
-        unsafe {
-            let all: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-            let client: IAudioClient = all.GetDefaultAudioEndpoint(eRender, eMultimedia)?.Activate(CLSCTX_ALL, None)?;
-            let flags = AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
-            client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 1_500_000, 0, &format, None)?;
-            let (room, render) = (client.GetBufferSize()?, client.GetService()?);
-            client.Start()?;
-            Ok(Self { client, render, room })
-        }
-    }
-
-    /// Lo que todavía no sonó de lo ya entregado.
-    fn waiting(&self) -> windows::core::Result<u32> {
-        // SAFETY: llamada COM común.
-        unsafe { self.client.GetCurrentPadding() }
-    }
-
-    fn give(&self, sound: &[f32]) -> windows::core::Result<()> {
-        let frames = (sound.len() / 2) as u32;
-        // SAFETY: Windows presta lugar para `frames`, que son `sound.len()` números de 4 bytes.
-        unsafe {
-            let spot = self.render.GetBuffer(frames)?;
-            std::ptr::copy_nonoverlapping(sound.as_ptr(), spot.cast::<f32>(), sound.len());
-            self.render.ReleaseBuffer(frames, 0)
-        }
-    }
-
-    fn hold(&self, still: bool) {
-        // SAFETY: llamadas COM comunes.
-        let _ = unsafe { if still { self.client.Stop() } else { self.client.Start() } };
-    }
-
-    /// Olvida lo que faltaba sonar.
-    fn empty(&self, still: bool) {
-        self.hold(true);
-        // SAFETY: ya está frenado, como pide Windows.
-        let _ = unsafe { self.client.Reset() };
-        self.hold(still);
-    }
+    Some(())
 }
 
 struct Song {

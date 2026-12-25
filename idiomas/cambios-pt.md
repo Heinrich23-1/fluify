@@ -1,5 +1,18 @@
 # O que mudou no Fluify
 
+## 0.9.0
+
+- **Ordene as músicas:** clique em título, álbum, data ou no relógio. O segundo clique inverte a ordem e o terceiro volta à do Spotify.
+- **Quando você adicionou cada música:** nas suas playlists e nas músicas curtidas.
+- **Ordene suas playlists:** por nome, por ouvidas recentemente ou na sua ordem, com o ícone ao lado do botão de criar playlist.
+- **Tempo restante:** clique na duração da música que está tocando para ver quanto falta.
+- **Mude a capa e o nome mais rápido:** passe o cursor sobre a imagem ou o título de uma playlist sua.
+- **Avançar:** um botão ao lado do de voltar. Os dois se apagam quando não há para onde ir.
+- **Duração total:** aparece ao lado da quantidade de músicas.
+- **Modo jogo no Linux:** ao abrir um jogo da Steam, Lutris, Heroic, Minecraft ou Roblox, o Fluify vira uma barra pequena sobre o jogo, e volta quando você o fecha. Dá para desativar nas configurações.
+- **Atalhos enquanto você joga:** Ctrl + Alt com espaço, as setas ou F. No KDE, você pode mudá-los nas configurações de atalhos do sistema.
+- **Ícone no Linux:** o Fluify aparece com seu ícone no menu de programas.
+
 ## 0.8.2
 
 - **Natal:** um gorro no logo, alguns presentes e neve enquanto a música toca. Fica até 6 de janeiro.

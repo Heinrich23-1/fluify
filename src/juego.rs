@@ -1,23 +1,31 @@
 //! Modo juego: mientras se juega, Fluify es una barra chica, sin animaciones, que se
-//! maneja con atajos de teclado.
+//! maneja con atajos de teclado. Cómo se detecta el juego y quién escucha los atajos cambia en
+//! Linux: está en `linux/partida.rs` y `linux/atajos.rs`.
 
 use crate::idioma::tr;
 use crate::app::{Act, App, post};
+#[cfg(not(windows))]
+use crate::partida as sys;
+#[cfg(windows)]
 use crate::sys;
 use crate::ui::*;
 use crate::view::{ANY, GROW, NEXT, PAUSE, PLAY, PREV, U, as_track, button, go, m, n};
 use std::sync::Once;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
+#[cfg(windows)]
 use windows::Win32::Foundation::HWND;
+#[cfg(windows)]
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 
 pub const WIDE: f32 = 400.;
 pub const TALL: f32 = 68.;
 
+#[cfg(windows)]
 /// Con Ctrl y Alt. El orden es el que espera `shortcut`.
 const KEYS: [VIRTUAL_KEY; 6] = [VK_SPACE, VK_RIGHT, VK_LEFT, VK_UP, VK_DOWN, VK_F];
-const FIRST: i32 = 40;
+#[cfg(windows)]
+pub const FIRST: i32 = 40;
 
 static WATCH: AtomicBool = AtomicBool::new(false);
 
@@ -45,7 +53,7 @@ fn look() {
         } else if WATCH.load(Ordering::Relaxed)
             && let Some(found) = sys::full_screen_game()
         {
-            let name = found.1.rsplit('\\').next().unwrap_or_default().to_owned();
+            let name = found.1.rsplit(['\\', '/']).next().unwrap_or_default().to_owned();
             game = Some(found);
             post(move |app| app.game_on(name));
         }
@@ -68,6 +76,7 @@ impl App {
     }
 }
 
+#[cfg(windows)]
 /// Los atajos existen solo en modo juego, para no quitárselos a otros programas.
 pub fn shortcuts(window: HWND, on: bool) {
     for (i, key) in KEYS.iter().enumerate() {
@@ -85,9 +94,9 @@ pub fn shortcuts(window: HWND, on: bool) {
     }
 }
 
-pub fn shortcut(app: &mut App, id: i32) {
+pub fn shortcut(app: &mut App, index: usize) {
     let volume = |app: &mut App, by: f32| app.volume(f32::from(app.now.volume) / 100. + by, true);
-    match id - FIRST {
+    match index {
         0 => app.toggle(),
         1 => app.skip(true),
         2 => app.skip(false),

@@ -81,7 +81,7 @@ fn header(app: &App, ui: &mut U) {
     }
     let y = 54.;
     ui.logo(41., y, 34.);
-    let logo = 42. + ui.write(66., y, "fluify", b(21.), th.tx, ANY);
+    let logo = 42. + ui.write(66., y, "Fluify", b(21.), th.tx, ANY);
     back(app, ui, 24. + logo + 40., y);
     let source = &app.view.place.source;
     let tabs = [(tr("Inicio"), Act::Home, source.is_none()), (tr("Me gusta"), Act::Likes, *source == Some(Source::Liked)),
@@ -91,7 +91,7 @@ fn header(app: &App, ui: &mut U) {
     ];
     let words: f32 = tabs.iter().map(|t| ui.measure(t.0, m(15.))).sum();
     let count = tabs.len() as f32;
-    let left = 24. + logo + 74.;
+    let left = 24. + logo + 74. + STEP;
     // En una ventana angosta las pestañas ocupan el lugar del buscador, que queda como un botón,
     // y si hace falta se juntan un poco.
     let gap = ((ui.w - 184. - left - 8. - 4. * count - words) / count).clamp(12., 40.);
@@ -245,8 +245,12 @@ fn likes(app: &App, ui: &mut U, r: Rect) {
     ui.card(r, 16., th.sf);
     ui.fill(r, 16., fade(th.ov, on * 0.5));
     ui.icon(HEART, r.x + 33., r.y + 35., 26., 0., th.g);
-    ui.write(r.x + 58., r.y + 36., tr("Me gusta"), b(23.), th.tx, ANY);
-    crate::menu::new_list(ui, r.right() - 16., r.y + 35.);
+    let end = r.x + 58. + ui.write(r.x + 58., r.y + 36., tr("Me gusta"), b(23.), th.tx, ANY);
+    // Con la ventana angosta no entran al lado del botón.
+    if end + 100. < r.right() - 100. - ui.measure(tr("Nueva lista"), m(14.)) {
+        fiestas::by_title(ui, end + 12., r.y + 45., 22.);
+    }
+    crate::menu::new_list(app, ui, r.right() - 16., r.y + 35.);
     let side = 84.;
     let fits = ((r.w - 32.) / (side + 8.)) as usize;
     let mut shown: Vec<&str> = Vec::new();
@@ -355,10 +359,17 @@ fn cover_block(app: &App, ui: &mut U, r: Rect) {
         let foot = if playable || own { 28. + 54. + 22. } else { 34. };
         let tall = title.size * 1.07;
         let mut y = r.bottom() - foot - 30. - tall * lines.len() as f32;
+        if emblem(app).is_none() {
+            ui.clipped(r, 16., |ui| cover_edit(app, ui, art, 0., y - 8.));
+        }
+        let widest = lines.iter().map(|l| ui.measure(l, title)).fold(0., f32::max);
+        let last = lines.last().map_or(0., |l| ui.measure(l, title));
+        let named = rect(r.x + 21., y, (widest + 60.).min(room + 20.), tall * lines.len() as f32);
         for l in &lines {
             ui.write(r.x + 27., y + tall / 2., l, title, th.tx, room);
             y += tall;
         }
+        title_edit(app, ui, named, r.x + 28. + last + 28., y - tall / 2., 24.);
         count_line(app, ui, r.x + 28., y + 18., n(16.), th.t2, room);
         if playable {
             let wide = pill(ui, r.x + 28., r.bottom() - 82., 54., tr("Reproducir"), Some(PLAY), true, Act::PlayAll);
@@ -383,7 +394,6 @@ fn bar(app: &App, ui: &mut U, item: &Item) {
     let r = rect((ui.w - w) / 2., ui.h - 100., w, 80.);
     ui.float(r, 40., th.rail);
     ui.block(r);
-    fiestas::on_shelf(ui, r.right() - 86., r.y + 1., 32.);
     let y = r.y + 40.;
     let mid = 340.;
     let side = (w - mid) / 2.;
@@ -400,7 +410,7 @@ fn bar(app: &App, ui: &mut U, item: &Item) {
     let low = y + 25.;
     ui.label(x - 128., low, &clock(app.now.position_ms()), n(14.), th.mu, ANY, Align::Right);
     progress(app, ui, rect(x - 118., low - 9., 236., 18.));
-    ui.write(x + 128., low, &clock(item.ms), n(14.), th.mu, ANY);
+    total(app, ui, x + 128., low, item.ms, n(14.), th.mu, Align::Left);
     let end = r.right() - 28.;
     volume(app, ui, end, y, 62.);
     crate::dispositivos::places(app, ui, end - 156., y, 40.);

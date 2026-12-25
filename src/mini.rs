@@ -31,7 +31,7 @@ pub fn draw(app: &App, ui: &mut U) {
     heart(app, ui, side - 32., side + 16., 44., 21., &item.uri, th.t2);
     progress(app, ui, rect(x, side + 45., side - 2. * x, 18.));
     ui.write(x, side + 70., &clock(app.now.position_ms()), n(12.), th.mu, ANY);
-    ui.label(side - x, side + 70., &clock(item.ms), n(12.), th.mu, ANY, Align::Right);
+    total(app, ui, side - x, side + 70., item.ms, n(12.), th.mu, Align::Right);
     transport(app, ui, side / 2., side + 102., 46., 2.);
     // Los botones de la ventana aparecen al acercar el mouse.
     let over = ui.inside;

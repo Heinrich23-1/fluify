@@ -75,6 +75,8 @@ pub struct Track {
     pub ms: u64,
     /// Cuándo sonó, en segundos desde 1970. Cero si no viene al caso.
     pub at: i64,
+    /// Cuándo se agregó a la lista o a Me gusta. Cero si no se sabe.
+    pub added: i64,
     /// Lugar que ocupa en su lista de Spotify, que cuenta también las que no se pueden mostrar.
     pub pos: usize,
     /// Distingue dos veces la misma canción en una lista. Lo pone quien la muestra.
@@ -124,6 +126,8 @@ pub struct Page {
     /// Una parte quedó afuera porque falta un permiso.
     pub partial: bool,
     pub about: Option<About>,
+    /// Listas y álbumes de donde salió lo último que sonó, y cuándo.
+    pub played: Vec<(String, i64)>,
 }
 
 /// Lo que Spotify deja contar de un artista.
@@ -549,8 +553,10 @@ impl Api {
                         tracks.push(t);
                     }
                 }
+                let from = |i: &Value| Some((i["context"]["uri"].as_str()?.to_owned(), crate::hora::parse(i["played_at"].as_str()?)));
                 Ok(Page {
                     tracks,
+                    played: items(&v).iter().filter_map(from).collect(),
                     ..Page::default()
                 })
             }
@@ -1196,7 +1202,7 @@ fn tracks_page<'a>(
         tracks: items(v)
             .iter()
             .enumerate()
-            .filter_map(|(i, v)| Some(Track { pos: offset + i, ..track(pick(v), album)? }))
+            .filter_map(|(i, v)| Some(Track { pos: offset + i, added: crate::hora::parse(v["added_at"].as_str().unwrap_or_default()).max(0), ..track(pick(v), album)? }))
             .collect(),
         next: next(v, offset),
         total: v["total"].as_u64().unwrap_or(0) as usize,

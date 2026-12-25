@@ -1,4 +1,5 @@
-//! Lo que se guarda en disco. Las claves van cifradas con la cuenta de Windows.
+//! Lo que se guarda en disco. En Windows las claves van cifradas con la
+//! cuenta del sistema; en Linux, el archivo solo lo puede leer quien usa Fluify.
 
 use crate::idioma::tr;
 use serde_json::{Value, json};
@@ -29,6 +30,8 @@ pub struct Account {
     pub new_year_off: bool,
     /// El último año nuevo que se festejó.
     pub greeted: i32,
+    /// La última Navidad que se festejó, por el año que le sigue.
+    pub caroled: i32,
     /// En la portada grande se ve la letra en vez de la fila.
     pub words: bool,
     /// Sin letras: no se le pide nada a LRCLIB.
@@ -51,21 +54,24 @@ pub struct Account {
     /// Listas fijadas arriba, y el orden de las demás.
     pub pins: Vec<String>,
     pub order: Vec<String>,
+    /// Orden de las listas: 0 a mano, 1 por nombre, 2 por lo último que se escuchó.
+    pub sorting: u8,
+    /// Listas y álbumes que sonaron, y cuándo.
+    pub played: Vec<(String, i64)>,
+    /// Mostrar cuánto falta en vez de cuánto dura.
+    pub remain: bool,
 }
 
 pub fn data_dir() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA")
-        .or_else(|| std::env::var_os("XDG_DATA_HOME"))
-        .map_or_else(std::env::temp_dir, PathBuf::from);
+    let set = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let base = if cfg!(windows) { set("LOCALAPPDATA") } else { set("XDG_DATA_HOME").or_else(|| Some(set("HOME")?.join(".local/share"))) };
+    let base = base.unwrap_or_else(std::env::temp_dir);
     base.join("Fluify")
 }
 
 /// Dónde van las portadas y las actualizaciones, que son lo que más ocupa.
 pub fn bulky_dir() -> PathBuf {
-    #[cfg(windows)]
-    return crate::instalador::bulky();
-    #[cfg(not(windows))]
-    data_dir()
+    crate::instalador::bulky()
 }
 
 fn file() -> PathBuf {
@@ -106,6 +112,7 @@ impl Account {
             xmas_off: v["xmas_off"].as_bool().unwrap_or(false),
             new_year_off: v["new_year_off"].as_bool().unwrap_or(false),
             greeted: v["greeted"].as_i64().unwrap_or(0) as i32,
+            caroled: v["caroled"].as_i64().unwrap_or(0) as i32,
             words: v["words"].as_bool().unwrap_or(false),
             words_off: v["words_off"].as_bool().unwrap_or(false),
             chime_off: v["chime_off"].as_bool().unwrap_or(false),
@@ -119,6 +126,9 @@ impl Account {
             searched: list("searched"),
             pins: list("pins"),
             order: list("order"),
+            sorting: v["sorting"].as_u64().unwrap_or(0).min(2) as u8,
+            played: v["played"].as_array().into_iter().flatten().filter_map(|p| Some((p[0].as_str()?.to_owned(), p[1].as_i64()?))).collect(),
+            remain: v["remain"].as_bool().unwrap_or(false),
         })
     }
 
@@ -139,6 +149,7 @@ impl Account {
             "xmas_off": self.xmas_off,
             "new_year_off": self.new_year_off,
             "greeted": self.greeted,
+            "caroled": self.caroled,
             "words": self.words,
             "words_off": self.words_off,
             "chime_off": self.chime_off,
@@ -151,6 +162,9 @@ impl Account {
             "searched": self.searched,
             "pins": self.pins,
             "order": self.order,
+            "sorting": self.sorting,
+            "played": self.played,
+            "remain": self.remain,
         })
         .to_string()
         .into_bytes()
@@ -167,6 +181,15 @@ impl Account {
 pub fn write(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
     fs::create_dir_all(data_dir())?;
     let temporary = file.with_extension("nuevo");
+    #[cfg(unix)]
+    {
+        use std::io::Write;
+        use std::os::unix::fs::OpenOptionsExt;
+        // Solo este usuario puede leerlo.
+        let _ = fs::remove_file(&temporary);
+        fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&temporary)?.write_all(bytes)?;
+    }
+    #[cfg(not(unix))]
     fs::write(&temporary, bytes)?;
     fs::rename(temporary, file)
 }
@@ -193,6 +216,7 @@ mod tests {
             xmas_off: true,
             new_year_off: true,
             greeted: 2027,
+            caroled: 2026,
             words: true,
             words_off: true,
             chime_off: false,
@@ -205,6 +229,9 @@ mod tests {
             searched: vec!["ana".into()],
             pins: vec!["b".into()],
             order: vec!["b".into(), "a".into()],
+            sorting: 2,
+            played: vec![("a".into(), 5)],
+            remain: true,
         };
         assert_eq!(Account::parse(&a.encode()), Some(a));
         assert_eq!(Account::parse(b"basura"), None);

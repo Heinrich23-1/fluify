@@ -66,6 +66,7 @@ impl Loader {
     }
 
     /// Sin hilos ni carpeta, para una ventana que no muestra portadas.
+    #[cfg(windows)]
     pub fn idle() -> Self {
         Self { shared: Arc::default() }
     }

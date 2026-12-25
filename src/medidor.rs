@@ -1,13 +1,10 @@
 //! Mide el volumen real de lo que está sonando, para que las ondas sigan la música.
-//! Windows da el pico de cada programa; no hace falta escuchar ni grabar el audio.
+//! El sistema da el pico de cada programa.
 
+use crate::oido::{self, Meter};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, Once};
 use std::time::{Duration, Instant};
-use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
-use windows::Win32::Media::Audio::*;
-use windows::Win32::System::Com::*;
-use windows::core::Interface;
 
 /// Mediciones guardadas, de la más nueva a la más vieja.
 pub const PAST: usize = 64;
@@ -64,9 +61,8 @@ fn run() {
     if pretend() {
         return;
     }
-    // SAFETY: COM se prepara en este hilo, que vive lo mismo que el programa.
-    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-    let mut found: Option<(u32, IAudioMeterInformation)> = None;
+    oido::prepare();
+    let mut found: Option<(u32, Meter)> = None;
     let mut searched: Option<Instant> = None;
     let mut heard = Instant::now();
     let mut range = Range::default();
@@ -86,12 +82,11 @@ fn run() {
                 continue;
             }
             searched = Some(Instant::now());
-            found = session(process).and_then(|s| s.cast().ok()).map(|meter| (process, meter));
+            found = Meter::find(process).map(|meter| (process, meter));
             heard = Instant::now();
             continue;
         }
-        // SAFETY: el medidor sigue vivo mientras se guarda.
-        let peak = found.as_ref().and_then(|f| unsafe { f.1.GetPeakValue() }.ok());
+        let peak = found.as_ref().and_then(|f| f.1.peak());
         match peak {
             Some(p) => {
                 if p > 0.0005 {
@@ -108,37 +103,6 @@ fn run() {
             None => found = None,
         }
         std::thread::sleep(EVERY);
-    }
-}
-
-/// El control de sonido de ese programa en el mezclador de Windows.
-pub fn session(process: u32) -> Option<IAudioSessionControl> {
-    // SAFETY: llamadas COM comunes; cada objeto se libera solo.
-    unsafe {
-        let all: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        let devices = all.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE).ok()?;
-        let mut quiet = None;
-        for d in 0..devices.GetCount().ok()? {
-            let Some(sessions) = devices
-                .Item(d)
-                .and_then(|d| d.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None))
-                .and_then(|m| m.GetSessionEnumerator())
-                .ok()
-            else {
-                continue;
-            };
-            for i in 0..sessions.GetCount().unwrap_or(0) {
-                let Some(session) = sessions.GetSession(i).ok() else { continue };
-                let same = session.cast::<IAudioSessionControl2>().and_then(|s| s.GetProcessId()).is_ok_and(|p| p == process);
-                if same {
-                    if session.GetState() == Ok(AudioSessionStateActive) {
-                        return Some(session);
-                    }
-                    quiet = Some(session);
-                }
-            }
-        }
-        quiet
     }
 }
 

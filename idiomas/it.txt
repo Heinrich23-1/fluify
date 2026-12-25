@@ -105,9 +105,11 @@ Dar permiso	Dai il permesso
 Dejar de elegir	Annulla selezione
 Dejar de fijar	Non fissare più
 Derecha	Destra
+Descarga Soloist para Linux, o elige la carpeta donde está.	Scarica Soloist per Linux, o scegli la cartella in cui si trova.
 Descarga Soloist para Windows, o elige la carpeta donde está.	Scarica Soloist per Windows, o scegli la cartella in cui si trova.
 Descarga la versión nueva de Soloist desde Spotify. Mientras tanto, la música sigue sonando.	Scarica la nuova versione di Soloist da Spotify. Intanto la musica continua.
 Descargando la {}…	Scarico la {}…
+Descárgala de la página del proyecto.	Scaricala dalla pagina del progetto.
 Deshacer	Annulla
 Desinstalando	Disinstallazione
 Desinstalar	Disinstalla
@@ -126,6 +128,7 @@ El reproductor no pudo arrancar. {}	Il lettore non è partito. {}
 El reproductor respondió: {}	Il lettore ha risposto: {}
 El reproductor vence en {}	Il lettore scade tra {}
 El reproductor vence en {}.	Il lettore scade tra {}.
+El sistema no me está pasando el volumen	Il sistema non mi sta passando il volume
 Elegir carpeta	Scegli cartella
 Elegir dónde suena	Scegli dove ascoltare
 Elegir otra	Scegline un'altra
@@ -135,6 +138,7 @@ Elige algo para escuchar	Scegli qualcosa da ascoltare
 Elige las canciones	Scegli i brani
 Elige una imagen	Scegli un'immagine
 En Redirect URI pega esta dirección y marca Web API.	In Redirect URI incolla questo indirizzo e seleziona Web API.
+En esa carpeta no está Soloist. Elige la que tiene el archivo que descargaste de Spotify.	In quella cartella non c'è Soloist. Scegli quella con il file che hai scaricato da Spotify.
 En esa carpeta no está Soloist. Elige la que tiene soloist.exe, o el zip que descargaste de Spotify.	In quella cartella non c'è Soloist. Scegli quella con soloist.exe, o lo zip scaricato da Spotify.
 En esta PC	Su questo PC
 En pausa	In pausa
@@ -146,11 +150,13 @@ Enlace copiado	Link copiato
 Entendido	Ho capito
 Entrar	Entra
 Es una sola vez, para que Spotify sepa que este reproductor es tuyo.	È una volta sola, così Spotify sa che questo lettore è tuo.
+Esa carpeta no contiene Soloist.	Quella cartella non contiene Soloist.
 Esa carpeta no contiene soloist.exe.	Quella cartella non contiene soloist.exe.
 Esas canciones ya estaban en Tu música.	Quei brani erano già in La tua musica.
 Escenario	Palco
 Escribe un nombre para crear una.	Scrivi un nome per crearne una.
 Ese Client ID no parece completo: son 32 letras y números. Cópialo de nuevo.	Quel Client ID non sembra completo: sono 32 lettere e numeri. Copialo di nuovo.
+Ese archivo no contiene Soloist.	Quel file non contiene Soloist.
 Ese dispositivo no acepta esa orden.	Quel dispositivo non accetta quel comando.
 Ese dispositivo se desconectó. Elige otro, o esta PC.	Quel dispositivo si è disconnesso. Scegline un altro, o questo PC.
 Ese dispositivo ya no está. Abre Spotify ahí e inténtalo de nuevo.	Quel dispositivo non c'è più. Apri lì Spotify e riprova.
@@ -192,6 +198,7 @@ Idioma	Lingua
 Imagen de la lista	Immagine della playlist
 Imágenes JPG y PNG	Immagini JPG e PNG
 Iniciar con Windows	Avvia con Windows
+Iniciar con el sistema	Avvia con il sistema
 Iniciar sesión	Accedi
 Inicio	Home
 Instalando	Installazione
@@ -236,11 +243,14 @@ Más tarde	Più tardi
 Música	Musica
 Negro	Nero
 Ninguna coincide	Nessun risultato
+No encontré con qué elegir archivos. Instala xdg-desktop-portal o zenity.	Non ho trovato nulla per scegliere i file. Installa xdg-desktop-portal o zenity.
 No encontré nada con ese nombre.	Non ho trovato niente con quel nome.
 No estaban en Me gusta	Non erano tra i Preferiti
 No está	Non c'è
 No está ninguna	Non ce n'è nessuno
+No hay dónde reproducir el sonido.	Non c'è nessuna uscita per l'audio.
 No hay nada con ese nombre. Prueba con el artista.	Non c'è niente con quel nome. Prova con l'artista.
+No me dejaron cambiarlo.	Non mi è stato permesso cambiarlo.
 No pude abrir Soloist: {}	Non ho potuto aprire Soloist: {}
 No pude abrir el archivo de {}. ¿Se movió o se borró?	Non ho potuto aprire il file di {}. È stato spostato o eliminato?
 No pude abrir el instalador: {}	Non ho potuto aprire il programma di installazione: {}
@@ -286,6 +296,7 @@ Primero hay que configurar el reproductor.	Prima va configurato il lettore.
 Primero pon algo a sonar.	Prima fai partire qualcosa.
 Puesto {}	N. {}
 Pégala aquí. Queda cifrada en esta PC.	Incollala qui. Resta cifrata su questo PC.
+Pégala aquí. Queda guardada solo en esta PC.	Incollala qui. Resta solo su questo PC.
 Que este año suene todavía mejor.	Che quest'anno suoni ancora meglio.
 Que esté en la misma red wifi que esta PC.	Deve essere sulla stessa rete wifi di questo PC.
 Queda siempre a la vista.	Resta sempre in vista.
@@ -309,6 +320,7 @@ Repitiendo todo	Ripete tutto
 Reproducir	Riproduci
 Reproducir (espacio)	Riproduci (spazio)
 Reproductor	Lettore
+Reproductor liviano para tu cuenta de Spotify	Lettore leggero per il tuo account Spotify
 Restaurar	Ripristina
 Resultados de “{}”	Risultati per “{}”
 Salir	Esci
@@ -509,3 +521,25 @@ Para seguir artistas desde Fluify, Spotify te pide aceptarlo una vez en el naveg
 El nombre de la canción se manda a LRCLIB	Il nome del brano viene inviato a LRCLIB
 Al cambiarlo, la música se corta un momento	Cambiandolo, la musica si ferma un attimo
 Más canciones	Altri brani
+Reproducir o pausar	Riproduci o metti in pausa
+Subir el volumen	Alza il volume
+Bajar el volumen	Abbassa il volume
+Mostrar u ocultar la barra	Mostra o nascondi la barra
+Anterior	Precedente
+Agregada	Aggiunto
+Ordenar listas por	Ordina le playlist per
+Nombre	Nome
+Escuchadas recientemente	Ascoltate di recente
+Orden personalizado	Ordine personalizzato
+Para mover las listas, elige el orden personalizado.	Per spostare le playlist, scegli l'ordine personalizzato.
+Adelante	Avanti
+Ordenar listas	Ordina le playlist
+Ver cuánto dura	Mostra la durata
+Ver cuánto falta	Mostra il tempo rimanente
+Hoy	Oggi
+Ayer	Ieri
+{}/{}/{}	{}/{}/{}
+{} h {} min	{} h {} min
+{} min	{} min
+¡Feliz Navidad!	Buon Natale!
+Que no falte la música.	Che la musica non manchi.

@@ -1,5 +1,18 @@
 # Quoi de neuf dans Fluify
 
+## 0.9.0
+
+- **Trie tes titres :** clique sur le titre, l'album, la date ou l'horloge. Un deuxième clic inverse l'ordre et un troisième revient à celui de Spotify.
+- **Date d'ajout de chaque titre :** dans tes playlists et tes titres likés.
+- **Trie tes playlists :** par nom, par écoute récente ou dans ton ordre, avec l'icône à côté du bouton pour créer une playlist.
+- **Temps restant :** clique sur la durée du titre en cours pour voir combien il reste.
+- **Change la pochette et le nom plus vite :** passe le curseur sur l'image ou le titre d'une de tes playlists.
+- **Avancer :** un bouton à côté du retour. Les deux s'estompent quand il n'y a nulle part où aller.
+- **Durée totale :** affichée à côté du nombre de titres.
+- **Mode jeu sur Linux :** quand tu ouvres un jeu de Steam, Lutris, Heroic, Minecraft ou Roblox, Fluify devient une petite barre par-dessus le jeu, et revient quand tu le fermes. Tu peux le désactiver dans les réglages.
+- **Raccourcis pendant que tu joues :** Ctrl + Alt avec espace, les flèches ou F. Sur KDE, tu peux les changer dans les réglages de raccourcis du système.
+- **Icône sur Linux :** Fluify apparaît avec son icône dans le menu des applications.
+
 ## 0.8.2
 
 - **Noël:** un bonnet sur le logo, quelques cadeaux et de la neige pendant la musique. Jusqu'au 6 janvier.

@@ -74,7 +74,8 @@ mod tests {
     /// Los textos que aparecen en el código dentro de `tr("…")` o `tf!("…")`.
     fn used() -> Vec<String> {
         let mut out = Vec::new();
-        for file in std::fs::read_dir("src").unwrap().flatten().filter(|f| f.path().is_file() && f.file_name() != "idioma.rs") {
+        let files = ["src", "src/linux"].into_iter().flat_map(|folder| std::fs::read_dir(folder).unwrap().flatten());
+        for file in files.filter(|f| f.path().is_file() && f.file_name() != "idioma.rs") {
             let code = std::fs::read_to_string(file.path()).unwrap();
             for start in ["tr(\"", "tf!(\""] {
                 for (at, _) in code.match_indices(start) {

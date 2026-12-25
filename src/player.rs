@@ -18,8 +18,8 @@ use tungstenite::{Message, WebSocket};
 pub const DEVICE: &str = "Fluify";
 pub const DOWNLOAD_PAGE: &str =
     "https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates";
-const ARCHIVE: &str = "soloist_release_windows_x86_64";
-const PROGRAM: &str = "soloist.exe";
+const ARCHIVE: &str = if cfg!(windows) { "soloist_release_windows_x86_64" } else { "soloist_release_x86_64" };
+const PROGRAM: &str = if cfg!(windows) { "soloist.exe" } else { "soloist" };
 const EXPIRED: i32 = 10;
 /// Segundos de crossfade con los que arranca. Cero: sin crossfade.
 static FADE: AtomicU8 = AtomicU8::new(0);
@@ -318,7 +318,7 @@ fn program() -> PathBuf {
     if let Some(path) = std::env::var_os("FLUIFY_SOLOIST") {
         return path.into();
     }
-    folder().join("programa").join("soloist.exe")
+    folder().join("programa").join(PROGRAM)
 }
 
 pub fn installed() -> bool {
@@ -601,19 +601,59 @@ fn newest(folder: &Path) -> Option<PathBuf> {
         .filter(|e| {
             let name = e.file_name().to_string_lossy().to_ascii_lowercase();
             let path = e.path();
-            name.contains("soloist") && if path.is_dir() { holder(&path, 2).is_some() } else { name == PROGRAM || name.ends_with(".zip") && packed(&path) }
+            name.contains("soloist") && if path.is_dir() { holder(&path, 2).is_some() } else { name == PROGRAM || wrapped(&name) && packed(&path) }
         })
-        .map(|e| if e.path().is_dir() || e.file_name().to_string_lossy().to_ascii_lowercase().ends_with(".zip") { e.path() } else { folder.to_owned() })
+        .map(|e| if e.path().is_dir() || wrapped(&e.file_name().to_string_lossy().to_ascii_lowercase()) { e.path() } else { folder.to_owned() })
         .max_by_key(|p| changed(p))
 }
 
-/// El zip trae Soloist para Windows. Uno dañado también vale: al instalarlo se avisa.
+/// Spotify lo reparte en un zip para Windows, y en un .tar.gz para Linux.
+fn wrapped(name: &str) -> bool {
+    if cfg!(windows) {
+        name.ends_with(".zip")
+    } else {
+        // Los de otros procesadores y el de Mac traen lo mismo adentro: se distinguen por el nombre.
+        (name.ends_with(".tar.gz") || name.ends_with(".tgz")) && !name.contains("_arm") && !name.contains("_osx")
+    }
+}
+
+/// Trae Soloist para este sistema. Uno dañado también vale: al instalarlo se avisa.
 fn packed(path: &Path) -> bool {
-    let Ok(file) = File::open(path) else { return false };
-    let Ok(zip) = zip::ZipArchive::new(file) else {
-        return path.file_name().is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().starts_with(ARCHIVE));
-    };
-    zip.file_names().any(|n| n.rsplit(['/', '\\']).next().is_some_and(|n| n.eq_ignore_ascii_case(PROGRAM)))
+    let ours = |n: &str| n.rsplit(['/', '\\']).next().is_some_and(|n| n.eq_ignore_ascii_case(PROGRAM));
+    inside(path, ours).unwrap_or_else(|| path.file_name().is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().starts_with(ARCHIVE)))
+}
+
+/// Si alguno de los archivos que trae cumple. `None` si no se puede leer.
+#[cfg(windows)]
+fn inside(path: &Path, ours: impl Fn(&str) -> bool) -> Option<bool> {
+    let zip = zip::ZipArchive::new(File::open(path).ok()?).ok()?;
+    Some(zip.file_names().any(ours))
+}
+
+#[cfg(windows)]
+fn extract(archive: &Path, to: &Path) -> io::Result<()> {
+    // `extract` rechaza las rutas que intentan salir de la carpeta.
+    Ok(zip::ZipArchive::new(File::open(archive)?)?.extract(to)?)
+}
+
+#[cfg(not(windows))]
+fn inside(path: &Path, ours: impl Fn(&str) -> bool) -> Option<bool> {
+    let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(File::open(path).ok()?));
+    let mut any = false;
+    for e in tar.entries().ok()? {
+        let e = e.ok()?;
+        any = true;
+        if e.header().entry_type().is_file() && ours(&e.path().ok()?.to_string_lossy()) {
+            return Some(true);
+        }
+    }
+    any.then_some(false)
+}
+
+#[cfg(not(windows))]
+fn extract(archive: &Path, to: &Path) -> io::Result<()> {
+    // `unpack` saltea las rutas que intentan salir de la carpeta, y conserva el permiso para ejecutar.
+    tar::Archive::new(flate2::read::GzDecoder::new(File::open(archive)?)).unpack(to)
 }
 
 pub fn install(archive: &Path) -> Result<(), String> {
@@ -629,7 +669,7 @@ fn unpack(archive: &Path, folder: &Path) -> Result<(), String> {
     }
     fs::create_dir_all(&fresh).map_err(|e| fail(&e))?;
     if archive.is_dir() {
-        let source = holder(archive, 2).ok_or(tr("Esa carpeta no contiene soloist.exe."))?;
+        let source = holder(archive, 2).ok_or(if cfg!(windows) { tr("Esa carpeta no contiene soloist.exe.") } else { tr("Esa carpeta no contiene Soloist.") })?;
         let whole = own_folder(&source);
         let named = source.file_name().is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().contains("soloist"));
         for e in fs::read_dir(&source).map_err(|e| fail(&e))?.flatten() {
@@ -641,19 +681,20 @@ fn unpack(archive: &Path, folder: &Path) -> Result<(), String> {
             }
         }
     } else {
-        let file = File::open(archive).map_err(|e| fail(&e))?;
-        let mut zip = zip::ZipArchive::new(file).map_err(|_| {
-            tr("El archivo descargado está incompleto o dañado. Descárgalo de nuevo.").to_owned()
-        })?;
-        // `extract` rechaza las rutas que intentan salir de la carpeta.
-        zip.extract(&fresh).map_err(|e| fail(&e))?;
+        extract(archive, &fresh).map_err(|_| tr("El archivo descargado está incompleto o dañado. Descárgalo de nuevo.").to_owned())?;
     }
-    let root = holder(&fresh, 2).ok_or(tr("Ese zip no contiene soloist.exe."))?;
+    let root = holder(&fresh, 2).ok_or(if cfg!(windows) { tr("Ese zip no contiene soloist.exe.") } else { tr("Ese archivo no contiene Soloist.") })?;
     if target.exists() {
         fs::remove_dir_all(&target).map_err(|e| fail(&e))?;
     }
     fs::rename(&root, &target).map_err(|e| fail(&e))?;
     let _ = fs::remove_dir_all(&fresh);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // Al copiarlo de un disco con formato de Windows se pierde el permiso.
+        let _ = fs::set_permissions(target.join(PROGRAM), fs::Permissions::from_mode(0o755));
+    }
     Ok(())
 }
 
@@ -672,9 +713,9 @@ fn own_folder(folder: &Path) -> bool {
     sizes.len() <= 40 && sizes.iter().sum::<u64>() < 300 * 1024 * 1024
 }
 
-/// La carpeta que contiene soloist.exe: el zip puede traerlo dentro de otra.
+/// La carpeta que contiene el programa: el archivo puede traerlo dentro de otra.
 fn holder(folder: &Path, depth: u32) -> Option<PathBuf> {
-    if folder.join("soloist.exe").is_file() {
+    if folder.join(PROGRAM).is_file() {
         return Some(folder.to_owned());
     }
     if depth == 0 {
@@ -690,6 +731,7 @@ fn holder(folder: &Path, depth: u32) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
     use std::io::Write;
 
     #[test]
@@ -730,23 +772,45 @@ mod tests {
         assert_eq!(now.item.unwrap(), item);
     }
 
+    /// La terminación de las descargas de Soloist en este sistema, y el nombre de otro.
+    #[cfg(windows)]
+    const KIND: (&str, &str) = (".zip", "soloist");
+    #[cfg(not(windows))]
+    const KIND: (&str, &str) = (".tar.gz", "soloist.exe");
+
+    /// Arma una descarga con un solo archivo adentro.
+    #[cfg(windows)]
+    fn pack(to: &Path, inside: &str, bytes: &[u8]) {
+        let mut zip = zip::ZipWriter::new(File::create(to).unwrap());
+        zip.start_file(inside, zip::write::SimpleFileOptions::default()).unwrap();
+        zip.write_all(bytes).unwrap();
+        zip.finish().unwrap();
+    }
+
+    #[cfg(not(windows))]
+    fn pack(to: &Path, inside: &str, bytes: &[u8]) {
+        let zip = flate2::write::GzEncoder::new(File::create(to).unwrap(), flate2::Compression::fast());
+        let mut tar = tar::Builder::new(zip);
+        let mut head = tar::Header::new_gnu();
+        head.set_size(bytes.len() as u64);
+        head.set_mode(0o755);
+        tar.append_data(&mut head, inside, bytes).unwrap();
+        tar.into_inner().unwrap().finish().unwrap();
+    }
+
     #[test]
-    fn instala_desde_un_zip_con_carpeta_intermedia() {
+    fn instala_desde_una_descarga_con_carpeta_intermedia() {
         let base = std::env::temp_dir().join(format!("fluify-zip-{}", std::process::id()));
         fs::create_dir_all(&base).unwrap();
-        let archive = base.join("soloist_release_windows_x86_64 (1).zip");
-        let mut zip = zip::ZipWriter::new(File::create(&archive).unwrap());
-        let options = zip::write::SimpleFileOptions::default();
-        zip.start_file("soloist/soloist.exe", options).unwrap();
-        zip.write_all(b"v2").unwrap();
-        zip.finish().unwrap();
+        let archive = base.join(format!("{ARCHIVE} (1){}", KIND.0));
+        pack(&archive, &format!("soloist/{PROGRAM}"), b"v2");
         assert_eq!(newest(&base), Some(archive.clone()));
 
         let target = base.join("instalado");
         fs::create_dir_all(target.join("programa")).unwrap();
         fs::write(target.join("programa/viejo.dll"), b"v1").unwrap();
         unpack(&archive, &target).unwrap();
-        assert_eq!(fs::read(target.join("programa/soloist.exe")).unwrap(), b"v2");
+        assert_eq!(fs::read(target.join("programa").join(PROGRAM)).unwrap(), b"v2");
         assert!(!target.join("programa/viejo.dll").exists());
         fs::remove_dir_all(&base).unwrap();
     }
@@ -756,18 +820,13 @@ mod tests {
         let base = std::env::temp_dir().join(format!("fluify-elegida-{}", std::process::id()));
         fs::create_dir_all(base.join("juegos/otra")).unwrap();
         // Un zip de otro sistema, o que solo se llama parecido, no sirve.
-        let pack = |name: &str, inside: &str| {
-            let mut zip = zip::ZipWriter::new(File::create(base.join(name)).unwrap());
-            zip.start_file(inside, zip::write::SimpleFileOptions::default()).unwrap();
-            zip.write_all(b"v4").unwrap();
-            zip.finish().unwrap();
-        };
-        pack("soloist_release_linux_x86_64.zip", "soloist/soloist");
+        pack(&base.join(format!("soloist_release_otro{}", KIND.0)), &format!("soloist/{}", KIND.1), b"v4");
         assert_eq!(find_in(&base), None);
-        pack("mi soloist.zip", "Soloist.exe");
-        assert_eq!(find_in(&base), Some(base.join("mi soloist.zip")));
+        let mine = base.join(format!("mi soloist{}", KIND.0));
+        pack(&mine, if cfg!(windows) { "Soloist.exe" } else { "./soloist" }, b"v4");
+        assert_eq!(find_in(&base), Some(mine));
         // Suelto entre muchas otras cosas, copia solo lo suyo.
-        fs::write(base.join("soloist.exe"), b"v5").unwrap();
+        fs::write(base.join(PROGRAM), b"v5").unwrap();
         for i in 0..50 {
             fs::write(base.join(format!("foto {i}.jpg")), b"no").unwrap();
         }
@@ -781,20 +840,20 @@ mod tests {
     #[test]
     fn instala_desde_una_carpeta_ya_descomprimida() {
         let base = std::env::temp_dir().join(format!("fluify-carpeta-{}", std::process::id()));
-        let source = base.join("soloist_release_windows_x86_64");
+        let source = base.join(ARCHIVE);
         fs::create_dir_all(&source).unwrap();
         assert_eq!(newest(&base), None);
-        fs::write(source.join("soloist.exe"), b"v3").unwrap();
+        fs::write(source.join(PROGRAM), b"v3").unwrap();
         fs::create_dir_all(source.join("datos")).unwrap();
         fs::write(source.join("datos/algo.bin"), b"x").unwrap();
         assert_eq!(newest(&base), Some(source.clone()));
 
         let target = base.join("instalado");
         unpack(&source, &target).unwrap();
-        assert_eq!(fs::read(target.join("programa/soloist.exe")).unwrap(), b"v3");
+        assert_eq!(fs::read(target.join("programa").join(PROGRAM)).unwrap(), b"v3");
         assert!(target.join("programa/datos/algo.bin").exists());
         // La descarga queda como estaba.
-        assert!(source.join("soloist.exe").exists());
+        assert!(source.join(PROGRAM).exists());
         fs::remove_dir_all(&base).unwrap();
     }
 }

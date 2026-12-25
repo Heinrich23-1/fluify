@@ -105,9 +105,11 @@ Dar permiso	Erlauben
 Dejar de elegir	Auswahl aufheben
 Dejar de fijar	Nicht mehr anheften
 Derecha	Rechts
+Descarga Soloist para Linux, o elige la carpeta donde está.	Lade Soloist für Linux herunter oder wähle den Ordner, in dem es liegt.
 Descarga Soloist para Windows, o elige la carpeta donde está.	Lade Soloist für Windows herunter oder wähle den Ordner, in dem es liegt.
 Descarga la versión nueva de Soloist desde Spotify. Mientras tanto, la música sigue sonando.	Lade die neue Version von Soloist bei Spotify herunter. Die Musik läuft solange weiter.
 Descargando la {}…	{} wird heruntergeladen…
+Descárgala de la página del proyecto.	Lade sie von der Projektseite herunter.
 Deshacer	Rückgängig
 Desinstalando	Wird deinstalliert
 Desinstalar	Deinstallieren
@@ -126,6 +128,7 @@ El reproductor no pudo arrancar. {}	Der Player konnte nicht starten. {}
 El reproductor respondió: {}	Antwort des Players: {}
 El reproductor vence en {}	Der Player läuft in {} ab
 El reproductor vence en {}.	Der Player läuft in {} ab.
+El sistema no me está pasando el volumen	Das System gibt mir die Lautstärke nicht weiter
 Elegir carpeta	Ordner wählen
 Elegir dónde suena	Wiedergabegerät wählen
 Elegir otra	Anderes wählen
@@ -135,6 +138,7 @@ Elige algo para escuchar	Wähle etwas zum Hören
 Elige las canciones	Songs auswählen
 Elige una imagen	Bild auswählen
 En Redirect URI pega esta dirección y marca Web API.	Füge bei Redirect URI diese Adresse ein und aktiviere Web API.
+En esa carpeta no está Soloist. Elige la que tiene el archivo que descargaste de Spotify.	In diesem Ordner ist Soloist nicht. Wähle den mit der Datei, die du von Spotify heruntergeladen hast.
 En esa carpeta no está Soloist. Elige la que tiene soloist.exe, o el zip que descargaste de Spotify.	In diesem Ordner ist kein Soloist. Wähle den mit soloist.exe oder die von Spotify geladene Zip-Datei.
 En esta PC	Auf diesem PC
 En pausa	Pausiert
@@ -146,11 +150,13 @@ Enlace copiado	Link kopiert
 Entendido	Verstanden
 Entrar	Starten
 Es una sola vez, para que Spotify sepa que este reproductor es tuyo.	Nur einmal nötig, damit Spotify weiß, dass dieser Player dir gehört.
+Esa carpeta no contiene Soloist.	Dieser Ordner enthält Soloist nicht.
 Esa carpeta no contiene soloist.exe.	Dieser Ordner enthält keine soloist.exe.
 Esas canciones ya estaban en Tu música.	Diese Songs waren schon in Deine Musik.
 Escenario	Bühne
 Escribe un nombre para crear una.	Gib einen Namen ein, um eine zu erstellen.
 Ese Client ID no parece completo: son 32 letras y números. Cópialo de nuevo.	Diese Client ID wirkt unvollständig: Sie hat 32 Buchstaben und Zahlen. Kopiere sie noch einmal.
+Ese archivo no contiene Soloist.	Diese Datei enthält Soloist nicht.
 Ese dispositivo no acepta esa orden.	Dieses Gerät nimmt den Befehl nicht an.
 Ese dispositivo se desconectó. Elige otro, o esta PC.	Dieses Gerät ist getrennt. Wähle ein anderes oder diesen PC.
 Ese dispositivo ya no está. Abre Spotify ahí e inténtalo de nuevo.	Dieses Gerät ist nicht mehr da. Öffne dort Spotify und versuche es noch einmal.
@@ -192,6 +198,7 @@ Idioma	Sprache
 Imagen de la lista	Bild der Playlist
 Imágenes JPG y PNG	JPG- und PNG-Bilder
 Iniciar con Windows	Mit Windows starten
+Iniciar con el sistema	Mit dem System starten
 Iniciar sesión	Anmelden
 Inicio	Start
 Instalando	Wird installiert
@@ -236,11 +243,14 @@ Más tarde	Später
 Música	Musik
 Negro	Schwarz
 Ninguna coincide	Keine Treffer
+No encontré con qué elegir archivos. Instala xdg-desktop-portal o zenity.	Ich habe nichts gefunden, um Dateien auszuwählen. Installiere xdg-desktop-portal oder zenity.
 No encontré nada con ese nombre.	Nichts mit diesem Namen gefunden.
 No estaban en Me gusta	Waren nicht in den Lieblingssongs
 No está	Nicht enthalten
 No está ninguna	Keiner enthalten
+No hay dónde reproducir el sonido.	Es gibt kein Gerät für die Tonausgabe.
 No hay nada con ese nombre. Prueba con el artista.	Nichts mit diesem Namen. Versuche es mit dem Künstler.
+No me dejaron cambiarlo.	Das konnte ich nicht ändern.
 No pude abrir Soloist: {}	Soloist ließ sich nicht öffnen: {}
 No pude abrir el archivo de {}. ¿Se movió o se borró?	Die Datei von {} ließ sich nicht öffnen. Wurde sie verschoben oder gelöscht?
 No pude abrir el instalador: {}	Der Installer ließ sich nicht öffnen: {}
@@ -286,6 +296,7 @@ Primero hay que configurar el reproductor.	Richte zuerst den Player ein.
 Primero pon algo a sonar.	Spiele zuerst etwas ab.
 Puesto {}	Platz {}
 Pégala aquí. Queda cifrada en esta PC.	Füge ihn hier ein. Er bleibt verschlüsselt auf diesem PC.
+Pégala aquí. Queda guardada solo en esta PC.	Füge ihn hier ein. Er bleibt nur auf diesem PC.
 Que este año suene todavía mejor.	Möge dieses Jahr noch besser klingen.
 Que esté en la misma red wifi que esta PC.	Es muss im selben WLAN sein wie dieser PC.
 Queda siempre a la vista.	Immer sichtbar.
@@ -309,6 +320,7 @@ Repitiendo todo	Alles wird wiederholt
 Reproducir	Abspielen
 Reproducir (espacio)	Abspielen (Leertaste)
 Reproductor	Player
+Reproductor liviano para tu cuenta de Spotify	Leichter Player für dein Spotify-Konto
 Restaurar	Wiederherstellen
 Resultados de “{}”	Ergebnisse für „{}“
 Salir	Beenden
@@ -509,3 +521,25 @@ Para seguir artistas desde Fluify, Spotify te pide aceptarlo una vez en el naveg
 El nombre de la canción se manda a LRCLIB	Der Songname wird an LRCLIB gesendet
 Al cambiarlo, la música se corta un momento	Beim Ändern setzt die Musik kurz aus
 Más canciones	Mehr Songs
+Reproducir o pausar	Wiedergabe oder Pause
+Subir el volumen	Lauter
+Bajar el volumen	Leiser
+Mostrar u ocultar la barra	Leiste ein- oder ausblenden
+Anterior	Zurück
+Agregada	Hinzugefügt
+Ordenar listas por	Playlists sortieren nach
+Nombre	Name
+Escuchadas recientemente	Zuletzt gehört
+Orden personalizado	Eigene Reihenfolge
+Para mover las listas, elige el orden personalizado.	Um Playlists zu verschieben, wähle die eigene Reihenfolge.
+Adelante	Vorwärts
+Ordenar listas	Playlists sortieren
+Ver cuánto dura	Länge anzeigen
+Ver cuánto falta	Restzeit anzeigen
+Hoy	Heute
+Ayer	Gestern
+{}/{}/{}	{}.{}.{}
+{} h {} min	{} Std. {} Min.
+{} min	{} Min.
+¡Feliz Navidad!	Frohe Weihnachten!
+Que no falte la música.	Möge die Musik nie fehlen.

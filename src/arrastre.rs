@@ -42,10 +42,16 @@ impl App {
             if !ctrl {
                 self.picks.clear();
             }
-            // Buscando en la lista, solo las que se ven.
-            let shown = self.sifted();
-            let all = from.min(i)..=from.max(i);
-            self.picks.extend(all.filter(|i| shown.as_ref().is_none_or(|s| s.contains(i))));
+            match self.sifted() {
+                None => self.picks.extend(from.min(i)..=from.max(i)),
+                // Buscando u ordenando, las que se ven entre una y la otra.
+                Some(shown) => {
+                    let place = |row| shown.iter().position(|s| *s == row);
+                    if let (Some(a), Some(b)) = (place(from), place(i)) {
+                        self.picks.extend(&shown[a.min(b)..=a.max(b)]);
+                    }
+                }
+            }
             self.anchor = from;
             return true;
         }
@@ -77,7 +83,7 @@ impl App {
 
     /// Se puede cambiar el orden de lo que se está llevando.
     pub fn sortable(&self) -> bool {
-        self.drag.as_ref().is_some_and(|d| !d.rows.is_empty()) && self.editable_view().is_some() && self.filter().is_empty()
+        self.drag.as_ref().is_some_and(|d| !d.rows.is_empty()) && self.editable_view().is_some() && self.filter().is_empty() && self.sorting().is_none()
     }
 
     pub fn act_drag(&mut self, act: Act) {

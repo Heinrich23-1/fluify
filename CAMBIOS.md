@@ -2,6 +2,19 @@
 
 Fluify muestra estas notas después de actualizarse. Cada versión va con su número, y cada cambio en una línea con su título en negrita.
 
+## 0.9.0
+
+- **Ordena las canciones:** haz clic en Título, Álbum, Agregada o el reloj. El segundo clic invierte el orden y el tercero vuelve al de Spotify.
+- **Fecha en que agregaste cada canción:** en tus listas y en Me gusta.
+- **Ordena tus listas:** por nombre, por escuchadas recientemente o en tu orden, con el ícono junto a Nueva lista.
+- **Tiempo restante:** haz clic en la duración de la canción que suena para ver cuánto falta.
+- **Cambia la portada y el nombre más rápido:** pasa el cursor por la imagen o el título de una lista tuya.
+- **Adelante:** un botón junto al de volver. Los dos se apagan cuando no hay adónde ir.
+- **Duración total:** aparece junto a la cantidad de canciones.
+- **Modo juego en Linux:** al abrir un juego de Steam, Lutris, Heroic, Minecraft o Roblox, Fluify pasa a ser una barra chica sobre el juego, y vuelve al cerrarlo. Se apaga en Ajustes.
+- **Atajos mientras juegas:** Ctrl + Alt con espacio, las flechas o la F. En KDE los puedes cambiar en las preferencias de atajos del sistema.
+- **Ícono en Linux:** Fluify aparece con su ícono en el menú de programas.
+
 ## 0.8.2
 
 - **Navidad:** un gorro en el logo, unos regalos y nieve mientras suena la música. Está hasta el 6 de enero.

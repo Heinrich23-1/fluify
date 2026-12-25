@@ -1,87 +1,76 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
-#![cfg_attr(not(windows), allow(dead_code))]
 
 mod actualizar;
+mod ambiente;
 mod api;
+mod app;
 mod archivos;
+mod arrastre;
+mod ayudas;
+mod biografia;
+mod bloques;
 mod busca;
+mod cambios;
+mod columnas;
 mod covers;
+mod dispositivos;
+mod escenario;
+mod fiestas;
+mod fila;
 mod foto;
+mod fundido;
+mod gemelas;
 mod hora;
 mod idioma;
-#[cfg(windows)]
+mod inicio;
+mod juego;
 mod letras;
 mod login;
+mod medidor;
+mod menu;
 mod mezcla;
+mod mini;
 mod musica;
+mod navidad;
 mod novedades;
-#[cfg(windows)]
-mod panel;
-mod player;
-mod store;
-mod sys;
-mod ultimo;
-
-#[cfg(windows)]
-mod ambiente;
-#[cfg(windows)]
-mod ayudas;
-#[cfg(windows)]
-mod app;
-#[cfg(windows)]
-mod arrastre;
-#[cfg(windows)]
-mod biografia;
-#[cfg(windows)]
-mod bloques;
-#[cfg(windows)]
-mod cambios;
-#[cfg(windows)]
-mod dispositivos;
-#[cfg(windows)]
-mod escenario;
-#[cfg(windows)]
-mod fila;
-#[cfg(windows)]
 mod orden;
-#[cfg(windows)]
+mod player;
+mod propias;
 mod repetidas;
 mod reserva;
-mod fundido;
-#[cfg(windows)]
-mod propias;
-#[cfg(windows)]
+mod store;
+mod sys;
 mod tocador;
-#[cfg(windows)]
-mod gemelas;
-#[cfg(windows)]
-mod gpu;
-#[cfg(windows)]
-mod inicio;
-#[cfg(windows)]
-mod caida;
-#[cfg(windows)]
-mod instalador;
-#[cfg(windows)]
-mod juego;
-#[cfg(windows)]
-mod medidor;
-#[cfg(windows)]
-mod menu;
-#[cfg(windows)]
-mod fiestas;
-#[cfg(windows)]
-mod mini;
-#[cfg(windows)]
-mod text;
-#[cfg(windows)]
+mod trazo;
 mod ui;
-#[cfg(windows)]
+mod ultimo;
 mod view;
-#[cfg(windows)]
+
+#[cfg(not(windows))]
+#[path = "linux/atajos.rs"]
+mod atajos;
+#[cfg(not(windows))]
+#[path = "linux/partida.rs"]
+mod partida;
+
+// Lo que cambia con cada sistema: en Windows está acá mismo, y en Linux, en `linux/`.
+#[cfg_attr(not(windows), path = "linux/caida.rs")]
+mod caida;
+#[cfg_attr(not(windows), path = "linux/gpu.rs")]
+mod gpu;
+#[cfg_attr(not(windows), path = "linux/instalador.rs")]
+mod instalador;
+#[cfg_attr(not(windows), path = "linux/oido.rs")]
+mod oido;
+#[cfg_attr(not(windows), path = "linux/panel.rs")]
+mod panel;
+#[cfg_attr(not(windows), path = "linux/salida.rs")]
+mod salida;
+#[cfg_attr(not(windows), path = "linux/text.rs")]
+mod text;
+#[cfg_attr(not(windows), path = "linux/window.rs")]
 mod window;
 
-#[cfg(windows)]
 fn main() {
     caida::watch();
     idioma::set(&store::Account::load().language);
@@ -96,9 +85,4 @@ fn main() {
     {
         window::complain(&format!("{}\n\n{e}", idioma::tr("Fluify no pudo abrirse en esta PC.")));
     }
-}
-
-#[cfg(not(windows))]
-fn main() {
-    println!("Fluify es para Windows.");
 }

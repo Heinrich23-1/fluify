@@ -59,7 +59,11 @@ fn stage(app: &App, ui: &mut U, top: f32, low: f32) {
     if lit > 0. {
         ui.group(lit, (0., 0.), 1., (0., 0.), |ui| {
             ui.logo(57., 48., 34.);
-            ui.write(82., 48., "fluify", b(21.), th.tx, ANY);
+            ui.write(82., 48., "Fluify", b(21.), th.tx, ANY);
+            // En las demás páginas van junto al título.
+            if app.view.place.source.is_none() {
+                back(app, ui, 200., 54.);
+            }
             search_bar(ui, rect(ui.w - 40. - 44. - 64. - 260., 32., 260., 44.));
             avatar(app, ui, ui.w - 114., 54.);
             button(ui, ui.w - 62., 54., 44., SLIDERS, 20., 1.8, th.tx, Some(th.s2), Act::Looks);
@@ -102,10 +106,9 @@ fn stage(app: &App, ui: &mut U, top: f32, low: f32) {
     let w = mix(wide.min(620.), ui.w - 40. - left, low);
     let y = mix(art.bottom() - 96., 28., low);
     // El tiempo va en las puntas de la barra: abajo se pisaba con los controles.
-    let total = clock(item.ms);
-    let side = ui.measure(&total, n(14.)).max(ui.measure("00:00", n(14.))) + 12.;
+    let side = ui.measure(&format!("-{}", clock(item.ms)), n(14.)).max(ui.measure("00:00", n(14.))) + 12.;
     ui.write(left, y + 10., &clock(app.now.position_ms()), n(14.), th.mu, ANY);
-    ui.label(left + w, y + 10., &total, n(14.), th.mu, ANY, Align::Right);
+    total(app, ui, left + w, y + 10., item.ms, n(14.), th.mu, Align::Right);
     progress(app, ui, rect(left + side, y, w - 2. * side, 20.));
     let line = y + 54.;
     let end = left + w;
@@ -186,6 +189,7 @@ fn library(app: &mut App, ui: &mut U, r: Rect) {
     let th = ui.theme;
     ui.write(r.x + 20., r.y + 31., tr("Tu biblioteca"), b(18.), th.tx, ANY);
     button(ui, r.right() - 32., r.y + 31., 40., crate::menu::PLUS, 20., 1.9, th.tx, None, Act::Ask(Ask::New(Vec::new())));
+    crate::orden::button_at(app, ui, r.right() - 72., r.y + 31.);
     let area = rect(r.x + 10., r.y + 52., r.w - 20., ui.h - r.y - 52.);
     let now = app.now.item.as_ref().map(|i| i.album_uri.clone()).unwrap_or_default();
     let source = &app.view.place.source;
@@ -261,10 +265,8 @@ fn center(app: &mut App, ui: &mut U, r: Rect) {
     ui.group(t, (0., (1. - t) * 30.), 1., (0., 0.), |ui| {
         if !home_ {
             let mut x = r.x + 20.;
-            if !app.history.is_empty() {
-                button(ui, x + 14., r.y + 49., 40., BACK, 20., 1.8, th.t2, None, Act::Back);
-                x += 46.;
-            }
+            back(app, ui, x + 20., r.y + 49.);
+            x += 62. + STEP;
             let playable = playable(app);
             let mut end = r.right() - 20.;
             if playable {
@@ -287,7 +289,8 @@ fn center(app: &mut App, ui: &mut U, r: Rect) {
                 end -= 50.;
                 crate::menu::dots(app, ui, end + 22., r.y + 49.);
             }
-            ui.write(x, r.y + 37., &app.view.place.title, b(28.), th.tx, end - x - 16.);
+            let wide = ui.write(x, r.y + 37., &app.view.place.title, b(28.), th.tx, end - x - 16.);
+            title_edit(app, ui, rect(x - 4., r.y + 18., (wide + 44.).min(end - x - 8.), 38.), x + wide + 22., r.y + 37., 20.);
             count_line(app, ui, x, r.y + 66., n(15.), th.mu, end - x - 16.);
         }
         ui.scroll(key, body, |ui, at| {

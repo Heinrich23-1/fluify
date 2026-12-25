@@ -61,7 +61,7 @@ pub fn mend(process: u32) {
     std::thread::spawn(move || {
         // SAFETY: COM se prepara en este hilo, que es el único que usa el control.
         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-        if let Some(volume) = crate::medidor::session(process).and_then(|s| s.cast::<ISimpleAudioVolume>().ok())
+        if let Some(volume) = crate::oido::session(process).and_then(|s| s.cast::<ISimpleAudioVolume>().ok())
             // SAFETY: ídem.
             && unsafe { volume.SetMasterVolume(old.clamp(0., 1.), std::ptr::null()) }.is_ok()
         {

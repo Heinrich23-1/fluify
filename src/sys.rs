@@ -1,6 +1,7 @@
 //! Lo que depende del sistema operativo.
 
 /// Clase de la ventana, para encontrar la que ya esté abierta.
+#[cfg(windows)]
 pub const CLASS: &str = "FluifyVentana";
 
 #[cfg(windows)]
@@ -42,7 +43,8 @@ mod imp {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         RegisterHotKey, VK_MEDIA_NEXT_TRACK, VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK,
     };
-    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::Foundation::{RECT, SYSTEMTIME};
+    use windows_sys::Win32::System::SystemInformation::GetLocalTime;
     use windows_sys::Win32::Graphics::Gdi::{
         GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
     };
@@ -180,6 +182,28 @@ mod imp {
         all.extend(std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join("Downloads")));
         all.dedup();
         all
+    }
+
+    /// Pide una carpeta, empezando por la que contiene a `near`.
+    pub fn choose_folder(near: &Path, title: &str) -> Option<PathBuf> {
+        crate::instalador::choose_folder(windows::Win32::Foundation::HWND(main_window()), near, title)
+    }
+
+    pub fn local_time() -> super::LocalTime {
+        // SAFETY: Windows completa la fecha.
+        let t = unsafe {
+            let mut t: SYSTEMTIME = std::mem::zeroed();
+            GetLocalTime(&mut t);
+            #[cfg(feature = "simulado")]
+            if let Some(at) = super::pretended() {
+                use windows_sys::Win32::{Foundation::FILETIME, System::Time::FileTimeToSystemTime};
+                let at = (at + 11_644_473_600_000) as u64 * 10_000;
+                FileTimeToSystemTime(&FILETIME { dwLowDateTime: at as u32, dwHighDateTime: (at >> 32) as u32 }, &mut t);
+            }
+            t
+        };
+        let seconds = u64::from(t.wHour) * 3600 + u64::from(t.wMinute) * 60 + u64::from(t.wSecond);
+        super::LocalTime { year: i32::from(t.wYear), month: t.wMonth, day: t.wDay, ms: seconds * 1000 + u64::from(t.wMilliseconds) }
     }
 
     /// La ventana de Fluify, para que los cuadros de Windows salgan encima.
@@ -533,74 +557,32 @@ mod imp {
     }
 }
 
-/// Lo justo para desarrollar y probar en Linux.
 #[cfg(not(windows))]
-mod imp {
-    pub fn choose_image() -> Option<std::path::PathBuf> {
-        None
-    }
+#[path = "linux/sys.rs"]
+mod imp;
 
-    pub fn language() -> String {
-        std::env::var("LANG").unwrap_or_default()
-    }
-
-    pub fn usual_folders() -> Vec<std::path::PathBuf> {
-        std::env::var_os("HOME").map(|home| std::path::PathBuf::from(home).join("Downloads")).into_iter().collect()
-    }
-
-    use std::process::{Child, Command};
-
-    pub fn protect(plain: &[u8]) -> Option<Vec<u8>> {
-        Some(plain.to_vec())
-    }
-    pub fn unprotect(sealed: &[u8]) -> Option<Vec<u8>> {
-        Some(sealed.to_vec())
-    }
-    pub fn open(target: &str) {
-        let _ = Command::new("xdg-open").arg(target).spawn();
-    }
-    pub fn hide_console(_: &mut Command) {}
-
-    pub struct Leash;
-    impl Leash {
-        pub fn new(_: &Child) -> Option<Self> {
-            Some(Self)
-        }
-    }
-
-    pub fn first_instance() -> bool {
-        true
-    }
-    pub fn utc_offset() -> i64 {
-        0
-    }
-    pub fn media_keys(_: impl Fn(super::Key) + Send + 'static) {}
-
-    pub fn memory_of(pid: u32) -> u64 {
-        std::fs::read_to_string(format!("/proc/{pid}/status"))
-            .unwrap_or_default()
-            .lines()
-            .find_map(|l| l.strip_prefix("RssAnon:"))
-            .and_then(|l| l.split_whitespace().next()?.parse::<u64>().ok())
-            .unwrap_or(0)
-            * 1024
-    }
+/// Fecha y hora de esta PC.
+pub struct LocalTime {
+    pub year: i32,
+    pub month: u16,
+    pub day: u16,
+    /// Milisegundos desde la medianoche.
+    pub ms: u64,
 }
 
 /// Mensaje para que un Fluify ya abierto se muestre.
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg(windows)]
 pub const SHOW: u32 = 0x8000 + 3;
 
 /// Mensaje del instalador para que Fluify se cierre.
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg(windows)]
 pub const QUIT: u32 = 0x8000 + 4;
 
 /// Con este argumento arranca escondido, junto al reloj.
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const HIDDEN: &str = "--oculto";
 
 /// Carpetas donde las tiendas instalan juegos.
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg(any(windows, test))]
 fn game_folder(path: &str) -> bool {
     let path = path.to_lowercase().replace('/', "\\");
     // Fondos de pantalla animados: están en Steam y ocupan toda la pantalla.
@@ -623,8 +605,15 @@ mod tests {
     }
 }
 
+/// Para las pruebas: una fecha inventada, en milisegundos desde 1970, que avanza sola.
+#[cfg(feature = "simulado")]
+fn pretended() -> Option<i64> {
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let fake = std::env::var("FINGIDO_HOY").ok().filter(|f| !f.is_empty())?;
+    Some(crate::hora::parse(&fake) * 1000 + START.get_or_init(std::time::Instant::now).elapsed().as_millis() as i64)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(not(windows), allow(dead_code))]
 pub enum Key {
     Toggle,
     Next,

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fluify
+Comment=Reproductor liviano para tu cuenta de Spotify
+Exec=fluify
+Icon=fluify
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=fluify
