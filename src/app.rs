@@ -5,6 +5,7 @@ use crate::actualizar::{self, Release};
 use crate::api::{self, Api, Move, Page, Play, Source, Tile, Track};
 use crate::arrastre::Drag;
 use crate::dispositivos::Away;
+use crate::fundido::{Hush, Step};
 use crate::novedades::News;
 use crate::covers::Loaded;
 use crate::foto::Photo;
@@ -152,6 +153,8 @@ pub enum Act {
     SendTo(api::Device),
     BringBack,
     News,
+    Explore,
+    Genre(usize),
     /// Renovar el reproductor antes de que venza.
     Renew,
     /// Cierra el aviso de abajo.
@@ -196,6 +199,14 @@ pub enum Act {
     Language(&'static str),
     /// Prende o apaga el crossfade.
     Fade,
+    /// Menos animaciones.
+    Calm,
+    /// Prende o apaga el ecualizador, y uno ya armado.
+    Equal,
+    /// Abre o cierra el ecualizador al lado de lo que suena.
+    Tuner,
+    Preset([i8; 6]),
+    /// Saca del inicio una playlist hecha por Spotify.
     /// Silencia, o vuelve al volumen de antes.
     Mute,
     /// Pantalla completa.
@@ -371,7 +382,7 @@ pub struct Place {
 }
 
 impl Place {
-    fn home() -> Self {
+    pub fn home() -> Self {
         Self { source: None, title: String::new(), note: String::new(), cover: String::new() }
     }
 
@@ -411,7 +422,7 @@ pub struct View {
 impl View {
     fn new(place: Place, ticket: u64) -> Self {
         // El inicio, las novedades y la música propia no se piden como una lista.
-        let local = matches!(place.source, None | Some(Source::News | Source::Own));
+        let local = matches!(place.source, None | Some(Source::News | Source::Own | Source::Explore));
         Self {
             place,
             tiles: Vec::new(),
@@ -444,7 +455,7 @@ impl View {
 
     /// Vale la pena guardarla para cuando se vuelva.
     fn worth(&self) -> bool {
-        let source = matches!(self.place.source, Some(Source::Liked | Source::Item(_) | Source::Stats(_) | Source::Profile | Source::Search(_)));
+        let source = matches!(self.place.source, Some(Source::Liked | Source::Item(_) | Source::Stats(_) | Source::Profile | Source::Search(_) | Source::Genre(_)));
         source && self.problem.is_empty() && !self.partial && self.about.as_ref().is_none_or(|a| a.limit.is_empty()) && !(self.tracks.is_empty() && self.tiles.is_empty() && self.groups.is_empty())
     }
 }
@@ -554,6 +565,10 @@ pub struct App {
     fade_changed: Option<Instant>,
     /// Al volver el reproductor hay que seguir sonando.
     back_to_play: bool,
+    /// Mientras el reproductor se reinicia por un ajuste.
+    hush: Option<Hush>,
+    /// El último volumen que se le mandó en ese rato.
+    lowered: Option<u8>,
     /// Cambios en listas que Spotify todavía no confirmó.
     editing: usize,
     pub library: Library,
@@ -569,6 +584,8 @@ pub struct App {
     pub ahead: bool,
     pub looks: Option<Instant>,
     pub looks_tab: u8,
+    /// Cuándo se pasó a esa sección.
+    pub looks_since: Instant,
     pub rail_menu: Option<Instant>,
     /// Formas de ordenar las listas: desde cuándo, y dónde se tocó.
     pub order_menu: Option<(Instant, (f32, f32))>,
@@ -588,7 +605,7 @@ pub struct App {
     /// Arranca con Windows.
     pub startup: bool,
     /// Lo de la vez pasada, que se muestra en pausa hasta que se le da play.
-    rest: Option<Last>,
+    pub rest: Option<Last>,
     /// De dónde sale lo que suena.
     source: Option<Play>,
     kept: Instant,
@@ -640,7 +657,7 @@ pub struct App {
     device: Option<String>,
     clicked_play: u64,
     /// Canción recién elegida, hasta que el reproductor la confirme.
-    expected: Option<(String, Instant, u64)>,
+    pub expected: Option<(String, Instant, u64)>,
     volume_sent: Instant,
     slow: Option<Instant>,
     /// Filas elegidas de la lista que se está viendo, y desde cuál se extiende con Mayús.
@@ -653,11 +670,20 @@ pub struct App {
     pub dropped: Option<Drag>,
     /// La música suena en otro dispositivo.
     pub away: Option<Away>,
+    /// Ya se buscaron las playlists compartidas.
+    pub sought_joint: bool,
+    /// Cuándo se preguntó por última vez en qué otro dispositivo suena.
+    pub sought: Option<Instant>,
     /// Lista de dispositivos abierta: desde cuándo y dónde se tocó.
     pub picker: Option<(Instant, (f32, f32))>,
+    /// El ecualizador abierto fuera de Ajustes: desde cuándo y dónde se tocó.
+    pub tuner: Option<(Instant, (f32, f32))>,
     pub around: Vec<api::Device>,
     pub around_known: bool,
     pub news: News,
+    /// Las portadas de Explorar, y si se están buscando.
+    pub genres: crate::explorar::Covers,
+    pub gathering: bool,
     /// Artistas mirados y por mirar.
     pub looking: Option<(usize, usize)>,
     /// Artistas que quedaron para la próxima vez que se abra Novedades.
@@ -808,6 +834,8 @@ impl App {
             reading_own: None,
             fade_changed: None,
             back_to_play: false,
+            hush: None,
+            lowered: None,
             editing: 0,
             library: Library::default(),
             likes: HashMap::new(),
@@ -822,6 +850,7 @@ impl App {
             ahead: true,
             looks: None,
             looks_tab: 0,
+            looks_since: Instant::now(),
             rail_menu: None,
             order_menu: None,
             sorts: HashMap::new(),
@@ -854,7 +883,7 @@ impl App {
             heard: HashMap::new(),
             mixing: false,
             setup_hidden: false,
-            intro: Some(Intro::new()),
+            intro: (!account.calm).then(Intro::new),
             unlinked: None,
             setup_problem: String::new(),
             logging_in: false,
@@ -879,10 +908,14 @@ impl App {
             drag: None,
             dropped: None,
             away: None,
+            sought: None,
             picker: None,
+            tuner: None,
             around: Vec::new(),
             around_known: false,
             news: News::load(),
+            genres: crate::explorar::Covers::load(),
+            gathering: false,
             looking: None,
             unseen: 0,
             news_turn: 0,
@@ -899,6 +932,7 @@ impl App {
             shelf: false,
             line: None,
             tail: Vec::new(),
+            sought_joint: false,
             asked_line: String::new(),
             leapt: None,
             landing: None,
@@ -957,10 +991,10 @@ impl App {
         if self.notice.as_ref().is_some_and(|n| n.1.elapsed() > self.notice_time()) {
             (self.notice, self.undo) = (None, None);
         }
-        if self.big.as_ref().and_then(|b| b.closing).is_some_and(|c| c.elapsed() > CLOSING) {
+        if self.big.as_ref().and_then(|b| b.closing).is_some_and(|c| c.elapsed() > CLOSING || self.account.calm) {
             self.big = None;
         }
-        while let Some(i) = self.leaving.iter().position(|l| l.1.elapsed() >= LEAVING) {
+        while let Some(i) = self.leaving.iter().position(|l| self.account.calm || l.1.elapsed() >= LEAVING) {
             let (list, _) = self.leaving.remove(i);
             self.forget_list(&list);
         }
@@ -995,7 +1029,7 @@ impl App {
                 self.start_player();
             }
         }
-        let calm = self.step == 0 && self.rail_menu.is_none() && self.order_menu.is_none() && self.looks.is_none() && self.finder.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none() && self.picker.is_none() && self.drag.is_none() && self.changes.is_none() && self.toast.is_none();
+        let calm = self.step == 0 && self.rail_menu.is_none() && self.order_menu.is_none() && self.looks.is_none() && self.finder.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none() && self.picker.is_none() && self.tuner.is_none() && self.drag.is_none() && self.changes.is_none() && self.toast.is_none();
         let midnight = self.follow_season();
         let away = self.follow_away().min(self.tick_line());
         self.maybe_update(calm);
@@ -1031,29 +1065,79 @@ impl App {
     /// El reproductor lee el crossfade al arrancar: si cambió, arranca de nuevo y sigue en el
     /// mismo punto. Espera a que se deje de mover la barra. Devuelve cuánto falta.
     fn renew_fade(&mut self) -> Duration {
-        let far = Duration::from_secs(60);
         if self.back_to_play && self.now.phase == Phase::Ready {
             self.back_to_play = false;
             self.resume();
         }
-        let Some(since) = self.fade_changed else { return far };
+        let quiet = self.follow_hush();
+        let Some(since) = self.fade_changed else { return quiet };
+        // Un cambio nuevo espera a que vuelva la música del anterior.
+        if self.hush.is_some_and(|h| h.step != Step::Down) {
+            return quiet;
+        }
         if self.away.is_some() || self.is_own_playing() || self.now.phase != Phase::Ready || self.line.is_some() || self.expected.is_some() {
             return Duration::from_millis(500);
         }
         if since.elapsed() < FADE_CALM {
             return FADE_CALM - since.elapsed();
         }
+        if self.now.playing {
+            match self.hush {
+                None => {
+                    self.hush = Some(Hush::new(self.now.volume, Step::Down));
+                    return Duration::from_millis(1);
+                }
+                Some(h) if !h.at(h.since.elapsed().as_secs_f32()).1 => return quiet,
+                Some(_) => {}
+            }
+        }
         self.fade_changed = None;
         self.keep();
+        // Arranca con el volumen de ahora, no con el de la vez pasada.
+        self.account.volume = Some(self.hush.map_or(self.now.volume, |h| h.volume));
         if self.rest.is_none()
             && let Some(item) = &self.now.item
         {
             self.back_to_play = self.now.playing;
-            let what = self.source.clone().unwrap_or(Play::Tracks(Vec::new())).starting(&item.uri);
+            let what = self.origin(&item.uri).starting(&item.uri);
             self.rest = Some(Last { track: crate::view::as_track(item), ms: self.now.position_ms(), what });
         }
+        if let Some(h) = self.hush {
+            self.lowered = Some(0);
+            self.hush = self.back_to_play.then(|| Hush::new(h.volume, Step::Wait));
+        }
         self.start_player();
-        far
+        Duration::from_millis(100)
+    }
+
+    /// Lleva el volumen mientras el reproductor se reinicia. Devuelve cuándo mirar de nuevo.
+    fn follow_hush(&mut self) -> Duration {
+        /// Si la canción no vuelve, el volumen sí.
+        const LONGEST: Duration = Duration::from_secs(10);
+        let Some(h) = self.hush else { return Duration::from_secs(60) };
+        if self.now.phase != Phase::Ready || self.away.is_some() {
+            return Duration::from_millis(200);
+        }
+        let (volume, done) = h.at(h.since.elapsed().as_secs_f32());
+        match h.step {
+            Step::Wait => {
+                if self.now.playing && self.expected.is_none() || h.since.elapsed() > LONGEST {
+                    self.hush = Some(Hush::new(h.volume, Step::Up));
+                }
+            }
+            // Los avisos de los pasos anteriores llegan un poco después.
+            Step::Up if done && h.since.elapsed() > Duration::from_millis(1500) => self.hush = None,
+            _ => {
+                if self.lowered != Some(volume) {
+                    self.lowered = Some(volume);
+                    self.player.set("set_volume", "volume", volume);
+                }
+            }
+        }
+        if self.hush.is_none() {
+            self.lowered = None;
+        }
+        Duration::from_millis(40)
     }
 
     pub fn close(mut self) {
@@ -1295,12 +1379,22 @@ impl App {
                 self.say(tr("Enlace copiado"));
             }
             Act::Window(i) => self.window = Some(i),
-            Act::Tab(i) => (self.looks_tab, self.tongues) = (i, None),
+            Act::Tab(i) => {
+                if self.looks_tab != i {
+                    self.looks_since = Instant::now();
+                }
+                (self.looks_tab, self.tongues) = (i, None);
+            }
             Act::Mini => {
                 self.mini = !self.mini;
                 self.looks = None;
                 self.touched = Instant::now();
             }
+            Act::Explore => {
+                self.show(Self::explore_place());
+                self.gather_genres();
+            }
+            Act::Genre(nth) => self.show(self.genre_place(nth)),
             Act::News => self.show(Place { source: Some(Source::News), title: tr("Novedades").into(), note: tr("Lo último de los artistas que sigues").into(), ..Place::home() }),
             Act::Renew => {
                 sys::open(player::DOWNLOAD_PAGE);
@@ -1339,6 +1433,19 @@ impl App {
                 self.fade_changed = Some(Instant::now());
                 self.blend_own();
                 self.save();
+            }
+            Act::Calm => {
+                self.account.calm = !self.account.calm;
+                self.save();
+            }
+            Act::Tuner => self.tuner = if self.tuner.is_some() { None } else { Some((Instant::now(), self.click)) },
+            Act::Equal => {
+                self.account.eq = !self.account.eq;
+                self.equal_changed(true);
+            }
+            Act::Preset(bands) => {
+                (self.account.eq, self.account.bands) = (true, bands);
+                self.equal_changed(true);
             }
             Act::Mute => self.toggle_mute(),
             Act::Full => self.full = !self.full,
@@ -1529,16 +1636,19 @@ impl App {
         self.faces.clear();
         self.broken.clear();
         self.account.searched.clear();
+        self.account.joint.clear();
+        self.sought_joint = false;
         self.leaving.clear();
         self.likes.clear();
         self.twins.forget();
         crate::gemelas::forget_file();
         self.asked.clear();
         (self.menu, self.denied) = (None, None);
-        (self.away, self.picker, self.drag) = (None, None, None);
+        (self.away, self.picker, self.tuner, self.drag) = (None, None, None, None);
         self.around.clear();
         self.news = News::default();
         News::forget();
+        crate::explorar::Covers::forget();
         crate::reserva::forget();
         crate::letras::forget();
         (self.looking, self.news_turn) = (None, self.news_turn + 1);
@@ -1607,7 +1717,11 @@ impl App {
     fn start_player(&mut self) {
         if player::installed() && !self.account.soloist_key.is_empty() {
             self.now.phase = Phase::Starting;
-            self.player.start(self.account.soloist_key.clone(), self.account.volume, (!self.account.fade_off).then_some(self.account.fade));
+            let a = &self.account;
+            // Si nunca se tocó, queda el que tenga la cuenta.
+            let bands = (a.eq || a.bands != [0; 6]).then_some((a.eq, a.bands));
+            let volume = if self.hush.is_some() { Some(0) } else { a.volume };
+            self.player.start(a.soloist_key.clone(), volume, (!a.fade_off).then_some(a.fade), bands);
         }
     }
 
@@ -1840,6 +1954,7 @@ impl App {
     /// Para ordenarlas hacen falta todas: las que faltan se piden enseguida.
     fn rest_of_lists(&mut self) {
         self.face_lists();
+        self.find_joint();
         if self.library.more[0].is_some() {
             self.more_library();
         }
@@ -1847,6 +1962,7 @@ impl App {
 
     fn known(&mut self, who: api::Profile) {
         self.profile = who;
+        self.find_joint();
         let place = self.own_place();
         for old in self.history.iter_mut().chain(&mut self.future).chain([&mut self.view.place]).filter(|p| p.source == place.source) {
             old.clone_from(&place);
@@ -2118,7 +2234,7 @@ impl App {
                 let private = matches!(&self.view.place.source, Some(Source::Item(uri)) if uri.starts_with("spotify:playlist:"))
                     && matches!(e, api::Error::Status(403 | 404, _));
                 if private && self.view.tracks.is_empty() {
-                    self.view.problem = tr("Spotify no deja ver las canciones de esta lista desde otras apps, pero puedes escucharla con Reproducir.").into();
+                    self.view.problem = tr("Spotify no deja ver las canciones de esta playlist desde otras apps, pero puedes escucharla con Reproducir.").into();
                     return;
                 }
                 if self.view.tracks.is_empty() && self.view.tiles.is_empty() {
@@ -2521,7 +2637,12 @@ impl App {
                         *seen = false;
                         app.reload(list);
                     }
-                    if e.lacks_permission() {
+                    let shut = matches!(e, api::Error::Status(403, _)) && !e.lacks_permission();
+                    if let (true, Edit::Add { name, list, .. }) = (shut, &edit)
+                        && !app.library.lists.iter().any(|l| l.uri == *list && app.own(l))
+                    {
+                        app.say(&tf!("Spotify solo deja agregar canciones a {} desde su app", name));
+                    } else if e.lacks_permission() {
                         app.denied = Some((edit, Instant::now()));
                     } else {
                         app.failed(&e);
@@ -3036,6 +3157,10 @@ impl App {
             if last {
                 self.tell_away("PUT", format!("volume?volume_percent={v}"));
             }
+        } else if let Some(h) = &mut self.hush {
+            // La música está por volver, y vuelve con este.
+            h.volume = v;
+            self.now.volume = v;
         } else if self.now.phase == Phase::Ready && (last || v != self.now.volume) {
             self.now.volume = v;
             if last || self.volume_sent.elapsed() > Duration::from_millis(60) {
@@ -3062,6 +3187,27 @@ impl App {
         self.fade_changed = Some(Instant::now());
         if last {
             self.blend_own();
+            self.save();
+        }
+    }
+
+    /// Una banda del ecualizador, de 0 abajo a 1 arriba.
+    pub fn band_to(&mut self, i: u8, up: f32, last: bool) {
+        let most = f32::from(crate::store::BAND);
+        let gain = ((up.clamp(0., 1.) * 2. - 1.) * most).round() as i8;
+        let band = &mut self.account.bands[usize::from(i).min(5)];
+        let changed = std::mem::replace(band, gain) != gain;
+        if changed || !self.account.eq {
+            self.account.eq = true;
+            self.equal_changed(last);
+        } else if last {
+            self.save();
+        }
+    }
+
+    fn equal_changed(&mut self, save: bool) {
+        self.fade_changed = Some(Instant::now());
+        if save {
             self.save();
         }
     }
@@ -3224,6 +3370,11 @@ impl App {
         }
     }
 
+    /// De dónde sale lo que suena, para retomarlo.
+    fn origin(&self, uri: &str) -> Play {
+        crate::ultimo::origin(self.source.as_ref(), self.now.context.as_deref(), uri)
+    }
+
     /// Anota lo que suena, para poder seguir otro día.
     pub fn keep(&mut self) {
         self.kept = Instant::now();
@@ -3238,7 +3389,7 @@ impl App {
         }
         if let (Some(item), None, Phase::Ready) = (&self.now.item, &self.expected, &self.now.phase) {
             let track = crate::view::as_track(item);
-            let what = self.source.clone().unwrap_or(Play::Tracks(Vec::new()));
+            let what = self.origin(&item.uri);
             Last { track, ms: self.now.position_ms(), what }.save();
         }
     }
@@ -3315,11 +3466,17 @@ impl App {
                 }
             }
         }
+        if now.context != self.now.context {
+            self.now.context.clone_from(&now.context);
+        }
         if self.own_holds(&now) || self.away_holds(&now) {
             return;
         }
         let item = now.item.clone();
         let before = std::mem::replace(&mut self.now, now);
+        if let Some(h) = self.hush {
+            self.now.volume = h.volume;
+        }
         let uri = item.as_ref().map_or("", |i| i.uri.as_str());
         // Un aviso de lo anterior no debe pisar lo que se acaba de elegir.
         let stale = self.expected.as_ref().is_some_and(|e| e.0 != uri && e.1.elapsed() < Duration::from_secs(5));
@@ -3421,7 +3578,7 @@ impl App {
     /// Hay algo abierto encima de la página.
     pub fn covered(&self) -> bool {
         self.rail_menu.is_some() || self.order_menu.is_some() || self.changes.is_some() || self.denied.is_some() || self.ask.is_some() || self.menu.is_some() || self.list_menu.is_some()
-            || self.finder.is_some() || self.picker.is_some() || self.looks.is_some() || self.big.as_ref().is_some_and(|b| b.closing.is_none())
+            || self.finder.is_some() || self.picker.is_some() || self.tuner.is_some() || self.looks.is_some() || self.big.as_ref().is_some_and(|b| b.closing.is_none())
     }
 
     /// Los botones laterales del mouse: primero cierra lo que esté abierto, y después vuelve.
@@ -3465,6 +3622,8 @@ impl App {
             self.close_search();
         } else if self.picker.is_some() {
             self.picker = None;
+        } else if self.tuner.is_some() {
+            self.tuner = None;
         } else if self.big.is_none() && self.looks.is_none() && (self.focus == Some(Field::Filter) || !self.filter().is_empty()) {
             self.act(Act::ClearFilter);
         } else if self.shelf && self.looks.is_none() && self.picks.is_empty() && self.big.is_none() {

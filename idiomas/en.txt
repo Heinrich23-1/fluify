@@ -21,7 +21,7 @@ Adornos de Navidad	Christmas decorations
 Agrega canciones que tengas en esta PC, en MP3, M4A, FLAC, WAV u OGG. Suenan aparte de las de Spotify, y los archivos quedan donde están.	Add songs you have on this PC, in MP3, M4A, FLAC, WAV or OGG. They play apart from Spotify's, and the files stay where they are.
 Agrega el reproductor	Add the player
 Agregar a la fila	Add to queue
-Agregar a una lista	Add to a playlist
+Agregar a una playlist	Add to a playlist
 Agregar canciones	Add songs
 Agregar carpeta	Add folder
 Agregar igual	Add anyway
@@ -36,7 +36,6 @@ Ampliar lo que suena	Expand what's playing
 Angosta	Narrow
 Anterior (Ctrl + ←)	Previous (Ctrl + ←)
 Apariencia	Appearance
-Apariencia y ajustes	Appearance and settings
 Aquí no hay nada.	There's nothing here.
 Aquí todavía no hay nada.	There's nothing here yet.
 Arriba	Top
@@ -51,18 +50,18 @@ Biografía	Biography
 Blanco	White
 Bloques	Blocks
 Borrando el programa	Deleting the program
-Borrar lista	Delete playlist
+Borrar playlist	Delete playlist
 Borrar lo escrito	Clear text
 Buscando a quiénes sigues…	Finding who you follow…
 Buscando dispositivos…	Looking for devices…
 Buscando las canciones de {}…	Getting the songs from {}…
 Buscando sus canciones…	Getting its songs…
-Buscando tus listas…	Getting your playlists…
+Buscando tus playlists…	Getting your playlists…
 Buscando una versión nueva…	Looking for a new version…
 Buscar	Search
 Buscar (Ctrl + K)	Search (Ctrl + K)
 Buscar actualizaciones	Check for updates
-Buscar en esta lista	Search in this list
+Buscar en esta playlist	Search in this list
 Buscar, o nombre nuevo	Search, or new name
 Cambiar	Change
 Cambiar carátula	Change cover
@@ -76,7 +75,7 @@ Cancelar	Cancel
 Cancelaste el permiso en Spotify.	You canceled the permission in Spotify.
 Canciones	Songs
 Canciones que más escuchas	Your top songs
-Canción, artista, álbum o lista	Song, artist, album or playlist
+Canción, artista, álbum o playlist	Song, artist, album or playlist
 Carátula de la canción	Song cover
 Centro	Center
 Cerrando Fluify	Closing Fluify
@@ -97,7 +96,7 @@ Copiar	Copy
 Copiar enlace	Copy link
 Crea una clave de Soloist en tu panel de Spotify.	Create a Soloist key in your Spotify dashboard.
 Creando los accesos directos	Creating the shortcuts
-Crear lista	Create playlist
+Crear playlist	Create playlist
 Crear “{}”	Create “{}”
 Creaste {}	You created {}
 Cuando salga una versión nueva, se actualiza sola.	When a new version comes out, it updates on its own.
@@ -161,11 +160,11 @@ Ese dispositivo no acepta esa orden.	That device doesn't accept that command.
 Ese dispositivo se desconectó. Elige otro, o esta PC.	That device disconnected. Choose another, or this PC.
 Ese dispositivo ya no está. Abre Spotify ahí e inténtalo de nuevo.	That device is gone. Open Spotify on it and try again.
 Ese zip no contiene soloist.exe.	That zip doesn't contain soloist.exe.
-Eso no es una lista.	That's not a playlist.
+Eso no es una playlist.	That's not a playlist.
 Esperando a que lo elijas	Waiting for you to choose it
 Esta PC	This PC
-Esta lista es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify.	This playlist belongs to someone else: it isn't deleted, it just leaves your library. You can save it again from Spotify.
-Esta lista está vacía. Haz clic derecho en cualquier canción y elige Agregar a una lista.	This playlist is empty. Right-click any song and choose Add to a playlist.
+Esta playlist es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify.	This playlist belongs to someone else: it isn't deleted, it just leaves your library. You can save it again from Spotify.
+Esta playlist está vacía. Haz clic derecho en cualquier canción y elige Agregar a una playlist.	This playlist is empty. Right-click any song and choose Add to a playlist.
 Esta semana	This week
 Esta versión de Soloist venció: Spotify las hace durar 90 días. Descarga la nueva y toca Continuar.	This version of Soloist expired: Spotify makes them last 90 days. Download the new one and press Continue.
 Estadísticas	Stats
@@ -195,7 +194,7 @@ Historial	History
 Hola, {}	Hello, {}
 Hoy {}	Today {}
 Idioma	Language
-Imagen de la lista	Playlist picture
+Imagen de la playlist	Playlist picture
 Imágenes JPG y PNG	JPG and PNG images
 Iniciar con Windows	Start with Windows
 Iniciar con el sistema	Start with the system
@@ -217,9 +216,9 @@ La última vez no se pudo instalar. Inténtalo de nuevo.	It couldn't be installe
 Las encuentras en Ajustes.	You'll find them in Settings.
 Las {} canciones ya están en {}	All {} songs are already in {}
 Leyendo archivos: {} de {}	Reading files: {} of {}
-Lista	Playlist
-Lista de {}	Playlist by {}
-Lista nueva	New playlist
+Playlist	Playlist
+Playlist de {}	Playlist by {}
+Playlist nueva	New playlist
 Listo	Done
 Listo. Ya puedes volver a Fluify y cerrar esta pestaña.	Done. You can go back to Fluify and close this tab.
 Lo que más escuchas, según Spotify	What you play the most, according to Spotify
@@ -273,14 +272,14 @@ No se pudo iniciar sesión. Vuelve a Fluify para ver qué pasó.	Couldn't log in
 No sigue nada	Nothing up next
 No sigue nada. Arrastra canciones hasta aquí.	Nothing up next. Drag songs here.
 No suena nada	Nothing playing
-Nombre de la lista	Playlist name
+Nombre de la playlist	Playlist name
 Novedades	New releases
-Nueva lista	New playlist
+Nueva playlist	New playlist
 Ocultar	Hide
 Ondas con la música	Waves with the music
 Opciones	Options
 Otro programa está usando el puerto 8989. Ciérralo e inténtalo de nuevo.	Another program is using port 8989. Close it and try again.
-Para crear, cambiar o borrar listas, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	To create, change or delete playlists, Spotify asks you to accept once in the browser. Fluify then finishes what you chose.
+Para crear, cambiar o borrar playlists, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	To create, change or delete playlists, Spotify asks you to accept once in the browser. Fluify then finishes what you chose.
 Para mostrar las novedades de los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	To show new releases from the artists you follow, Spotify asks for a permission Fluify didn't use before.
 Para mostrar lo que más escuchas y los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	To show what you play the most and the artists you follow, Spotify asks for a permission Fluify didn't use before.
 Para mostrar lo que más escuchas, Spotify pide un permiso que Fluify antes no usaba. Toca el botón, acepta en el navegador y vuelve.	To show what you play the most, Spotify asks for a permission Fluify didn't use before. Press the button, accept in the browser and come back.
@@ -305,7 +304,7 @@ Quitando los accesos directos	Removing the shortcuts
 Quitar	Remove
 Quitar de Me gusta	Remove from Liked Songs
 Quitar de Tu música	Remove from Your music
-Quitar de esta lista	Remove from this playlist
+Quitar de esta playlist	Remove from this playlist
 Quitar de la fila	Remove from queue
 Quitar de tu biblioteca	Remove from your library
 Qué cambió en Fluify	What's new in Fluify
@@ -331,7 +330,7 @@ Se agregó una canción a Tu música	One song added to Your music
 Se cambia con uno de los temas de vidrio.	Works with one of the glass themes.
 Se cortó la conexión con Soloist.	The connection with Soloist was lost.
 Se instala sola cuando cierres Fluify.	It installs on its own when you close Fluify.
-Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar listas borradas desde la página de tu cuenta.	It leaves your library on all your devices. Anyone else who follows it keeps it. Spotify lets you recover deleted playlists from your account page.
+Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar playlists borradas desde la página de tu cuenta.	It leaves your library on all your devices. Anyone else who follows it keeps it. Spotify lets you recover deleted playlists from your account page.
 Seis meses	Six months
 Sencillo	Single
 Sencillo de {}	Single, {}
@@ -345,8 +344,8 @@ Soloist no respondió al arrancar.	Soloist didn't respond when starting.
 Soloist se cerró sin decir por qué.	Soloist closed without saying why.
 Soloist ya está instalado. Si venció, descarga la versión nueva.	Soloist is already installed. If it expired, download the new version.
 Sonido	Sound
-Spotify no deja ver las canciones de esta lista desde otras apps, pero puedes escucharla con Reproducir.	Spotify doesn't let other apps see this playlist's songs, but you can listen to it with Play.
-Spotify no devolvió la lista nueva.	Spotify didn't return the new playlist.
+Spotify no deja ver las canciones de esta playlist desde otras apps, pero puedes escucharla con Reproducir.	Spotify doesn't let other apps see this playlist's songs, but you can listen to it with Play.
+Spotify no devolvió la playlist nueva.	Spotify didn't return the new playlist.
 Spotify no lo permite: {}	Spotify doesn't allow it: {}
 Spotify no reconoce ese Client ID. Cópialo de nuevo desde tu panel.	Spotify doesn't recognize that Client ID. Copy it again from your dashboard.
 Spotify no ve el reproductor de esta PC.	Spotify doesn't see this PC's player.
@@ -354,7 +353,7 @@ Spotify no ve el reproductor.	Spotify doesn't see the player.
 Spotify pide renovarlo cada 90 días. Descárgalo ahora y no te quedarás sin música.	Spotify asks to renew it every 90 days. Download it now and you won't run out of music.
 Spotify respondió con un error ({}): {}	Spotify returned an error ({}): {}
 Spotify respondió: {}	Spotify said: {}
-Suelta en una lista	Drop on a playlist
+Suelta en una playlist	Drop on a playlist
 Suena ahí	Playing there
 Suena aquí	Playing here
 Tamaño de la interfaz	Interface size
@@ -379,8 +378,8 @@ Tu música suena aparte: Spotify no permite mezclarla en su fila.	Your music pla
 Tu música suena solo en esta PC.	Your music only plays on this PC.
 Tu perfil	Your profile
 Tu perfil de Spotify	Your Spotify profile
-Tus listas	Your playlists
-Tus listas y tu música siguen en Spotify.	Your playlists and your music are still on Spotify.
+Tus playlists	Your playlists
+Tus playlists y tu música siguen en Spotify.	Your playlists and your music are still on Spotify.
 Un año	One year
 Una canción	One song
 Una canción quedó en Me gusta	One song is in Liked Songs
@@ -409,7 +408,7 @@ Ya encontré Soloist en tu PC.	I found Soloist on your PC.
 Ya encontré la versión nueva en tu PC.	I found the new version on your PC.
 Ya estaban en Me gusta	They were already in Liked Songs
 Ya está 1 de {}	1 of {} already in it
-Ya está en esta lista	Already in this playlist
+Ya está en esta playlist	Already in this playlist
 Ya están todas	All already in it
 Ya están {} de {}	{} of {} already in it
 Ya puedes escuchar	You're ready to listen
@@ -527,13 +526,13 @@ Bajar el volumen	Volume down
 Mostrar u ocultar la barra	Show or hide the bar
 Anterior	Previous
 Agregada	Added
-Ordenar listas por	Sort playlists by
+Ordenar playlists por	Sort playlists by
 Nombre	Name
 Escuchadas recientemente	Recently played
 Orden personalizado	Custom order
-Para mover las listas, elige el orden personalizado.	To move playlists, choose the custom order.
+Para mover las playlists, elige el orden personalizado.	To move playlists, choose the custom order.
 Adelante	Forward
-Ordenar listas	Sort playlists
+Ordenar playlists	Sort playlists
 Ver cuánto dura	See the length
 Ver cuánto falta	See the time left
 Hoy	Today
@@ -543,3 +542,92 @@ Ayer	Yesterday
 {} min	{} min
 ¡Feliz Navidad!	Merry Christmas!
 Que no falte la música.	May the music never stop.
+Acústica	Acoustic
+Agudos	Treble
+Buscar aquí	Search here
+Ecualizador	Equalizer
+Electrónica	Electronic
+General	General
+Graves	Bass
+Plano	Flat
+Reducir animaciones	Reduce animations
+Spotify solo deja agregar canciones a {} desde su app	Spotify only lets you add songs to {} from its own app
+Voces	Vocals
+Explorar	Browse
+Géneros y momentos	Genres and moods
+Playlists	Playlists
+Lo nuevo del año	New this year
+Pop	Pop
+Latina	Latin
+Reggaetón	Reggaeton
+Rock	Rock
+Hip hop	Hip-hop
+Cumbia	Cumbia
+Fiesta	Party
+Rock en español	Rock in Spanish
+Trap	Trap
+Indie	Indie
+Entrenar	Workout
+K-pop	K-pop
+Anime	Anime
+Relajarse	Chill
+R&B	R&B
+Metal	Metal
+Videojuegos	Gaming
+Salsa y bachata	Salsa and bachata
+Folclore	Folklore
+Concentrarse	Focus
+Jazz	Jazz
+Clásica	Classical
+En la ruta	On the road
+Dormir	Sleep
+Romántica	Romance
+Navidad	Christmas
+Álbumes	Albums
+Rock alternativo	Alternative
+Hard rock	Hard rock
+Punk	Punk
+Grunge	Grunge
+House	House
+Techno	Techno
+Trance	Trance
+Drum and bass	Drum and bass
+Dubstep	Dubstep
+Phonk	Phonk
+Lo-fi	Lo-fi
+Soul	Soul
+Funk	Funk
+Disco	Disco
+Blues	Blues
+Country	Country
+Folk	Folk
+Reggae	Reggae
+Ska	Ska
+J-pop	J-pop
+Afrobeats	Afrobeats
+Cuarteto	Cuarteto
+Tango	Tango
+Merengue	Merengue
+Vallenato	Vallenato
+Bolero	Bolero
+Regional mexicana	Regional Mexican
+Corridos	Corridos
+Flamenco	Flamenco
+Brasileña	Brazilian
+Cristiana	Christian
+Gospel	Gospel music
+Bandas sonoras	Soundtracks
+Infantil	Kids
+Años 2000	2000s
+Años 90	90s
+Años 80	80s
+Años 70	70s
+Años 60	60s
+Cocinar	Cooking
+Correr	Running
+Tristes	Sad
+Acústicas	Acoustic
+Karaoke	Karaoke
+Géneros	Genres
+Momentos	Moods
+Épocas	Decades

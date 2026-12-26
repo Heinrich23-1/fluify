@@ -71,13 +71,14 @@ macro_rules! tf {
 mod tests {
     use super::*;
 
-    /// Los textos que aparecen en el código dentro de `tr("…")` o `tf!("…")`.
+    /// Los textos que aparecen en el código dentro de `tr("…")`, `tf!("…")` o `genre("…")`.
     fn used() -> Vec<String> {
         let mut out = Vec::new();
         let files = ["src", "src/linux"].into_iter().flat_map(|folder| std::fs::read_dir(folder).unwrap().flatten());
         for file in files.filter(|f| f.path().is_file() && f.file_name() != "idioma.rs") {
             let code = std::fs::read_to_string(file.path()).unwrap();
-            for start in ["tr(\"", "tf!(\""] {
+            // Los nombres de las tarjetas de Explorar se traducen al dibujarlas.
+            for start in ["tr(\"", "tf!(\"", "genre(\""] {
                 for (at, _) in code.match_indices(start) {
                     let before = code[..at].chars().next_back().unwrap_or(' ');
                     if before.is_alphanumeric() || before == '_' || before == '.' {

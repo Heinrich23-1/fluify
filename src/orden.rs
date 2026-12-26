@@ -127,7 +127,7 @@ impl App {
                 }
             }
             Act::ListLift(_) if self.account.sorting != CUSTOM => {
-                self.say(tr("Para mover las listas, elige el orden personalizado."));
+                self.say(tr("Para mover las playlists, elige el orden personalizado."));
             }
             Act::ListLift(tile) => {
                 self.dropped = None;
@@ -170,7 +170,7 @@ pub fn menu(app: &App, ui: &mut U) {
     ui.group(t, (0., (1. - t) * -10.), mix(0.96, 1., t), (r.x, r.y), |ui| {
         ui.float(r, 16., th.pop);
         ui.block(r);
-        ui.write(r.x + 20., r.y + 23., tr("Ordenar listas por"), n(13.), th.mu, r.w - 30.);
+        ui.write(r.x + 20., r.y + 23., tr("Ordenar playlists por"), n(13.), th.mu, r.w - 30.);
         for (i, (kind, name)) in [(NAME, tr("Nombre")), (RECENT, tr("Escuchadas recientemente")), (CUSTOM, tr("Orden personalizado"))].into_iter().enumerate() {
             let row = rect(r.x + 8., r.y + 40. + i as f32 * 44., r.w - 16., 44.);
             let here = app.account.sorting == kind;

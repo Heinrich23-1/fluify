@@ -83,6 +83,19 @@ impl Last {
     }
 }
 
+/// De dónde sale `uri`: de lo que se puso en Fluify o, si se puso desde otro dispositivo, de
+/// donde dice el reproductor.
+pub fn origin(put: Option<&Play>, told: Option<&str>, uri: &str) -> Play {
+    let told = told.filter(|c| c.contains(":playlist:") || c.contains(":album:"));
+    match (put, told) {
+        (Some(Play::Tracks(all)), _) if all.iter().any(|u| u == uri) => Play::Tracks(all.clone()),
+        (Some(same @ Play::Context { uri: list, .. }), Some(c)) if list == c => same.clone(),
+        (_, Some(c)) => Play::Context { uri: c.to_owned(), start: None },
+        (Some(put), None) => put.clone(),
+        (None, None) => Play::Tracks(Vec::new()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,5 +118,17 @@ mod tests {
         let solo = Last::parse(&other.encode()).unwrap();
         assert!(solo.alone("spotify:track:2") && !solo.alone("spotify:track:3"));
         assert!(!back.alone("spotify:track:2"));
+    }
+
+    #[test]
+    fn lo_puesto_en_el_celular_conserva_su_playlist() {
+        let list = |uri: &str| Play::Context { uri: uri.into(), start: None };
+        let loose = Play::Tracks(vec!["t1".into(), "t2".into()]);
+        assert_eq!(origin(None, Some("spotify:playlist:b"), "t9"), list("spotify:playlist:b"));
+        assert_eq!(origin(Some(&list("spotify:playlist:a")), Some("spotify:playlist:b"), "t9"), list("spotify:playlist:b"));
+        assert_eq!(origin(Some(&loose), Some("spotify:playlist:b"), "t9"), list("spotify:playlist:b"));
+        assert_eq!(origin(Some(&loose), Some("spotify:playlist:b"), "t2"), loose);
+        assert_eq!(origin(Some(&list("spotify:playlist:a")), Some("spotify:user:x:collection"), "t9"), list("spotify:playlist:a"));
+        assert_eq!(origin(None, None, "t9"), Play::Tracks(Vec::new()));
     }
 }

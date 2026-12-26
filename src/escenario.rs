@@ -14,11 +14,8 @@ pub const BODY: u64 = 0xe5ce;
 const SHELVES: u64 = 0xe5cf;
 
 pub fn draw(app: &mut App, ui: &mut U) {
-    let low = curve([0.3, 0.8, 0.2, 1.], ui.ease(id("escenario"), if app.low { 1. } else { 0. }, 9.));
+    let low = curve([0.4, 0., 0.2, 1.], ui.glide(id("escenario"), if app.low { 1. } else { 0. }, 0.7));
     let top = mix(440f32.min(ui.h * 0.5), 156., low);
-    if app.low && low < 1. {
-        ui.moving = true;
-    }
     stage(app, ui, top, low);
 
     let side = (ui.w * 0.222).clamp(230., 320.);
@@ -66,7 +63,7 @@ fn stage(app: &App, ui: &mut U, top: f32, low: f32) {
             }
             search_bar(ui, rect(ui.w - 40. - 44. - 64. - 260., 32., 260., 44.));
             avatar(app, ui, ui.w - 114., 54.);
-            button(ui, ui.w - 62., 54., 44., SLIDERS, 20., 1.8, th.tx, Some(th.s2), Act::Looks);
+            button(ui, ui.w - 62., 54., 44., GEAR, 20., 1.8, th.tx, Some(th.s2), Act::Looks);
         });
     }
     let full = top - 124.;
@@ -102,9 +99,11 @@ fn stage(app: &App, ui: &mut U, top: f32, low: f32) {
     title(app, ui, &item, x, art, wide.min(620.), low);
 
     // Avance y controles: debajo del nombre, o a su derecha si está achicada.
-    let left = mix(x, stage_left(ui.w, x), low);
+    // Al achicarse van primero al costado y después suben, así no pasan por encima del nombre.
+    let (aside, rise) = ((low * 1.7).min(1.), ((low - 0.35) / 0.65).max(0.));
+    let left = mix(x, stage_left(ui.w, x), aside);
     let w = mix(wide.min(620.), ui.w - 40. - left, low);
-    let y = mix(art.bottom() - 96., 28., low);
+    let y = mix(art.bottom() - 96., 28., rise);
     // El tiempo va en las puntas de la barra: abajo se pisaba con los controles.
     let side = ui.measure(&format!("-{}", clock(item.ms)), n(14.)).max(ui.measure("00:00", n(14.))) + 12.;
     ui.write(left, y + 10., &clock(app.now.position_ms()), n(14.), th.mu, ANY);
@@ -119,6 +118,10 @@ fn stage(app: &App, ui: &mut U, top: f32, low: f32) {
     let mut rest = 144.;
     if w - rest - 44. >= controls {
         crate::dispositivos::places(app, ui, end - 166., line, 44.);
+        rest += 44.;
+    }
+    if w - rest - 44. >= controls {
+        crate::ajustes::tuner(app, ui, end - rest - 22., line, 44.);
         rest += 44.;
     }
     transport(app, ui, left + ((w - rest) / 2.).max(controls / 2.), line, 60., 4.);
@@ -207,14 +210,15 @@ fn library(app: &mut App, ui: &mut U, r: Rect) {
             ui.write(row.x + 68., row.y + 30., name, m(15.), th.tx, ANY);
         };
         nav(ui, 0, tr("Inicio"), HOME, Act::Home, source.is_none());
-        nav(ui, 1, tr("Me gusta"), HEART, Act::Likes, *source == Some(Source::Liked));
-        nav(ui, 2, tr("Estadísticas"), CHART, Act::Stats(0), matches!(source, Some(Source::Stats(_))));
-        nav(ui, 3, tr("Novedades"), SPARK, Act::News, *source == Some(Source::News));
-        nav(ui, 4, tr("Tu música"), NOTE, Act::Own, *source == Some(Source::Own));
+        nav(ui, 1, tr("Explorar"), crate::explorar::COMPASS, Act::Explore, matches!(source, Some(Source::Explore | Source::Genre(_))));
+        nav(ui, 2, tr("Me gusta"), HEART, Act::Likes, *source == Some(Source::Liked));
+        nav(ui, 3, tr("Estadísticas"), CHART, Act::Stats(0), matches!(source, Some(Source::Stats(_))));
+        nav(ui, 4, tr("Novedades"), SPARK, Act::News, *source == Some(Source::News));
+        nav(ui, 5, tr("Tu música"), NOTE, Act::Own, *source == Some(Source::Own));
         let all = app.library.lists.iter().chain(&app.library.albums);
         let first = ((at / 60.) as usize).saturating_sub(6);
         for (i, tile) in all.enumerate().skip(first) {
-            let row = rect(area.x, area.y + (i + 5) as f32 * 60. - at, area.w, 60.);
+            let row = rect(area.x, area.y + (i + 6) as f32 * 60. - at, area.w, 60.);
             if row.y > area.bottom() {
                 break;
             }
@@ -225,7 +229,7 @@ fn library(app: &mut App, ui: &mut U, r: Rect) {
                 crate::orden::spot(app, ui, row, i, false);
             }
         }
-        (app.library.lists.len() + app.library.albums.len() + 5) as f32 * 60. + 20.
+        (app.library.lists.len() + app.library.albums.len() + 6) as f32 * 60. + 20.
     });
     if app.library.ready && ui.near_end(SHELVES) {
         app.more_library();

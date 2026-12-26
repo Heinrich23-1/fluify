@@ -21,7 +21,7 @@ Adornos de Navidad	Weihnachtsdeko
 Agrega canciones que tengas en esta PC, en MP3, M4A, FLAC, WAV u OGG. Suenan aparte de las de Spotify, y los archivos quedan donde están.	Füge Songs von diesem PC hinzu: MP3, M4A, FLAC, WAV oder OGG. Sie laufen getrennt von denen aus Spotify, und die Dateien bleiben, wo sie sind.
 Agrega el reproductor	Player hinzufügen
 Agregar a la fila	Zur Warteschlange
-Agregar a una lista	Zu einer Playlist hinzufügen
+Agregar a una playlist	Zu einer Playlist hinzufügen
 Agregar canciones	Songs hinzufügen
 Agregar carpeta	Ordner hinzufügen
 Agregar igual	Trotzdem hinzufügen
@@ -36,7 +36,6 @@ Ampliar lo que suena	Aktuelle Wiedergabe vergrößern
 Angosta	Schmal
 Anterior (Ctrl + ←)	Zurück (Strg + ←)
 Apariencia	Aussehen
-Apariencia y ajustes	Aussehen und Einstellungen
 Aquí no hay nada.	Hier ist nichts.
 Aquí todavía no hay nada.	Hier ist noch nichts.
 Arriba	Oben
@@ -51,18 +50,18 @@ Biografía	Biografie
 Blanco	Weiß
 Bloques	Blöcke
 Borrando el programa	Programm wird gelöscht
-Borrar lista	Playlist löschen
+Borrar playlist	Playlist löschen
 Borrar lo escrito	Text löschen
 Buscando a quiénes sigues…	Suche, wem du folgst…
 Buscando dispositivos…	Geräte werden gesucht…
 Buscando las canciones de {}…	Songs aus {} werden geholt…
 Buscando sus canciones…	Songs werden geholt…
-Buscando tus listas…	Deine Playlists werden geholt…
+Buscando tus playlists…	Deine Playlists werden geholt…
 Buscando una versión nueva…	Neue Version wird gesucht…
 Buscar	Suchen
 Buscar (Ctrl + K)	Suchen (Strg + K)
 Buscar actualizaciones	Nach Updates suchen
-Buscar en esta lista	In dieser Liste suchen
+Buscar en esta playlist	In dieser Liste suchen
 Buscar, o nombre nuevo	Suchen oder neuer Name
 Cambiar	Ändern
 Cambiar carátula	Cover ändern
@@ -76,7 +75,7 @@ Cancelar	Abbrechen
 Cancelaste el permiso en Spotify.	Du hast die Berechtigung in Spotify abgebrochen.
 Canciones	Songs
 Canciones que más escuchas	Deine Top-Songs
-Canción, artista, álbum o lista	Song, Künstler, Album oder Playlist
+Canción, artista, álbum o playlist	Song, Künstler, Album oder Playlist
 Carátula de la canción	Cover des Songs
 Centro	Mitte
 Cerrando Fluify	Fluify wird geschlossen
@@ -97,7 +96,7 @@ Copiar	Kopieren
 Copiar enlace	Link kopieren
 Crea una clave de Soloist en tu panel de Spotify.	Erstelle einen Soloist-Schlüssel in deinem Spotify-Dashboard.
 Creando los accesos directos	Verknüpfungen werden erstellt
-Crear lista	Playlist erstellen
+Crear playlist	Playlist erstellen
 Crear “{}”	„{}“ erstellen
 Creaste {}	{} wurde erstellt
 Cuando salga una versión nueva, se actualiza sola.	Neue Versionen installieren sich von selbst.
@@ -161,11 +160,11 @@ Ese dispositivo no acepta esa orden.	Dieses Gerät nimmt den Befehl nicht an.
 Ese dispositivo se desconectó. Elige otro, o esta PC.	Dieses Gerät ist getrennt. Wähle ein anderes oder diesen PC.
 Ese dispositivo ya no está. Abre Spotify ahí e inténtalo de nuevo.	Dieses Gerät ist nicht mehr da. Öffne dort Spotify und versuche es noch einmal.
 Ese zip no contiene soloist.exe.	Diese Zip-Datei enthält keine soloist.exe.
-Eso no es una lista.	Das ist keine Playlist.
+Eso no es una playlist.	Das ist keine Playlist.
 Esperando a que lo elijas	Warte auf deine Auswahl
 Esta PC	Dieser PC
-Esta lista es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify.	Diese Playlist gehört jemand anderem: Sie wird nicht gelöscht, sondern nur aus deiner Bibliothek entfernt. In Spotify kannst du sie wieder speichern.
-Esta lista está vacía. Haz clic derecho en cualquier canción y elige Agregar a una lista.	Diese Playlist ist leer. Klicke mit rechts auf einen Song und wähle Zu einer Playlist hinzufügen.
+Esta playlist es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify.	Diese Playlist gehört jemand anderem: Sie wird nicht gelöscht, sondern nur aus deiner Bibliothek entfernt. In Spotify kannst du sie wieder speichern.
+Esta playlist está vacía. Haz clic derecho en cualquier canción y elige Agregar a una playlist.	Diese Playlist ist leer. Klicke mit rechts auf einen Song und wähle Zu einer Playlist hinzufügen.
 Esta semana	Diese Woche
 Esta versión de Soloist venció: Spotify las hace durar 90 días. Descarga la nueva y toca Continuar.	Diese Version von Soloist ist abgelaufen: Bei Spotify gelten sie 90 Tage. Lade die neue herunter und drücke Weiter.
 Estadísticas	Statistik
@@ -195,7 +194,7 @@ Historial	Verlauf
 Hola, {}	Hallo, {}
 Hoy {}	Heute {}
 Idioma	Sprache
-Imagen de la lista	Bild der Playlist
+Imagen de la playlist	Bild der Playlist
 Imágenes JPG y PNG	JPG- und PNG-Bilder
 Iniciar con Windows	Mit Windows starten
 Iniciar con el sistema	Mit dem System starten
@@ -217,9 +216,9 @@ La última vez no se pudo instalar. Inténtalo de nuevo.	Beim letzten Mal klappt
 Las encuentras en Ajustes.	Du findest sie in den Einstellungen.
 Las {} canciones ya están en {}	Alle {} Songs sind schon in {}
 Leyendo archivos: {} de {}	Dateien werden gelesen: {} von {}
-Lista	Playlist
-Lista de {}	Playlist von {}
-Lista nueva	Neue Playlist
+Playlist	Playlist
+Playlist de {}	Playlist von {}
+Playlist nueva	Neue Playlist
 Listo	Fertig
 Listo. Ya puedes volver a Fluify y cerrar esta pestaña.	Fertig. Du kannst zu Fluify zurückkehren und diesen Tab schließen.
 Lo que más escuchas, según Spotify	Was du am meisten hörst, laut Spotify
@@ -273,14 +272,14 @@ No se pudo iniciar sesión. Vuelve a Fluify para ver qué pasó.	Anmeldung fehlg
 No sigue nada	Nichts als Nächstes
 No sigue nada. Arrastra canciones hasta aquí.	Nichts als Nächstes. Ziehe Songs hierher.
 No suena nada	Nichts läuft
-Nombre de la lista	Name der Playlist
+Nombre de la playlist	Name der Playlist
 Novedades	Neuheiten
-Nueva lista	Neue Playlist
+Nueva playlist	Neue Playlist
 Ocultar	Ausblenden
 Ondas con la música	Wellen zur Musik
 Opciones	Optionen
 Otro programa está usando el puerto 8989. Ciérralo e inténtalo de nuevo.	Ein anderes Programm nutzt Port 8989. Schließe es und versuche es noch einmal.
-Para crear, cambiar o borrar listas, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	Um Playlists zu erstellen, zu ändern oder zu löschen, musst du einmal im Browser zustimmen. Danach erledigt Fluify den Rest.
+Para crear, cambiar o borrar playlists, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	Um Playlists zu erstellen, zu ändern oder zu löschen, musst du einmal im Browser zustimmen. Danach erledigt Fluify den Rest.
 Para mostrar las novedades de los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	Für Neuheiten von Künstlern, denen du folgst, verlangt Spotify eine Berechtigung, die Fluify bisher nicht nutzte.
 Para mostrar lo que más escuchas y los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	Für deine Top-Musik und die Künstler, denen du folgst, verlangt Spotify eine Berechtigung, die Fluify bisher nicht nutzte.
 Para mostrar lo que más escuchas, Spotify pide un permiso que Fluify antes no usaba. Toca el botón, acepta en el navegador y vuelve.	Für deine Top-Musik verlangt Spotify eine Berechtigung, die Fluify bisher nicht nutzte. Drücke den Knopf, stimme im Browser zu und komm zurück.
@@ -305,7 +304,7 @@ Quitando los accesos directos	Verknüpfungen werden entfernt
 Quitar	Entfernen
 Quitar de Me gusta	Aus Lieblingssongs entfernen
 Quitar de Tu música	Aus Deine Musik entfernen
-Quitar de esta lista	Aus dieser Playlist entfernen
+Quitar de esta playlist	Aus dieser Playlist entfernen
 Quitar de la fila	Aus Warteschlange entfernen
 Quitar de tu biblioteca	Aus deiner Bibliothek entfernen
 Qué cambió en Fluify	Neu in Fluify
@@ -331,7 +330,7 @@ Se agregó una canción a Tu música	Ein Song zu Deine Musik hinzugefügt
 Se cambia con uno de los temas de vidrio.	Geht mit einem der Glas-Themen.
 Se cortó la conexión con Soloist.	Die Verbindung zu Soloist ist abgebrochen.
 Se instala sola cuando cierres Fluify.	Sie installiert sich, wenn du Fluify schließt.
-Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar listas borradas desde la página de tu cuenta.	Sie verschwindet auf allen Geräten aus deiner Bibliothek. Wer ihr sonst folgt, behält sie. Gelöschte Playlists kannst du auf deiner Spotify-Kontoseite wiederherstellen.
+Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar playlists borradas desde la página de tu cuenta.	Sie verschwindet auf allen Geräten aus deiner Bibliothek. Wer ihr sonst folgt, behält sie. Gelöschte Playlists kannst du auf deiner Spotify-Kontoseite wiederherstellen.
 Seis meses	Sechs Monate
 Sencillo	Single
 Sencillo de {}	Single von {}
@@ -345,8 +344,8 @@ Soloist no respondió al arrancar.	Soloist hat beim Start nicht geantwortet.
 Soloist se cerró sin decir por qué.	Soloist hat sich ohne Angabe von Gründen geschlossen.
 Soloist ya está instalado. Si venció, descarga la versión nueva.	Soloist ist schon installiert. Falls es abgelaufen ist, lade die neue Version herunter.
 Sonido	Ton
-Spotify no deja ver las canciones de esta lista desde otras apps, pero puedes escucharla con Reproducir.	Spotify zeigt anderen Apps die Songs dieser Playlist nicht, aber mit Abspielen kannst du sie hören.
-Spotify no devolvió la lista nueva.	Spotify hat die neue Playlist nicht zurückgegeben.
+Spotify no deja ver las canciones de esta playlist desde otras apps, pero puedes escucharla con Reproducir.	Spotify zeigt anderen Apps die Songs dieser Playlist nicht, aber mit Abspielen kannst du sie hören.
+Spotify no devolvió la playlist nueva.	Spotify hat die neue Playlist nicht zurückgegeben.
 Spotify no lo permite: {}	Spotify erlaubt das nicht: {}
 Spotify no reconoce ese Client ID. Cópialo de nuevo desde tu panel.	Spotify kennt diese Client ID nicht. Kopiere sie noch einmal aus deinem Dashboard.
 Spotify no ve el reproductor de esta PC.	Spotify sieht den Player dieses PCs nicht.
@@ -354,7 +353,7 @@ Spotify no ve el reproductor.	Spotify sieht den Player nicht.
 Spotify pide renovarlo cada 90 días. Descárgalo ahora y no te quedarás sin música.	Spotify verlangt alle 90 Tage eine Erneuerung. Lade ihn jetzt herunter, damit die Musik weiterläuft.
 Spotify respondió con un error ({}): {}	Spotify meldet einen Fehler ({}): {}
 Spotify respondió: {}	Antwort von Spotify: {}
-Suelta en una lista	Auf eine Playlist ziehen
+Suelta en una playlist	Auf eine Playlist ziehen
 Suena ahí	Läuft dort
 Suena aquí	Läuft hier
 Tamaño de la interfaz	Größe der Oberfläche
@@ -379,8 +378,8 @@ Tu música suena aparte: Spotify no permite mezclarla en su fila.	Deine Musik l�
 Tu música suena solo en esta PC.	Deine Musik läuft nur auf diesem PC.
 Tu perfil	Dein Profil
 Tu perfil de Spotify	Dein Spotify-Profil
-Tus listas	Deine Playlists
-Tus listas y tu música siguen en Spotify.	Deine Playlists und deine Musik bleiben bei Spotify.
+Tus playlists	Deine Playlists
+Tus playlists y tu música siguen en Spotify.	Deine Playlists und deine Musik bleiben bei Spotify.
 Un año	Ein Jahr
 Una canción	Ein Song
 Una canción quedó en Me gusta	Ein Song ist in den Lieblingssongs
@@ -409,7 +408,7 @@ Ya encontré Soloist en tu PC.	Soloist wurde auf deinem PC gefunden.
 Ya encontré la versión nueva en tu PC.	Die neue Version wurde auf deinem PC gefunden.
 Ya estaban en Me gusta	Waren schon in den Lieblingssongs
 Ya está 1 de {}	1 von {} schon enthalten
-Ya está en esta lista	Schon in dieser Playlist
+Ya está en esta playlist	Schon in dieser Playlist
 Ya están todas	Alle schon enthalten
 Ya están {} de {}	{} von {} schon enthalten
 Ya puedes escuchar	Du kannst loshören
@@ -527,13 +526,13 @@ Bajar el volumen	Leiser
 Mostrar u ocultar la barra	Leiste ein- oder ausblenden
 Anterior	Zurück
 Agregada	Hinzugefügt
-Ordenar listas por	Playlists sortieren nach
+Ordenar playlists por	Playlists sortieren nach
 Nombre	Name
 Escuchadas recientemente	Zuletzt gehört
 Orden personalizado	Eigene Reihenfolge
-Para mover las listas, elige el orden personalizado.	Um Playlists zu verschieben, wähle die eigene Reihenfolge.
+Para mover las playlists, elige el orden personalizado.	Um Playlists zu verschieben, wähle die eigene Reihenfolge.
 Adelante	Vorwärts
-Ordenar listas	Playlists sortieren
+Ordenar playlists	Playlists sortieren
 Ver cuánto dura	Länge anzeigen
 Ver cuánto falta	Restzeit anzeigen
 Hoy	Heute
@@ -543,3 +542,92 @@ Ayer	Gestern
 {} min	{} Min.
 ¡Feliz Navidad!	Frohe Weihnachten!
 Que no falte la música.	Möge die Musik nie fehlen.
+Acústica	Akustisch
+Agudos	Höhen
+Buscar aquí	Hier suchen
+Ecualizador	Equalizer
+Electrónica	Elektronisch
+General	Allgemein
+Graves	Bass
+Plano	Neutral
+Reducir animaciones	Animationen reduzieren
+Spotify solo deja agregar canciones a {} desde su app	Spotify lässt Songs zu {} nur in der eigenen App hinzufügen
+Voces	Stimmen
+Explorar	Entdecken
+Géneros y momentos	Genres und Stimmungen
+Playlists	Playlists
+Lo nuevo del año	Neu in diesem Jahr
+Pop	Pop
+Latina	Latin
+Reggaetón	Reggaeton
+Rock	Rock
+Hip hop	Hip-Hop
+Cumbia	Cumbia
+Fiesta	Party
+Rock en español	Spanischer Rock
+Trap	Trap
+Indie	Indie
+Entrenar	Training
+K-pop	K-Pop
+Anime	Anime
+Relajarse	Entspannen
+R&B	R&B
+Metal	Metal
+Videojuegos	Gaming
+Salsa y bachata	Salsa und Bachata
+Folclore	Folklore
+Concentrarse	Konzentration
+Jazz	Jazz
+Clásica	Klassik
+En la ruta	Unterwegs
+Dormir	Schlafen
+Romántica	Romantik
+Navidad	Weihnachten
+Álbumes	Alben
+Rock alternativo	Alternative
+Hard rock	Hard rock
+Punk	Punk
+Grunge	Grunge
+House	House
+Techno	Techno
+Trance	Trance
+Drum and bass	Drum and bass
+Dubstep	Dubstep
+Phonk	Phonk
+Lo-fi	Lo-fi
+Soul	Soul
+Funk	Funk
+Disco	Disco
+Blues	Blues
+Country	Country
+Folk	Folk
+Reggae	Reggae
+Ska	Ska
+J-pop	J-Pop
+Afrobeats	Afrobeats
+Cuarteto	Cuarteto
+Tango	Tango
+Merengue	Merengue
+Vallenato	Vallenato
+Bolero	Bolero
+Regional mexicana	Mexikanische Musik
+Corridos	Corridos
+Flamenco	Flamenco
+Brasileña	Brasilianisch
+Cristiana	Christlich
+Gospel	Gospel
+Bandas sonoras	Soundtracks
+Infantil	Kinder
+Años 2000	2000er
+Años 90	90er
+Años 80	80er
+Años 70	70er
+Años 60	60er
+Cocinar	Kochen
+Correr	Laufen
+Tristes	Traurig
+Acústicas	Akustisch
+Karaoke	Karaoke
+Géneros	Genres
+Momentos	Stimmungen
+Épocas	Epochen

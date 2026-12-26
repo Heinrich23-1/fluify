@@ -155,13 +155,14 @@ impl Win {
         let (w, h) = self.gpu.size;
         let s = self.ui.scale;
         self.ui.begin(w as f32 / s, h as f32 / s, dt);
-        self.ui.still = self.app.game.on;
+        self.ui.still = self.app.game.on || self.app.account.calm;
+        self.ui.calm = self.app.account.calm;
         self.ui.leaving.clone_from(&self.app.leaving);
         self.ui.settle(self.app.settled);
         self.ui.clear = 0.5 + self.app.account.glass as f32 / 100.;
         // La música propia suena desde Fluify, y la de Spotify desde Soloist.
         let from = if self.app.is_own_playing() { std::process::id() } else { self.app.now.pid };
-        medidor::follow(from, self.app.now.playing && self.app.away.is_none() && !self.app.account.waves_off && !self.app.game.on);
+        medidor::follow(from, self.app.now.playing && self.app.away.is_none() && !self.app.account.waves_off && !self.app.account.calm && !self.app.game.on);
         if self.app.game.on {
             juego::draw(&self.app, &mut self.ui);
         } else if self.app.mini {
@@ -172,7 +173,7 @@ impl Win {
         }
         if let Some((since, from)) = self.reveal {
             let t = since.elapsed().as_secs_f32() / REVEAL;
-            if t < 1. {
+            if t < 1. && !self.app.account.calm {
                 let far = |a: f32, size: f32| a.max(size - a);
                 let most = far(from.0, self.ui.w).hypot(far(from.1, self.ui.h));
                 self.ui.old_theme(from, most * curve([0.6, 0., 0.2, 1.], t));
@@ -220,6 +221,7 @@ impl Win {
             1 => IDC_HAND,
             2 => IDC_IBEAM,
             3 => IDC_SIZENS,
+            4 => IDC_SIZEWE,
             _ => IDC_ARROW,
         };
         // SAFETY: cursores que trae Windows.
@@ -242,6 +244,7 @@ impl Win {
             Slide::Seek => {}
             Slide::Volume => self.app.volume(across, last),
             Slide::Fade => self.app.fade_to(across, last),
+            Slide::Band(i) => self.app.band_to(i, 1. - (y - area.y - crate::ajustes::EDGE) / (area.h - 2. * crate::ajustes::EDGE), last),
             Slide::Glass => self.app.adjust(false, across, last),
             Slide::Size => {
                 self.app.adjust(true, across, last);
@@ -250,6 +253,7 @@ impl Win {
                     let _ = self.resize(w, h);
                 }
             }
+            Slide::Column { nth, from, free, dated } => self.app.widen(nth, x - from, free, dated, last),
             Slide::Scroll(id) => self.ui.drag_scroll(id, (y - area.y) / area.h),
         }
         self.dirty = true;
@@ -1209,7 +1213,7 @@ pub fn run(quiet: bool) -> Result<()> {
                     return Duration::from_millis(500);
                 }
                 // Lo que se mueve por adorno alcanza con veinte cuadros por segundo.
-                let slow = Duration::from_millis(if win.ui.quick { 33 } else if win.ui.idle { 50 } else if win.app.game.on { 1000 } else { 500 });
+                let slow = Duration::from_millis(if win.ui.calm && win.ui.idle && !win.app.game.on { 250 } else if win.ui.quick { 33 } else if win.ui.idle { 50 } else if win.app.game.on { 1000 } else { 500 });
                 let playing = win.app.now.playing || win.app.ambient.is_some();
                 if win.dirty || win.ui.moving || ((win.ui.idle || playing) && beat.elapsed() >= slow) {
                     beat = Instant::now();

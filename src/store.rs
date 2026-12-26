@@ -60,7 +60,19 @@ pub struct Account {
     pub played: Vec<(String, i64)>,
     /// Mostrar cuánto falta en vez de cuánto dura.
     pub remain: bool,
+    /// Menos animaciones y menos cuadros por segundo.
+    pub calm: bool,
+    /// El ecualizador, y cuántos decibeles lleva cada banda.
+    pub eq: bool,
+    pub bands: [i8; 6],
+    /// Ancho del título y de la fecha en las listas, en diezmilésimos del lugar. Cero, el de siempre.
+    pub widths: [u16; 2],
+    /// Playlists de otras personas donde esta cuenta también agrega canciones.
+    pub joint: Vec<String>,
 }
+
+/// Lo más que sube o baja una banda, en decibeles.
+pub const BAND: i8 = 12;
 
 pub fn data_dir() -> PathBuf {
     let set = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
@@ -126,9 +138,14 @@ impl Account {
             searched: list("searched"),
             pins: list("pins"),
             order: list("order"),
+            joint: list("joint"),
             sorting: v["sorting"].as_u64().unwrap_or(0).min(2) as u8,
             played: v["played"].as_array().into_iter().flatten().filter_map(|p| Some((p[0].as_str()?.to_owned(), p[1].as_i64()?))).collect(),
             remain: v["remain"].as_bool().unwrap_or(false),
+            calm: v["calm"].as_bool().unwrap_or(false),
+            eq: v["eq"].as_bool().unwrap_or(false),
+            bands: std::array::from_fn(|i| v["bands"][i].as_i64().unwrap_or(0).clamp(-i64::from(BAND), i64::from(BAND)) as i8),
+            widths: std::array::from_fn(|i| v["widths"][i].as_u64().unwrap_or(0).min(10_000) as u16),
         })
     }
 
@@ -165,6 +182,11 @@ impl Account {
             "sorting": self.sorting,
             "played": self.played,
             "remain": self.remain,
+            "calm": self.calm,
+            "eq": self.eq,
+            "bands": self.bands,
+            "widths": self.widths,
+            "joint": self.joint,
         })
         .to_string()
         .into_bytes()
@@ -232,6 +254,11 @@ mod tests {
             sorting: 2,
             played: vec![("a".into(), 5)],
             remain: true,
+            calm: true,
+            eq: true,
+            bands: [-12, 0, 3, 0, 0, 12],
+            widths: [4200, 1500],
+            joint: vec!["c".into()],
         };
         assert_eq!(Account::parse(&a.encode()), Some(a));
         assert_eq!(Account::parse(b"basura"), None);

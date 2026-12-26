@@ -20,34 +20,38 @@ Fluify dibuja su propia interfaz con Direct3D 11 en Windows y OpenGL en Linux, s
 - **En seis idiomas:** español, inglés, portugués, francés, italiano y alemán. Usa el del sistema, y se cambia en Ajustes.
 - **Tu música:** agrega archivos MP3, M4A, FLAC, WAV u OGG que tengas en la PC y cámbiales la carátula. Suenan aparte de Spotify, con su propia fila, porque sus reglas no permiten mezclarlos.
 - **Crossfade** entre canciones, de 1 a 12 segundos. Lo hace el reproductor de Spotify.
-- **Listas a tu manera:** fija arriba las que más usas y arrástralas para cambiarles el lugar. Ese orden queda en tu PC.
-- **Buscar en una lista** por canción, artista o álbum, sin importar los acentos.
+- **Ecualizador:** seis bandas y siete sonidos ya armados, para lo que suena de Spotify en esta PC. Se abre con el botón que está cerca del volumen. Usa el del reproductor de Spotify.
+- **Playlists a tu manera:** fija arriba las que más usas y arrástralas para cambiarles el lugar. Ese orden queda en tu PC.
+- **Buscar en una playlist** por canción, artista o álbum, sin importar los acentos.
 - **Historial del buscador**, guardado solo en tu PC, que puedes borrar.
 - **Animación de inicio** con sonido, que se puede apagar.
 - **Tres distribuciones:** Riel, Bloques y Escenario.
 - **Cuatro temas:** negro, blanco, vidrio negro y vidrio blanco, con transparencia y tamaño ajustables.
 - **Vista grande** con la portada animada.
-- **Arrastrar canciones:** para ordenar una lista o soltarlas en otra. También desde la portada de lo que suena y desde el buscador, incluso álbumes y listas enteros. Con `Ctrl` o `Mayús` eliges varias.
+- **Arrastrar canciones:** para ordenar una playlist o soltarlas en otra. También desde la portada de lo que suena y desde el buscador, incluso álbumes y playlists enteros. Con `Ctrl` o `Mayús` eliges varias.
 - **Fila de reproducción a la vista:** un panel con todo lo que sigue. Se ordena arrastrando, y ahí mismo agregas o quitas canciones.
 - **Deshacer:** al quitar canciones, un aviso deja volver atrás durante unos segundos.
-- **Sin repetidas:** al agregar una canción, cada lista muestra si ya está.
-- **Cambiar de dispositivo:** pasa la música al teléfono, a un parlante o de vuelta a la PC.
+- **Sin repetidas:** al agregar una canción, cada playlist muestra si ya está.
+- **Cambiar de dispositivo:** muestra dónde está sonando y pasa la música al teléfono, a un parlante o de vuelta a la PC.
+- **Explorar:** tarjetas de géneros y momentos, con playlists, álbumes y canciones que salen del buscador de Spotify.
 - **Novedades** de los artistas que sigues, juntas en una página.
 - **Página de cada artista:** sus discos y sencillos, desde cuándo publica, lo último que sacó, sus canciones y su biografía, traída de Wikipedia.
 - **Seguir artistas y guardar álbumes** desde su página o con clic derecho.
 - **Panel multimedia del sistema:** la canción, su portada y los botones, junto al volumen de Windows y en su pantalla de bloqueo. En Linux funciona con los escritorios que usan MPRIS, como GNOME y KDE.
-- **Letras:** en la portada grande, siguen la canción renglón por renglón. Un clic en un renglón te lleva a ese momento. Vienen de [LRCLIB](https://lrclib.net) y se apagan en Sonido.
+- **Letras:** en la portada grande, siguen la canción palabra por palabra. Si LRCLIB no tiene el tiempo de cada una, Fluify lo calcula con el del renglón. Un clic en un renglón te lleva a ese momento. Vienen de [LRCLIB](https://lrclib.net) y se apagan en Sonido.
 - **Cómoda de usar:** el nombre de cada artista y álbum lleva a su página, los íconos explican qué hacen, la rueda del mouse apretada desplaza rápido y la barra lateral de Riel queda abierta, angosta o automática.
-- **Menú en cada canción:** agregarla a una lista, crear una lista nueva, quitarla, sumarla a la fila, darle Me gusta, ir al artista o al álbum y copiar el enlace.
-- **Tus listas:** crear, cambiar el nombre o la imagen y borrar, con el botón "Nueva lista" y clic derecho sobre cada una. Las fotos se recortan y achican solas, con vista previa. Al borrar una lista, tiembla y se esfuma.
-- **Orden a tu gusto:** clic en Título, Álbum, Agregada o el reloj ordena las canciones, y tus listas van por nombre, por escuchadas recientemente o en tu orden. Cada lista muestra cuánto dura y cuándo agregaste cada canción.
-- **Tu perfil de Spotify:** nombre, foto, listas, lo que más escuchas y los artistas que sigues. Para editarlo te lleva a Spotify, porque no deja hacerlo desde otras apps.
+- **Menú en cada canción:** agregarla a una playlist, crear una nueva, quitarla, sumarla a la fila, darle Me gusta, ir al artista o al álbum y copiar el enlace.
+- **Tus playlists:** crear, cambiar el nombre o la imagen y borrar, con el botón "Nueva playlist" y clic derecho sobre cada una. Las fotos se recortan y achican solas, con vista previa. Al borrar una playlist, tiembla y se esfuma.
+- **Playlists compartidas:** agrega canciones a las colaborativas y a las de otras personas donde ya participas, si Spotify lo permite.
+- **Orden a tu gusto:** arrastra la línea entre las columnas para cambiar su ancho; clic en Título, Álbum, Agregada o el reloj ordena las canciones, y tus playlists van por nombre, por escuchadas recientemente o en tu orden. Cada playlist muestra cuánto dura y cuándo agregaste cada canción.
+- **Tu perfil de Spotify:** nombre, foto, playlists, lo que más escuchas y los artistas que sigues. Para editarlo te lleva a Spotify, porque no deja hacerlo desde otras apps.
 - **Aleatorio propio**, que no repite artista dos veces seguidas mientras pueda evitarlo.
 - **Estadísticas de Spotify:** tus canciones y artistas más escuchados.
 - **Modo juego:** una barra chica con atajos de teclado, que aparece sola al abrir un juego.
 - **Mini reproductor** siempre a la vista y **modo ambiente** a pantalla completa, con la hora, lo que suena y lo que sigue.
 - **Adornos de Navidad y Año Nuevo** en sus fechas, con el cambio de año animado a la medianoche. Se quitan en Apariencia.
 - **Inicio con el sistema**, opcional, y retomar lo último que sonó.
+- **Reducir animaciones**, para que gaste menos.
 - **Ondas que siguen la música** en la barra de la canción, en prueba.
 - **Se actualiza sola:** al abrir busca una versión nueva y la instala. Se puede apagar en Ajustes. Después te cuenta qué cambió.
 - **Aviso** unos días antes de que venza el reproductor de Spotify.
@@ -108,12 +112,12 @@ Para quitarlo, ábrelo una vez con `--quitar-del-menu` y borra el archivo. Tu se
 | Atajo | Qué hace |
 | --- | --- |
 | `Ctrl` + `K` | Buscar |
-| `Ctrl` + `F` | Buscar en la lista abierta |
+| `Ctrl` + `F` | Buscar en la playlist abierta |
 | `Ctrl` + `J` | Abrir o cerrar la fila de reproducción |
 | `Ctrl` + `Z` | Deshacer lo último que quitaste, mientras se ve el aviso |
 | `Espacio` | Reproducir o pausar |
 | `Ctrl` o `Mayús` + clic | Elegir varias canciones |
-| `Ctrl` + `A` | Elegir todas las de la lista |
+| `Ctrl` + `A` | Elegir todas las de la playlist |
 | `Ctrl` + `→` o `←` | Canción siguiente o anterior |
 | `Ctrl` + `M` | Silenciar o devolver el volumen |
 | `F11` | Pantalla completa |
@@ -187,12 +191,13 @@ Las pruebas se corren con `cargo test`.
 
 ## Publicar una versión
 
-1. Cambia `version` en `Cargo.toml`, anota los cambios en `CAMBIOS.md` y en `idiomas/cambios-*.md` y compila. Fluify muestra esas notas después de actualizarse.
-2. Copia el `.exe` con el nombre `Fluify-X.Y.Z-instalador.exe`.
-3. Arma el AppImage con el nombre `Fluify-X.Y.Z-x86_64.AppImage`.
-4. Crea una Release con la etiqueta `vX.Y.Z` y adjunta los dos archivos.
+1. Cambia `version` en `Cargo.toml` y anota los cambios en `CAMBIOS.md` y en `idiomas/cambios-*.md`. Fluify muestra esas notas después de actualizarse.
+2. Sube los cambios a `main`.
+3. En GitHub, abre **Actions**, elige **Publicar versión** y toca **Run workflow**.
 
-Las copias instaladas la encuentran solas. El número de la etiqueta tiene que ser el mismo que el de `Cargo.toml`, y los nombres tienen que terminar en `-instalador.exe` y en `.AppImage`. Si haces un fork, cambia `REPOSITORY` en `src/actualizar.rs`.
+GitHub corre las pruebas, compila los dos archivos, certifica que salieron de este código y publica la Release con las notas de `CAMBIOS.md`. Los pasos están en `.github/workflows/publicar.yml`. Para comprobar un archivo descargado: `gh attestation verify ARCHIVO --repo Heinrich23-1/fluify`.
+
+Las copias instaladas la encuentran solas. El número de la etiqueta tiene que ser el mismo que el de `Cargo.toml`, y los nombres tienen que terminar en `-instalador.exe` y en `.AppImage`. Si publicas a mano, respeta esos nombres. Si haces un fork, cambia `REPOSITORY` en `src/actualizar.rs`.
 
 ## Cómo está armado
 
@@ -200,23 +205,25 @@ Las copias instaladas la encuentran solas. El número de la etiqueta tiene que s
 | --- | --- |
 | `src/window.rs`, `src/gpu.rs` | Ventana de Windows y dibujo con Direct3D 11 |
 | `src/linux/` | Lo mismo para Linux: ventana, dibujo con OpenGL, texto, sonido, modo juego, panel multimedia y actualización |
+| `.github/workflows/` | Compilación y publicación en GitHub |
 | `empaque/` | Ícono, acceso y armado del AppImage |
 | `src/ui.rs`, `src/text.rs` | Interfaz y texto |
 | `src/view.rs`, `src/bloques.rs`, `src/escenario.rs` | Las pantallas y las tres distribuciones |
 | `src/api.rs`, `src/login.rs` | Web API de Spotify e inicio de sesión con PKCE |
 | `src/player.rs` | Conexión con Soloist |
 | `src/musica.rs`, `src/archivos.rs`, `src/tocador.rs`, `src/propias.rs` | Tu música: lista, lectura de archivos y sonido |
-| `src/fundido.rs`, `src/inicio.rs` | Transición entre canciones y animación de inicio |
-| `src/orden.rs`, `src/busca.rs` | Listas fijadas, su orden, y buscar en una lista |
+| `src/fundido.rs`, `src/inicio.rs` | Transición entre canciones, ecualizador y animación de inicio |
+| `src/ajustes.rs`, `src/columnas.rs` | Ajustes y columnas de las canciones |
+| `src/orden.rs`, `src/busca.rs` | Playlists fijadas, su orden, y buscar en una |
 | `src/idioma.rs`, `idiomas/` | Textos en otros idiomas. Las pruebas avisan si falta traducir alguno |
 | `src/reserva.rs` | Lo que Spotify ya contestó de un artista, por un día |
 | `src/biografia.rs` | Biografía de los artistas, desde Wikidata y Wikipedia |
 | `src/letras.rs` | Letras de las canciones, desde LRCLIB |
 | `src/gemelas.rs` | Duración real de lo que suena, y qué copia de la canción se eligió |
 | `src/panel.rs` | Panel multimedia de Windows |
-| `src/foto.rs` | Recorte de las imágenes para las listas |
-| `src/arrastre.rs`, `src/dispositivos.rs`, `src/novedades.rs` | Arrastrar canciones, cambiar de dispositivo y Novedades |
-| `src/fila.rs`, `src/repetidas.rs` | Fila de reproducción, deshacer y canciones que ya están en una lista |
+| `src/foto.rs` | Recorte de las imágenes para las playlists |
+| `src/arrastre.rs`, `src/dispositivos.rs`, `src/novedades.rs`, `src/explorar.rs` | Arrastrar canciones, cambiar de dispositivo, Novedades y Explorar |
+| `src/fila.rs`, `src/repetidas.rs` | Fila de reproducción, deshacer y canciones que ya están en una playlist |
 | `src/instalador.rs`, `src/actualizar.rs` | Instalador y versiones nuevas |
 | `CAMBIOS.md`, `src/cambios.rs` | Notas de cada versión y la ventana que las muestra |
 | `src/store.rs` | Lo que se guarda. En Windows, cifrado |
@@ -244,6 +251,7 @@ Fluify draws its own interface with Direct3D 11 on Windows and OpenGL on Linux, 
 
 - **Your own music:** add MP3, M4A, FLAC, WAV or OGG files from your PC and change their cover. They play apart from Spotify, with their own queue, because its rules do not allow mixing them.
 - **Crossfade** between songs, from 1 to 12 seconds, done by Spotify's player.
+- **Equalizer:** six bands and seven ready-made sounds, for what Spotify plays on this PC. It opens with the button near the volume. It uses the one in Spotify's player.
 - **Playlists your way:** pin the ones you use most and drag them to reorder. That order stays on your PC.
 - **Search in a playlist** by song, artist or album.
 - **Search history**, stored only on your PC, which you can clear.
@@ -255,16 +263,18 @@ Fluify draws its own interface with Direct3D 11 on Windows and OpenGL on Linux, 
 - **Queue panel:** see everything that plays next, drag to reorder it, and add or remove songs.
 - **Undo:** after removing songs, a notice lets you bring them back for a few seconds.
 - **No duplicates:** when adding a song, each playlist shows whether it is already there.
-- **Switch devices:** move the music to your phone, a speaker or back to the PC.
+- **Switch devices:** see where the music is playing and move it to your phone, a speaker or back to the PC.
+- **Browse:** cards for genres and moods, with playlists, albums and songs that come from Spotify's search.
 - **New releases** from the artists you follow, on one page.
 - **Artist pages:** albums and singles, first release year, latest release, songs and their biography, from Wikipedia.
 - **Follow artists and save albums** from their page or with a right click.
 - **System media panel:** the song, its cover and the buttons, next to the Windows volume and on its lock screen. On Linux it works with desktops that use MPRIS, such as GNOME and KDE.
-- **Lyrics:** in the big cover view, they follow the song line by line. Click a line to jump to it. They come from [LRCLIB](https://lrclib.net) and can be turned off in Sound.
+- **Lyrics:** in the big cover view, they follow the song word by word. When LRCLIB has no time for each word, Fluify works it out from the line. Click a line to jump to it. They come from [LRCLIB](https://lrclib.net) and can be turned off in Sound.
 - **Easy to use:** every artist and album name opens its page, icons explain what they do, pressing the mouse wheel scrolls fast, and the Rail sidebar can stay open, narrow or automatic.
 - **Song menu:** add to a playlist, create a playlist, remove from a playlist, add to the queue, like, go to the artist or album, and copy the link.
 - **Your playlists:** create, rename and delete them or change their image, with the "New playlist" button and by right-clicking each one. Photos are cropped and resized for you, with a preview. A deleted playlist shakes and fades away.
-- **Sorted your way:** click Title, Album, Added or the clock to sort the songs, and order your playlists by name, recently played or your own order. Every playlist shows its total length and when you added each song.
+- **Shared playlists:** add songs to collaborative ones and to other people's playlists you already take part in, when Spotify allows it.
+- **Sorted your way:** drag the line between columns to change their width, click Title, Album, Added or the clock to sort the songs, and order your playlists by name, recently played or your own order. Every playlist shows its total length and when you added each song.
 - **Your Spotify profile:** name, photo, playlists, top artists and songs, and the artists you follow. To edit it, Fluify opens Spotify, which does not allow other apps to do it.
 - **Its own shuffle**, which avoids playing the same artist twice in a row when it can.
 - **Spotify stats:** your top tracks and artists.
@@ -272,6 +282,7 @@ Fluify draws its own interface with Direct3D 11 on Windows and OpenGL on Linux, 
 - **Mini player** that stays on top, and a full-screen **ambient mode** with the time, the current song and the next one.
 - **Christmas and New Year decorations** in season, with an animated year change at midnight. Turn them off in Appearance.
 - **Optional start with the system**, and resuming the last thing you played.
+- **Reduce animations**, to use less.
 - **Waves that follow the music**, experimental.
 - **Automatic updates:** it looks for a new version when it opens and installs it. You can turn this off in **Settings**. Afterwards it shows what changed.
 - **A reminder** a few days before Spotify's player expires.
@@ -355,7 +366,7 @@ cargo build --release --target x86_64-pc-windows-gnu
 
 On Windows, `cargo build --release` needs the Visual Studio C++ tools and the Windows SDK. This has not been tested yet. If you share a build, note that Rust leaves paths from your PC inside the `.exe`, which may include your username.
 
-The installer is the same program: if the file name contains `instalador`, it opens as the installer. To publish a version, add its notes to `CAMBIOS.md` and to `idiomas/`, name the builds `Fluify-X.Y.Z-instalador.exe` and `Fluify-X.Y.Z-x86_64.AppImage`, and attach them to a Release tagged `vX.Y.Z`, with the same number as in `Cargo.toml`. If you fork the project, change `REPOSITORY` in `src/actualizar.rs`.
+The installer is the same program: if the file name contains `instalador`, it opens as the installer. To publish a version, add its notes to `CAMBIOS.md` and to `idiomas/`, change `version` in `Cargo.toml`, push to `main` and run **Publicar versión** from the **Actions** tab. GitHub runs the tests, builds both files, attests that they come from this code and publishes the Release. To check a downloaded file: `gh attestation verify FILE --repo Heinrich23-1/fluify`. If you fork the project, change `REPOSITORY` in `src/actualizar.rs`.
 
 ### License
 

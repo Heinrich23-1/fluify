@@ -1,6 +1,7 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
 mod actualizar;
+mod ajustes;
 mod ambiente;
 mod api;
 mod app;
@@ -15,6 +16,7 @@ mod columnas;
 mod covers;
 mod dispositivos;
 mod escenario;
+mod explorar;
 mod fiestas;
 mod fila;
 mod foto;

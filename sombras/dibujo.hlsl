@@ -122,6 +122,8 @@ float4 ps(Mid i) : SV_Target {
             else if (kind == 3) t = medium.SampleGrad(soft, at, gx, gy);
             else t = large.SampleGrad(soft, at, gx, gy);
             c = float4(t.rgb * i.g.y, i.c1.a);
+            // Una tira: las esquinas son las de la tarjeta entera, que viene en c2.
+            if (i.p.y > 0) in_ = saturate(.5 - edge(q, i.c2, i.p.x)) * saturate(.5 - edge(q, i.rect, 0));
             a *= in_;
         }
     }

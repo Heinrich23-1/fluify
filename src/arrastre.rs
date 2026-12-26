@@ -404,7 +404,7 @@ fn panel(app: &App, ui: &mut U, on: f32) {
         ui.block(r);
         // El panel tapa las filas de atrás: soltar en un hueco no hace nada.
         ui.target(r, Act::Nothing);
-        ui.write(r.x + 20., r.y + 31., tr("Suelta en una lista"), b(17.), th.tx, ANY);
+        ui.write(r.x + 20., r.y + 31., tr("Suelta en una playlist"), b(17.), th.tx, ANY);
         let body = rect(r.x + 8., r.y + 54., r.w - 16., r.h - 58.);
         ui.scroll(id("soltar en"), body, |ui, at| {
             let tracks = app.drag.as_ref().or(app.dropped.as_ref()).map_or(&[][..], |d| &d.tracks);
@@ -426,7 +426,7 @@ fn panel(app: &App, ui: &mut U, on: f32) {
             let art = spot(ui, 0, tr("Me gusta"), LIKES, Act::DropLiked);
             ui.fill(art, 8., th.g);
             ui.icon(HEART, art.center().0, art.center().1, 20., 0., th.on);
-            let art = spot(ui, 1, tr("Lista nueva"), "", Act::DropNew);
+            let art = spot(ui, 1, tr("Playlist nueva"), "", Act::DropNew);
             ui.fill(art, 8., th.s2);
             ui.icon(PLUS, art.center().0, art.center().1, 20., 1.9, th.tx);
             for (i, tile) in lists.iter().enumerate() {

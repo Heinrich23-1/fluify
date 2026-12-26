@@ -66,10 +66,10 @@ pub fn draw(app: &mut App, ui: &mut U) {
     let song = app.editable_song(&track.uri);
     let mut rows: Vec<(&'static str, f32, String, Act)> = vec![(ADD, 1.8, tr("Agregar a la fila").into(), done(Act::Enqueue(track.clone())))];
     if song {
-        rows.push((PLUS, 1.9, tr("Agregar a una lista").into(), Act::MenuLists));
+        rows.push((PLUS, 1.9, tr("Agregar a una playlist").into(), Act::MenuLists));
         if let Some((uri, name)) = &menu.remove {
             let edit = Edit::Remove { tracks: vec![track.clone()], list: uri.clone(), name: name.clone() };
-            rows.push((TRASH, 1.7, tr("Quitar de esta lista").into(), done(Act::Edit(edit))));
+            rows.push((TRASH, 1.7, tr("Quitar de esta playlist").into(), done(Act::Edit(edit))));
         }
         let liked = app.liked(&track.uri);
         let text = if liked { tr("Quitar de Me gusta") } else { tr("Guardar en Me gusta") };
@@ -114,13 +114,13 @@ fn many(app: &App, ui: &mut U, menu: &Menu, t: f32) {
     let mut rows: Vec<(&'static str, f32, &str, Act)> = vec![(ADD, 1.8, tr("Agregar a la fila"), done(Act::EnqueueAll(all.clone())))];
     let own = all.iter().any(|t| is_own(&t.uri));
     if !own {
-        rows.push((PLUS, 1.9, tr("Agregar a una lista"), Act::MenuLists));
+        rows.push((PLUS, 1.9, tr("Agregar a una playlist"), Act::MenuLists));
     } else if all.iter().all(|t| is_own(&t.uri)) {
         rows.push((TRASH, 1.7, tr("Quitar de Tu música"), done(Act::OwnRemove(all.clone()))));
     }
     if let Some((uri, name)) = &menu.remove {
         let edit = Edit::Remove { tracks: all.clone(), list: uri.clone(), name: name.clone() };
-        rows.push((TRASH, 1.7, tr("Quitar de esta lista"), done(Act::Edit(edit))));
+        rows.push((TRASH, 1.7, tr("Quitar de esta playlist"), done(Act::Edit(edit))));
     }
     // Si ya están todas, lo que falta es poder sacarlas.
     let liked = all.iter().all(|t| app.liked(&t.uri));
@@ -159,7 +159,7 @@ fn list_menu(app: &App, ui: &mut U) {
     }
     if app.library.lists.iter().any(|l| l.uri == tile.uri) {
         rows.insert(1, (crate::orden::PIN, 1.7, crate::orden::label(app, tile), done(Act::Pin(tile.clone()))));
-        rows.push((TRASH, 1.7, if own { tr("Borrar lista") } else { tr("Quitar de tu biblioteca") }, done(Act::Ask(Ask::Drop(tile.clone())))));
+        rows.push((TRASH, 1.7, if own { tr("Borrar playlist") } else { tr("Quitar de tu biblioteca") }, done(Act::Ask(Ask::Drop(tile.clone())))));
     }
     rows.push((LINK, 1.8, tr("Copiar enlace"), done(Act::CopyLink(tile.uri.clone()))));
     let r = place(ui, menu.from, 80. + rows.len() as f32 * ROW);
@@ -179,8 +179,8 @@ fn list_menu(app: &App, ui: &mut U) {
 
 /// Botón con texto para crear una lista, con el borde derecho en `right`, y el de ordenarlas.
 pub fn new_list(app: &App, ui: &mut U, right: f32, y: f32) {
-    let w = ui.measure(tr("Nueva lista"), m(15.)) + 32.;
-    chip(ui, right - w, y - 19., tr("Nueva lista"), None, Act::Ask(Ask::New(Vec::new())));
+    let w = ui.measure(tr("Nueva playlist"), m(15.)) + 32.;
+    chip(ui, right - w, y - 19., tr("Nueva playlist"), None, Act::Ask(Ask::New(Vec::new())));
     crate::orden::button_at(app, ui, right - w - 26., y);
 }
 
@@ -245,16 +245,16 @@ pub fn ask(app: &App, ui: &mut U) {
     ui.hit(id("fuera cuadro"), all, Act::AskClose);
     ui.fill(all, 0., fade(rgba(if th.light { 0x00000050 } else { 0x000000a8 }), t));
     let (title, text, yes) = match ask {
-        Ask::New(_) => (tr("Nueva lista").to_owned(), "", tr("Crear lista")),
+        Ask::New(_) => (tr("Nueva playlist").to_owned(), "", tr("Crear playlist")),
         Ask::Rename(_) => (tr("Cambiar nombre").to_owned(), "", tr("Guardar")),
         Ask::Drop(tile) if app.own(tile) => (
             tf!("¿Borrar “{}”?", tile.name),
-            tr("Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar listas borradas desde la página de tu cuenta."),
-            tr("Borrar lista"),
+            tr("Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar playlists borradas desde la página de tu cuenta."),
+            tr("Borrar playlist"),
         ),
         Ask::Drop(tile) => (
             tf!("¿Quitar “{}”?", tile.name),
-            tr("Esta lista es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify."),
+            tr("Esta playlist es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify."),
             tr("Quitar"),
         ),
         Ask::Picture(..) => return,
@@ -268,7 +268,7 @@ pub fn ask(app: &App, ui: &mut U) {
         ui.block(r);
         ui.write(r.x + 32., r.y + 48., &title, b(23.), th.tx, r.w - 64.);
         if text.is_empty() {
-            box_field(app, ui, Field::List, rect(r.x + 32., r.y + 80., r.w - 64., 50.), tr("Nombre de la lista"));
+            box_field(app, ui, Field::List, rect(r.x + 32., r.y + 80., r.w - 64., 50.), tr("Nombre de la playlist"));
         }
         for (i, l) in lines.iter().enumerate() {
             ui.write(r.x + 32., r.y + 88. + i as f32 * 24., l, n(16.), th.t2, r.w - 60.);
@@ -301,7 +301,7 @@ fn picture(ui: &mut U, tile: &Tile, photo: &Photo, since: Instant) {
     ui.group(t, (0., (1. - t) * 16.), mix(0.97, 1., t), r.center(), |ui| {
         ui.float(r, 22., th.pop);
         ui.block(r);
-        ui.write(r.x + 32., r.y + 44., if is_own(&tile.uri) { tr("Carátula de la canción") } else { tr("Imagen de la lista") }, b(23.), th.tx, ANY);
+        ui.write(r.x + 32., r.y + 44., if is_own(&tile.uri) { tr("Carátula de la canción") } else { tr("Imagen de la playlist") }, b(23.), th.tx, ANY);
         let art = rect(r.center().0 - side / 2., r.y + 84., side, side);
         ui.cover(art, 12., &photo.url, 1);
         let mut y = art.bottom() + 24.;
@@ -347,11 +347,11 @@ fn lists(app: &App, ui: &mut U, menu: &Menu, t: f32) {
         ui.float(r, 16., th.pop);
         ui.block(r);
         button(ui, r.x + 28., r.y + 30., 36., BACK, 17., 1.8, th.tx, None, Act::MenuBack);
-        ui.write(r.x + 52., r.y + 30., tr("Agregar a una lista"), b(16.), th.tx, ANY);
+        ui.write(r.x + 52., r.y + 30., tr("Agregar a una playlist"), b(16.), th.tx, ANY);
         box_field(app, ui, Field::List, rect(r.x + 14., r.y + 58., r.w - 28., 44.), tr("Buscar, o nombre nuevo"));
         let body = rect(r.x + 8., r.y + 112., r.w - 16., shown * 52.);
         if count == 0 {
-            let text = if app.library_pending() { tr("Buscando tus listas…") } else { tr("Escribe un nombre para crear una.") };
+            let text = if app.library_pending() { tr("Buscando tus playlists…") } else { tr("Escribe un nombre para crear una.") };
             ui.write(body.x + 12., body.y + 24., text, n(14.), th.mu, body.w - 20.);
             return;
         }
@@ -395,7 +395,7 @@ pub fn permission(app: &App, ui: &mut U) {
         let text = if matches!(edit, Edit::Keep { .. }) {
             tr("Para seguir artistas desde Fluify, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.")
         } else {
-            tr("Para crear, cambiar o borrar listas, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.")
+            tr("Para crear, cambiar o borrar playlists, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.")
         };
         for (i, l) in ui.wrap(text, n(16.), r.w - 64., 4).iter().enumerate() {
             ui.write(r.x + 32., r.y + 88. + i as f32 * 24., l, n(16.), th.t2, r.w - 60.);
@@ -429,7 +429,33 @@ impl App {
     }
 
     pub fn can_edit(&self, list: &Tile) -> bool {
-        list.shared || self.own(list)
+        list.shared || self.own(list) || self.account.joint.contains(&list.uri)
+    }
+
+    /// Busca, de a una, las playlists de otras personas donde esta cuenta ya agregó canciones.
+    pub fn find_joint(&mut self) {
+        /// Cada una es un pedido: se miran las primeras, y las demás la próxima vez.
+        const EACH: usize = 20;
+        let Some(api) = self.api.clone().filter(|_| !self.profile.id.is_empty() && !self.sought_joint && !self.library_pending()) else { return };
+        self.sought_joint = true;
+        let me = self.profile.id.clone();
+        let of_others = self.library.lists.iter().filter(|l| !self.can_edit(l) && !l.owner.is_empty() && l.owner != "spotify");
+        let all: Vec<String> = of_others.map(|l| l.uri.clone()).take(EACH).collect();
+        std::thread::spawn(move || {
+            for uri in all {
+                if api.joint(&uri, &me).unwrap_or(false) {
+                    crate::app::post(move |app| app.note_joint(uri));
+                }
+                std::thread::sleep(std::time::Duration::from_millis(400));
+            }
+        });
+    }
+
+    fn note_joint(&mut self, uri: String) {
+        if !self.account.joint.contains(&uri) {
+            self.account.joint.push(uri);
+            self.save();
+        }
     }
 
     /// Las listas propias que coinciden con lo escrito.

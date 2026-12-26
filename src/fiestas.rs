@@ -102,6 +102,9 @@ pub fn dress(app: &App, ui: &mut U) {
 /// Lo que flota sobre la ventana. Se mueve solo mientras suena algo: en pausa la app vuelve a
 /// quedarse quieta.
 pub fn air(app: &App, ui: &mut U) {
+    if ui.calm {
+        return;
+    }
     snow(app, ui);
     bubbles(app, ui);
 }

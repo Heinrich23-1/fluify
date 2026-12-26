@@ -40,20 +40,58 @@ impl Room {
     }
 }
 
-/// Dónde va cada dato: comienzo del título, del álbum y de la fecha, y final.
-pub fn columns(area: Rect, room: Room) -> [f32; 4] {
-    let end = area.right() - 12.;
+/// Lo que ocupa la portada, que va con el título.
+const ART: f32 = 60.;
+
+/// Lo menos que puede medir cada columna.
+const LEAST: [f32; 3] = [110., 90., 100.];
+
+/// Dónde empieza y dónde termina cada columna: título (con su portada), álbum y cuándo se agregó.
+pub type Spots = [(f32, f32); 3];
+
+/// Dónde empieza el título y cuánto lugar hay para las tres, sin contar la portada.
+fn span(area: Rect) -> (f32, f32) {
     // En una fila angosta alcanza con el clic derecho.
-    let (left, right) = (area.x + 118., end - if area.w > 560. { 200. } else { 158. });
-    let at = |k: f32| left + (right - left) * k;
-    match room {
-        Room::Title => [left, right, right, right],
-        Room::Album => [left, at(0.58), right, right],
-        Room::Added => {
-            let date = right - (112f32).min((right - left) * 0.28);
-            [left, left + (date - left) * 0.58, date, right]
-        }
+    let (left, right) = (area.x + 58. + ART, area.right() - 12. - if area.w > 560. { 200. } else { 158. });
+    (left, right - left)
+}
+
+/// Cuánto miden el título, el álbum y la fecha. `chosen`: lo elegido, como se guarda en la cuenta.
+fn shares(free: f32, room: Room, chosen: [u16; 2]) -> [f32; 3] {
+    if room == Room::Title {
+        return [free, 0., 0.];
     }
+    let [title, date] = chosen.map(|c| (c > 0).then_some(f32::from(c) / 1e4));
+    let date = match (room, date) {
+        (Room::Added, Some(share)) => (free * share).clamp(LEAST[2], (free - LEAST[0] - LEAST[1]).max(LEAST[2])),
+        (Room::Added, None) => 112f32.min(free * 0.28),
+        _ => 0.,
+    };
+    let rest = free - date;
+    let title = (rest * title.unwrap_or(0.58)).clamp(LEAST[0].min(rest / 2.), (rest - LEAST[1]).max(rest / 2.));
+    [title, rest - title, date]
+}
+
+/// Lo que queda guardado al llevar el borde `nth` hasta `x`, contando desde donde empieza el título.
+fn widened(free: f32, room: Room, chosen: [u16; 2], nth: u8, x: f32) -> [u16; 2] {
+    let part = |a: f32, all: f32| (a / all.max(1.) * 1e4).round().clamp(1., 1e4) as u16;
+    let [title, _, date] = shares(free, room, chosen);
+    if nth == 0 {
+        // El álbum da o toma el lugar, y la fecha queda como estaba.
+        let rest = free - date;
+        let title = x.clamp(LEAST[0].min(rest / 2.), (rest - LEAST[1]).max(rest / 2.));
+        [part(title, rest), chosen[1]]
+    } else {
+        let date = (free - x).clamp(LEAST[2], (free - title - LEAST[1]).max(LEAST[2]));
+        [part(title, free - date), part(date, free)]
+    }
+}
+
+pub fn columns(app: &App, area: Rect, room: Room) -> Spots {
+    let (left, free) = span(area);
+    let [title, album, date] = shares(free, room, app.account.widths);
+    let (one, two) = (left + title, left + title + album);
+    [(left - ART, one), (one, two), (two, two + date)]
 }
 
 /// Los lugares de `rows` en el orden de esa columna. Lo que empata queda como estaba.
@@ -77,6 +115,15 @@ pub fn arrange(tracks: &[Track], rows: &mut [usize], (column, down): (Column, bo
 }
 
 impl App {
+    /// Lleva el borde `nth` de las columnas hasta `x`. Vale para todas las listas.
+    pub fn widen(&mut self, nth: u8, x: f32, free: f32, dated: bool, last: bool) {
+        let room = if dated { Room::Added } else { Room::Album };
+        self.account.widths = widened(free, room, self.account.widths, nth, x);
+        if last {
+            self.save();
+        }
+    }
+
     /// Cómo se llama lo que se está viendo, para recordar su orden.
     fn sorted_key(&self) -> String {
         format!("{:?}", self.view.place.source)
@@ -116,7 +163,7 @@ impl App {
 pub fn names(app: &App, ui: &mut U, x: f32, y: f32, w: f32, room: Room, heard: bool) -> f32 {
     let th = ui.theme;
     let area = rect(x, y, w, 34.);
-    let [left, second, third, _] = columns(area, room);
+    let [title, album, date] = columns(app, area, room);
     let (line, st) = (y + 14., n(14.));
     ui.label(x + 28., line, "#", st, th.mu, ANY, Align::Center);
     let can = app.searchable();
@@ -150,18 +197,38 @@ pub fn names(app: &App, ui: &mut U, x: f32, y: f32, w: f32, room: Room, heard: b
             ui.icon(if down { DOWN } else { UP }, spot, line, 14., 2.3, th.g);
         }
     };
-    name(ui, left, second, tr("Título"), Column::Title, can);
+
+    name(ui, title.0 + ART, title.1, tr("Título"), Column::Title, can);
     if heard && room != Room::Title {
-        ui.write(second, line, tr("Cuándo"), st, th.mu, ANY);
+        ui.write(album.0, line, tr("Cuándo"), st, th.mu, ANY);
     } else if room != Room::Title {
-        name(ui, second, third, tr("Álbum"), Column::Album, can);
+        name(ui, album.0, album.1, tr("Álbum"), Column::Album, can);
     }
     if room == Room::Added {
-        name(ui, third, area.right() - 80., tr("Agregada"), Column::Added, can);
+        name(ui, date.0, date.1 + 30., tr("Agregada"), Column::Added, can);
     }
     name(ui, 0., area.right() - 12., "", Column::Length, can);
     ui.line(rect(x + 8., y + 31., w - 16., 1.), th.ln);
+    if room != Room::Title {
+        edge(ui, area, room, 0, album.0);
+    }
+    if room == Room::Added {
+        edge(ui, area, room, 1, date.0);
+    }
     y + 40.
+}
+
+/// La línea entre dos columnas, que se arrastra para cambiarles el ancho. `x`: donde empieza la segunda.
+fn edge(ui: &mut U, area: Rect, room: Room, nth: u8, x: f32) {
+    let th = ui.theme;
+    let (from, free) = span(area);
+    let key = id(("borde de columna", nth));
+    // La línea va un poco antes del texto. El mouse la lleva a ella y no al texto.
+    let line = x - 15.;
+    let hot = ui.slider(key, rect(line - 6., area.y, 12., 30.), Slide::Column { nth, from: from - 15., free, dated: room == Room::Added });
+    let on = ui.ease(key, f32::from(u8::from(hot || ui.sliding(key))), 16.);
+    let tall = mix(16., 24., on);
+    ui.fill(rect(line - 0.5 - on * 0.5, area.y + 14. - tall / 2., 1. + on, tall), 0.5 + on * 0.5, blend(th.mu, th.g, on));
 }
 
 /// Cuándo se agregó una canción.
@@ -174,6 +241,37 @@ pub fn added(ui: &mut U, at: f32, y: f32, t: &Track, room: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn las_columnas_llenan_el_mismo_lugar() {
+        for free in [150., 340., 640., 1100.] {
+            for room in [Room::Title, Room::Album, Room::Added] {
+                for chosen in [[0, 0], [1, 1], [10_000, 10_000], [4200, 1500]] {
+                    let all = shares(free, room, chosen);
+                    assert!((all.iter().sum::<f32>() - free).abs() < 0.01 && all.iter().all(|w| *w >= 0.), "{free} {room:?} {chosen:?}: {all:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn el_borde_queda_donde_se_lo_lleva() {
+        let near = |a: f32, b: f32| assert!((a - b).abs() < 0.2, "{a} {b}");
+        let one = widened(640., Room::Added, [0, 0], 0, 200.);
+        let [title, album, date] = shares(640., Room::Added, one);
+        near(title, 200.);
+        near(date, 112.);
+        // El otro borde no mueve al título.
+        let two = widened(640., Room::Added, one, 1, title + album - 50.);
+        let after = shares(640., Room::Added, two);
+        near(after[0], 200.);
+        near(after[2], 162.);
+        // Ninguna desaparece aunque se lo lleve hasta el final.
+        for (nth, x) in [(0, -500.), (0, 5000.), (1, -500.), (1, 5000.)] {
+            let all = shares(640., Room::Added, widened(640., Room::Added, two, nth, x));
+            assert!(all.iter().zip(LEAST).all(|(w, least)| *w >= least - 0.2), "{all:?}");
+        }
+    }
 
     #[test]
     fn ordena_por_columna_y_los_empates_quedan_como_estaban() {

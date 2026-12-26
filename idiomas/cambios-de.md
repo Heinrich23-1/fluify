@@ -1,5 +1,17 @@
 # Neu in Fluify
 
+## 0.11.0
+
+- **Entdecken:** ein neuer Bereich mit Karten für Genres und Stimmungen. Darin gibt es Playlists, Alben und Songs zum Entdecken.
+- **Songtexte Wort für Wort:** Sie werden passend zum Gesang grün. Fehlt diese Angabe, berechnet Fluify sie aus der Zeit jeder Zeile.
+- **Neue Einstellungen:** jetzt ein ganzer Bereich, in Teile gegliedert, der sich mit dem Zahnrad öffnet.
+- **Equalizer:** sechs Bänder und sieben fertige Klänge, über die Taste nahe der Lautstärke. Beim Ändern wird die Musik leiser, setzt kurz aus und kommt sanft zurück.
+- **Spaltenbreite:** Ziehe die Linie zwischen Titel, Album und Hinzugefügt, um einer Spalte mehr Platz zu geben.
+- **Animationen reduzieren:** eine Option unter Aussehen, damit Fluify weniger verbraucht.
+- **Wo es wirklich läuft:** Wenn du Musik auf dem Handy oder einem anderen Gerät abspielst, zeigt Fluify welches und steuert es von hier.
+- **Geteilte Playlists:** Du kannst Songs auch zu Playlists anderer hinzufügen, an denen du schon mitarbeitest.
+- **Sanftere Bühne:** Wenn du in einer Liste nach unten scrollst, wird der obere Teil allmählich kleiner.
+
 ## 0.9.0
 
 - **Songs sortieren:** Klicke auf Titel, Album, Datum oder die Uhr. Der zweite Klick kehrt die Reihenfolge um, der dritte stellt die von Spotify wieder her.

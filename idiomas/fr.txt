@@ -21,7 +21,7 @@ Adornos de Navidad	Décorations de Noël
 Agrega canciones que tengas en esta PC, en MP3, M4A, FLAC, WAV u OGG. Suenan aparte de las de Spotify, y los archivos quedan donde están.	Ajoutez des titres présents sur ce PC, en MP3, M4A, FLAC, WAV ou OGG. Ils se lisent à part de ceux de Spotify, et les fichiers restent à leur place.
 Agrega el reproductor	Ajoutez le lecteur
 Agregar a la fila	Ajouter à la file
-Agregar a una lista	Ajouter à une playlist
+Agregar a una playlist	Ajouter à une playlist
 Agregar canciones	Ajouter des titres
 Agregar carpeta	Ajouter un dossier
 Agregar igual	Ajouter quand même
@@ -36,7 +36,6 @@ Ampliar lo que suena	Agrandir la lecture en cours
 Angosta	Étroite
 Anterior (Ctrl + ←)	Précédent (Ctrl + ←)
 Apariencia	Apparence
-Apariencia y ajustes	Apparence et réglages
 Aquí no hay nada.	Il n'y a rien ici.
 Aquí todavía no hay nada.	Il n'y a encore rien ici.
 Arriba	Haut
@@ -51,18 +50,18 @@ Biografía	Biographie
 Blanco	Blanc
 Bloques	Blocs
 Borrando el programa	Suppression du programme
-Borrar lista	Supprimer la playlist
+Borrar playlist	Supprimer la playlist
 Borrar lo escrito	Effacer le texte
 Buscando a quiénes sigues…	Recherche des artistes suivis…
 Buscando dispositivos…	Recherche d'appareils…
 Buscando las canciones de {}…	Recherche des titres de {}…
 Buscando sus canciones…	Recherche des titres…
-Buscando tus listas…	Recherche de vos playlists…
+Buscando tus playlists…	Recherche de vos playlists…
 Buscando una versión nueva…	Recherche d'une nouvelle version…
 Buscar	Rechercher
 Buscar (Ctrl + K)	Rechercher (Ctrl + K)
 Buscar actualizaciones	Rechercher des mises à jour
-Buscar en esta lista	Rechercher dans cette liste
+Buscar en esta playlist	Rechercher dans cette liste
 Buscar, o nombre nuevo	Rechercher, ou nouveau nom
 Cambiar	Changer
 Cambiar carátula	Changer la pochette
@@ -76,7 +75,7 @@ Cancelar	Annuler
 Cancelaste el permiso en Spotify.	Vous avez refusé l'autorisation dans Spotify.
 Canciones	Titres
 Canciones que más escuchas	Vos titres les plus écoutés
-Canción, artista, álbum o lista	Titre, artiste, album ou playlist
+Canción, artista, álbum o playlist	Titre, artiste, album ou playlist
 Carátula de la canción	Pochette du titre
 Centro	Centre
 Cerrando Fluify	Fermeture de Fluify
@@ -97,7 +96,7 @@ Copiar	Copier
 Copiar enlace	Copier le lien
 Crea una clave de Soloist en tu panel de Spotify.	Créez une clé Soloist dans votre tableau de bord Spotify.
 Creando los accesos directos	Création des raccourcis
-Crear lista	Créer la playlist
+Crear playlist	Créer la playlist
 Crear “{}”	Créer « {} »
 Creaste {}	Vous avez créé {}
 Cuando salga una versión nueva, se actualiza sola.	Quand une nouvelle version sort, il se met à jour tout seul.
@@ -161,11 +160,11 @@ Ese dispositivo no acepta esa orden.	Cet appareil n'accepte pas cette commande.
 Ese dispositivo se desconectó. Elige otro, o esta PC.	Cet appareil s'est déconnecté. Choisissez-en un autre, ou ce PC.
 Ese dispositivo ya no está. Abre Spotify ahí e inténtalo de nuevo.	Cet appareil n'est plus là. Ouvrez-y Spotify et réessayez.
 Ese zip no contiene soloist.exe.	Ce zip ne contient pas soloist.exe.
-Eso no es una lista.	Ce n'est pas une playlist.
+Eso no es una playlist.	Ce n'est pas une playlist.
 Esperando a que lo elijas	En attente de votre choix
 Esta PC	Ce PC
-Esta lista es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify.	Cette playlist appartient à quelqu'un d'autre : elle n'est pas supprimée, elle quitte seulement votre bibliothèque. Vous pourrez l'enregistrer à nouveau depuis Spotify.
-Esta lista está vacía. Haz clic derecho en cualquier canción y elige Agregar a una lista.	Cette playlist est vide. Faites un clic droit sur un titre et choisissez Ajouter à une playlist.
+Esta playlist es de otra persona: no se borra, solo deja de aparecer en tu biblioteca. Puedes volver a guardarla desde Spotify.	Cette playlist appartient à quelqu'un d'autre : elle n'est pas supprimée, elle quitte seulement votre bibliothèque. Vous pourrez l'enregistrer à nouveau depuis Spotify.
+Esta playlist está vacía. Haz clic derecho en cualquier canción y elige Agregar a una playlist.	Cette playlist est vide. Faites un clic droit sur un titre et choisissez Ajouter à une playlist.
 Esta semana	Cette semaine
 Esta versión de Soloist venció: Spotify las hace durar 90 días. Descarga la nueva y toca Continuar.	Cette version de Soloist a expiré : Spotify les fait durer 90 jours. Téléchargez la nouvelle et appuyez sur Continuer.
 Estadísticas	Statistiques
@@ -195,7 +194,7 @@ Historial	Historique
 Hola, {}	Bonjour, {}
 Hoy {}	Aujourd'hui {}
 Idioma	Langue
-Imagen de la lista	Image de la playlist
+Imagen de la playlist	Image de la playlist
 Imágenes JPG y PNG	Images JPG et PNG
 Iniciar con Windows	Démarrer avec Windows
 Iniciar con el sistema	Démarrer avec le système
@@ -217,9 +216,9 @@ La última vez no se pudo instalar. Inténtalo de nuevo.	L'installation a échou
 Las encuentras en Ajustes.	À retrouver dans Réglages.
 Las {} canciones ya están en {}	Les {} titres sont déjà dans {}
 Leyendo archivos: {} de {}	Lecture des fichiers : {} sur {}
-Lista	Playlist
-Lista de {}	Playlist de {}
-Lista nueva	Nouvelle playlist
+Playlist	Playlist
+Playlist de {}	Playlist de {}
+Playlist nueva	Nouvelle playlist
 Listo	Terminé
 Listo. Ya puedes volver a Fluify y cerrar esta pestaña.	C'est fait. Vous pouvez revenir à Fluify et fermer cet onglet.
 Lo que más escuchas, según Spotify	Ce que vous écoutez le plus, selon Spotify
@@ -273,14 +272,14 @@ No se pudo iniciar sesión. Vuelve a Fluify para ver qué pasó.	Connexion impos
 No sigue nada	Rien ensuite
 No sigue nada. Arrastra canciones hasta aquí.	Rien ensuite. Glissez des titres ici.
 No suena nada	Aucune lecture
-Nombre de la lista	Nom de la playlist
+Nombre de la playlist	Nom de la playlist
 Novedades	Nouveautés
-Nueva lista	Nouvelle playlist
+Nueva playlist	Nouvelle playlist
 Ocultar	Masquer
 Ondas con la música	Ondes avec la musique
 Opciones	Options
 Otro programa está usando el puerto 8989. Ciérralo e inténtalo de nuevo.	Un autre programme utilise le port 8989. Fermez-le et réessayez.
-Para crear, cambiar o borrar listas, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	Pour créer, modifier ou supprimer des playlists, Spotify vous demande d'accepter une fois dans le navigateur. Fluify termine ensuite ce que vous avez choisi.
+Para crear, cambiar o borrar playlists, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	Pour créer, modifier ou supprimer des playlists, Spotify vous demande d'accepter une fois dans le navigateur. Fluify termine ensuite ce que vous avez choisi.
 Para mostrar las novedades de los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	Pour afficher les nouveautés des artistes que vous suivez, Spotify demande une autorisation que Fluify n'utilisait pas avant.
 Para mostrar lo que más escuchas y los artistas que sigues, Spotify pide un permiso que Fluify antes no usaba.	Pour afficher ce que vous écoutez le plus et les artistes que vous suivez, Spotify demande une autorisation que Fluify n'utilisait pas avant.
 Para mostrar lo que más escuchas, Spotify pide un permiso que Fluify antes no usaba. Toca el botón, acepta en el navegador y vuelve.	Pour afficher ce que vous écoutez le plus, Spotify demande une autorisation que Fluify n'utilisait pas avant. Appuyez sur le bouton, acceptez dans le navigateur et revenez.
@@ -305,7 +304,7 @@ Quitando los accesos directos	Suppression des raccourcis
 Quitar	Retirer
 Quitar de Me gusta	Retirer des Titres likés
 Quitar de Tu música	Retirer de Votre musique
-Quitar de esta lista	Retirer de cette playlist
+Quitar de esta playlist	Retirer de cette playlist
 Quitar de la fila	Retirer de la file
 Quitar de tu biblioteca	Retirer de votre bibliothèque
 Qué cambió en Fluify	Quoi de neuf dans Fluify
@@ -331,7 +330,7 @@ Se agregó una canción a Tu música	Un titre ajouté à Votre musique
 Se cambia con uno de los temas de vidrio.	Fonctionne avec un des thèmes en verre.
 Se cortó la conexión con Soloist.	La connexion avec Soloist a été coupée.
 Se instala sola cuando cierres Fluify.	Elle s'installe toute seule à la fermeture de Fluify.
-Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar listas borradas desde la página de tu cuenta.	Elle quitte votre bibliothèque sur tous vos appareils. Les autres abonnés la gardent. Spotify permet de récupérer les playlists supprimées depuis la page de votre compte.
+Se va de tu biblioteca en todos tus dispositivos. Si alguien más la sigue, la conserva. Spotify deja recuperar playlists borradas desde la página de tu cuenta.	Elle quitte votre bibliothèque sur tous vos appareils. Les autres abonnés la gardent. Spotify permet de récupérer les playlists supprimées depuis la page de votre compte.
 Seis meses	Six mois
 Sencillo	Single
 Sencillo de {}	Single de {}
@@ -345,8 +344,8 @@ Soloist no respondió al arrancar.	Soloist n'a pas répondu au démarrage.
 Soloist se cerró sin decir por qué.	Soloist s'est fermé sans dire pourquoi.
 Soloist ya está instalado. Si venció, descarga la versión nueva.	Soloist est déjà installé. S'il a expiré, téléchargez la nouvelle version.
 Sonido	Son
-Spotify no deja ver las canciones de esta lista desde otras apps, pero puedes escucharla con Reproducir.	Spotify ne laisse pas les autres apps voir les titres de cette playlist, mais vous pouvez l'écouter avec Lire.
-Spotify no devolvió la lista nueva.	Spotify n'a pas renvoyé la nouvelle playlist.
+Spotify no deja ver las canciones de esta playlist desde otras apps, pero puedes escucharla con Reproducir.	Spotify ne laisse pas les autres apps voir les titres de cette playlist, mais vous pouvez l'écouter avec Lire.
+Spotify no devolvió la playlist nueva.	Spotify n'a pas renvoyé la nouvelle playlist.
 Spotify no lo permite: {}	Spotify ne le permet pas : {}
 Spotify no reconoce ese Client ID. Cópialo de nuevo desde tu panel.	Spotify ne reconnaît pas ce Client ID. Copiez-le à nouveau depuis votre tableau de bord.
 Spotify no ve el reproductor de esta PC.	Spotify ne voit pas le lecteur de ce PC.
@@ -354,7 +353,7 @@ Spotify no ve el reproductor.	Spotify ne voit pas le lecteur.
 Spotify pide renovarlo cada 90 días. Descárgalo ahora y no te quedarás sin música.	Spotify demande de le renouveler tous les 90 jours. Téléchargez-le maintenant pour ne pas manquer de musique.
 Spotify respondió con un error ({}): {}	Spotify a renvoyé une erreur ({}) : {}
 Spotify respondió: {}	Réponse de Spotify : {}
-Suelta en una lista	Déposez sur une playlist
+Suelta en una playlist	Déposez sur une playlist
 Suena ahí	Lecture là-bas
 Suena aquí	Lecture ici
 Tamaño de la interfaz	Taille de l'interface
@@ -379,8 +378,8 @@ Tu música suena aparte: Spotify no permite mezclarla en su fila.	Votre musique 
 Tu música suena solo en esta PC.	Votre musique se lit seulement sur ce PC.
 Tu perfil	Votre profil
 Tu perfil de Spotify	Votre profil Spotify
-Tus listas	Vos playlists
-Tus listas y tu música siguen en Spotify.	Vos playlists et votre musique restent sur Spotify.
+Tus playlists	Vos playlists
+Tus playlists y tu música siguen en Spotify.	Vos playlists et votre musique restent sur Spotify.
 Un año	Un an
 Una canción	Un titre
 Una canción quedó en Me gusta	Un titre ajouté aux Titres likés
@@ -409,7 +408,7 @@ Ya encontré Soloist en tu PC.	Soloist a été trouvé sur votre PC.
 Ya encontré la versión nueva en tu PC.	La nouvelle version a été trouvée sur votre PC.
 Ya estaban en Me gusta	Déjà dans les Titres likés
 Ya está 1 de {}	1 sur {} déjà présent
-Ya está en esta lista	Déjà dans cette playlist
+Ya está en esta playlist	Déjà dans cette playlist
 Ya están todas	Tous déjà présents
 Ya están {} de {}	{} sur {} déjà présents
 Ya puedes escuchar	À vous d'écouter
@@ -527,13 +526,13 @@ Bajar el volumen	Baisser le volume
 Mostrar u ocultar la barra	Afficher ou masquer la barre
 Anterior	Précédent
 Agregada	Ajouté
-Ordenar listas por	Trier les playlists par
+Ordenar playlists por	Trier les playlists par
 Nombre	Nom
 Escuchadas recientemente	Écoutées récemment
 Orden personalizado	Ordre personnalisé
-Para mover las listas, elige el orden personalizado.	Pour déplacer les playlists, choisis l'ordre personnalisé.
+Para mover las playlists, elige el orden personalizado.	Pour déplacer les playlists, choisis l'ordre personnalisé.
 Adelante	Suivant
-Ordenar listas	Trier les playlists
+Ordenar playlists	Trier les playlists
 Ver cuánto dura	Voir la durée
 Ver cuánto falta	Voir le temps restant
 Hoy	Aujourd'hui
@@ -543,3 +542,92 @@ Ayer	Hier
 {} min	{} min
 ¡Feliz Navidad!	Joyeux Noël !
 Que no falte la música.	Que la musique ne manque pas.
+Acústica	Acoustique
+Agudos	Aigus
+Buscar aquí	Rechercher ici
+Ecualizador	Égaliseur
+Electrónica	Électro
+General	Général
+Graves	Basses
+Plano	Neutre
+Reducir animaciones	Réduire les animations
+Spotify solo deja agregar canciones a {} desde su app	Spotify ne permet d'ajouter des titres à {} que depuis son appli
+Voces	Voix
+Explorar	Parcourir
+Géneros y momentos	Genres et ambiances
+Playlists	Playlists
+Lo nuevo del año	Nouveautés de l'année
+Pop	Pop
+Latina	Latino
+Reggaetón	Reggaeton
+Rock	Rock
+Hip hop	Hip-hop
+Cumbia	Cumbia
+Fiesta	Fête
+Rock en español	Rock en espagnol
+Trap	Trap
+Indie	Indie
+Entrenar	Sport
+K-pop	K-pop
+Anime	Anime
+Relajarse	Détente
+R&B	R&B
+Metal	Metal
+Videojuegos	Jeux vidéo
+Salsa y bachata	Salsa et bachata
+Folclore	Folklore
+Concentrarse	Concentration
+Jazz	Jazz
+Clásica	Classique
+En la ruta	Sur la route
+Dormir	Dormir
+Romántica	Romantique
+Navidad	Noël
+Álbumes	Albums
+Rock alternativo	Rock alternatif
+Hard rock	Hard rock
+Punk	Punk
+Grunge	Grunge
+House	House
+Techno	Techno
+Trance	Trance
+Drum and bass	Drum and bass
+Dubstep	Dubstep
+Phonk	Phonk
+Lo-fi	Lo-fi
+Soul	Soul
+Funk	Funk
+Disco	Disco
+Blues	Blues
+Country	Country
+Folk	Folk
+Reggae	Reggae
+Ska	Ska
+J-pop	J-pop
+Afrobeats	Afrobeats
+Cuarteto	Cuarteto
+Tango	Tango
+Merengue	Merengue
+Vallenato	Vallenato
+Bolero	Bolero
+Regional mexicana	Musique mexicaine
+Corridos	Corridos
+Flamenco	Flamenco
+Brasileña	Brésilienne
+Cristiana	Chrétienne
+Gospel	Gospel
+Bandas sonoras	Bandes originales
+Infantil	Enfants
+Años 2000	Années 2000
+Años 90	Années 90
+Años 80	Années 80
+Años 70	Années 70
+Años 60	Années 60
+Cocinar	Cuisine
+Correr	Course à pied
+Tristes	Tristes
+Acústicas	Acoustique
+Karaoke	Karaoke
+Géneros	Genres
+Momentos	Ambiances
+Épocas	Époques

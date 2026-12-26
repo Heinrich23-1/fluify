@@ -110,6 +110,10 @@ pub enum Source {
     Profile,
     /// Discos nuevos de los artistas que sigue: los junta `novedades`.
     News,
+    /// Las tarjetas de géneros.
+    Explore,
+    /// Lo que hay adentro de una.
+    Genre(usize),
     /// La música propia, que está en esta PC.
     Own,
 }
@@ -448,7 +452,7 @@ impl Api {
     /// Crea una lista privada y la devuelve.
     pub fn create_list(&self, name: &str) -> Result<Tile> {
         let v = self.call("POST", "/me/playlists", Some(&json!({"name": name, "public": false})))?;
-        tile(&v).ok_or_else(|| Error::Other(tr("Spotify no devolvió la lista nueva.").into()))
+        tile(&v).ok_or_else(|| Error::Other(tr("Spotify no devolvió la playlist nueva.").into()))
     }
 
     pub fn rename_list(&self, list: &str, name: &str) -> Result<()> {
@@ -493,6 +497,13 @@ impl Api {
                 _ => return Ok(all),
             }
         }
+    }
+
+    /// Varias personas agregan canciones ahí, y una es `me`. Spotify marca como colaborativas solo
+    /// las que se abrieron a cualquiera: de las que son por invitación no avisa.
+    pub fn joint(&self, list: &str, me: &str) -> Result<bool> {
+        let v = self.call("GET", &format!("{}?limit=100&fields=items(added_by(id))", list_path(list)?), None)?;
+        Ok(items(&v).iter().any(|i| i["added_by"]["id"] == me))
     }
 
     /// Quita canciones y deja en `tracks` cada lugar donde estaban, buscando desde `from`.
@@ -560,7 +571,8 @@ impl Api {
                     ..Page::default()
                 })
             }
-            Source::News | Source::Own => Ok(Page::default()),
+            Source::News | Source::Own | Source::Explore => Ok(Page::default()),
+            Source::Genre(nth) => crate::explorar::page(self, *nth, offset),
             Source::Stats(3) => {
                 let v = get("/me/player/recently-played?limit=50".into())?;
                 let played = |i: &Value| {
@@ -768,7 +780,7 @@ impl Api {
     }
 
     /// Un pedido que se recuerda por un día. Si Spotify no contesta, sirve lo de esta semana.
-    fn kept(&self, path: &str) -> Result<Value> {
+    pub fn kept(&self, path: &str) -> Result<Value> {
         if let Some(v) = crate::reserva::read(path, false) {
             return Ok(v);
         }
@@ -853,7 +865,12 @@ impl Api {
     /// Lo que suena en la cuenta, en el dispositivo que sea. `None` si no hay nada.
     pub fn playback(&self) -> Result<Option<Playback>> {
         let v = self.call("GET", "/me/player", None)?;
-        let Some(device) = device(&v["device"]) else { return Ok(None) };
+        if !v["device"].is_object() {
+            return Ok(None);
+        }
+        // Los que no se dejan manejar a veces vienen sin código.
+        let named = || Device { name: text(&v["device"]["name"]), kind: text(&v["device"]["type"]), active: true, closed: true, ..Device::default() };
+        let device = device(&v["device"]).unwrap_or_else(named);
         Ok(Some(Playback {
             device,
             track: track(&v["item"], None),
@@ -903,7 +920,10 @@ impl Api {
     }
 
     pub fn play(&self, device: &str, what: &Play, from_ms: u64) -> Result<()> {
-        let path = format!("/me/player/play?device_id={}", encode(device));
+        let mut path = String::from("/me/player/play");
+        if !device.is_empty() {
+            path += &format!("?device_id={}", encode(device));
+        }
         let mut body = what.body();
         if from_ms > 0 {
             body["position_ms"] = json!(from_ms);
@@ -1061,7 +1081,7 @@ pub fn web_link(uri: &str) -> String {
 fn list_path(uri: &str) -> Result<String> {
     match split(uri) {
         Some(("playlist", id)) => Ok(format!("/playlists/{id}/items")),
-        _ => Err(Error::Other(tr("Eso no es una lista.").into())),
+        _ => Err(Error::Other(tr("Eso no es una playlist.").into())),
     }
 }
 
@@ -1069,7 +1089,7 @@ fn text(v: &Value) -> String {
     v.as_str().unwrap_or_default().to_owned()
 }
 
-fn items(v: &Value) -> &[Value] {
+pub fn items(v: &Value) -> &[Value] {
     v["items"].as_array().map_or(&[], Vec::as_slice)
 }
 
@@ -1105,7 +1125,7 @@ fn family(method: &str, path: &str) -> String {
     format!("{method} {}", parts.join("/"))
 }
 
-fn next(v: &Value, offset: usize) -> Option<usize> {
+pub fn next(v: &Value, offset: usize) -> Option<usize> {
     v["next"].is_string().then(|| offset + items(v).len())
 }
 
@@ -1126,7 +1146,7 @@ fn cover(images: &Value) -> String {
     text(&list.iter().rfind(fits).or(list.first()).unwrap_or(&Value::Null)["url"])
 }
 
-fn track(v: &Value, album: Option<&Value>) -> Option<Track> {
+pub fn track(v: &Value, album: Option<&Value>) -> Option<Track> {
     let uri = v["uri"].as_str()?.to_owned();
     let album = album.unwrap_or(&v["album"]);
     let artists = match names(&v["artists"]) {
@@ -1172,14 +1192,14 @@ pub fn first_artist(v: &Value) -> Option<(String, String)> {
     Some((v["uri"].as_str()?.to_owned(), v["name"].as_str()?.to_owned()))
 }
 
-fn tile(v: &Value) -> Option<Tile> {
+pub fn tile(v: &Value) -> Option<Tile> {
     let uri = v["uri"].as_str()?.to_owned();
     let note = match split(&uri).map(|(kind, _)| kind) {
         Some("album") => names(&v["artists"]),
         Some("artist") => tr("Artista").into(),
         _ => match text(&v["owner"]["display_name"]) {
-            owner if owner.is_empty() => tr("Lista").into(),
-            owner => tf!("Lista de {}", owner),
+            owner if owner.is_empty() => tr("Playlist").into(),
+            owner => tf!("Playlist de {}", owner),
         },
     };
     Some(Tile {

@@ -48,6 +48,9 @@ pub fn draw(app: &mut App, ui: &mut U) {
         if app.library.ready && ui.near_end(key) {
             app.more_library();
         }
+    } else if app.view.place.source == Some(Source::Explore) {
+        // Las tarjetas ocupan todo el ancho.
+        ui.scroll(key, body, |ui, at| page(app, ui, x, body.y - at + 6., w, body, Head::Full) - body.y + at + 124.);
     } else {
         let side = (w * 0.36).min(500.);
         let left = rect(x, body.y, side, (ui.h - 94. - 120.).min(692.));
@@ -84,7 +87,8 @@ fn header(app: &App, ui: &mut U) {
     let logo = 42. + ui.write(66., y, "Fluify", b(21.), th.tx, ANY);
     back(app, ui, 24. + logo + 40., y);
     let source = &app.view.place.source;
-    let tabs = [(tr("Inicio"), Act::Home, source.is_none()), (tr("Me gusta"), Act::Likes, *source == Some(Source::Liked)),
+    let tabs = [(tr("Inicio"), Act::Home, source.is_none()), (tr("Explorar"), Act::Explore, matches!(source, Some(Source::Explore | Source::Genre(_)))),
+        (tr("Me gusta"), Act::Likes, *source == Some(Source::Liked)),
         (tr("Estadísticas"), Act::Stats(0), matches!(source, Some(Source::Stats(_)))),
         (tr("Novedades"), Act::News, *source == Some(Source::News)),
         (tr("Tu música"), Act::Own, *source == Some(Source::Own)),
@@ -117,7 +121,7 @@ fn header(app: &App, ui: &mut U) {
         search_bar(ui, rect(ui.w - 24. - 106. - search, y - 22., search, 44.));
     }
     avatar(app, ui, ui.w - 98., y);
-    button(ui, ui.w - 46., y, 44., SLIDERS, 20., 1.8, th.tx, Some(th.s2), Act::Looks);
+    button(ui, ui.w - 46., y, 44., GEAR, 20., 1.8, th.tx, Some(th.s2), Act::Looks);
 }
 
 /// Cada bloque entra un poco después que el anterior.
@@ -247,7 +251,7 @@ fn likes(app: &App, ui: &mut U, r: Rect) {
     ui.icon(HEART, r.x + 33., r.y + 35., 26., 0., th.g);
     let end = r.x + 58. + ui.write(r.x + 58., r.y + 36., tr("Me gusta"), b(23.), th.tx, ANY);
     // Con la ventana angosta no entran al lado del botón.
-    if end + 100. < r.right() - 100. - ui.measure(tr("Nueva lista"), m(14.)) {
+    if end + 100. < r.right() - 100. - ui.measure(tr("Nueva playlist"), m(14.)) {
         fiestas::by_title(ui, end + 12., r.y + 45., 22.);
     }
     crate::menu::new_list(app, ui, r.right() - 16., r.y + 35.);
@@ -414,6 +418,7 @@ fn bar(app: &App, ui: &mut U, item: &Item) {
     let end = r.right() - 28.;
     volume(app, ui, end, y, 62.);
     crate::dispositivos::places(app, ui, end - 156., y, 40.);
+    crate::ajustes::tuner(app, ui, end - 236., y, 40.);
     crate::fila::opener(app, ui, end - 116., y, 40.);
     heart(app, ui, end - 196., y, 40., 21., &item.uri, th.t2);
 }

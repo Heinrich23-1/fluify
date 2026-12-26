@@ -1,5 +1,17 @@
 # What's new in Fluify
 
+## 0.11.0
+
+- **Browse:** a new section with cards for genres and moods. Inside there are playlists, albums and songs to discover.
+- **Lyrics word by word:** they turn green along with the singing. If a song doesn't include that, Fluify works it out from the time of each line.
+- **New Settings:** now a whole section, sorted into parts, that opens with the gear.
+- **Equalizer:** six bands and seven ready-made sounds, in the button near the volume. When you change it, the music fades out, stops for a moment and fades back in.
+- **Column widths:** drag the line between Title, Album and Added to give more room to the one you want.
+- **Reduce animations:** an option in Appearance that makes Fluify use less.
+- **Where it's really playing:** if you play music on your phone or another device, Fluify shows which one and controls it from there.
+- **Shared playlists:** you can also add songs to other people's playlists where you already collaborate.
+- **Smoother Stage:** when you scroll down a list, the top part shrinks gradually.
+
 ## 0.9.0
 
 - **Sort your songs:** click Title, Album, Added or the clock. A second click reverses the order and a third one goes back to Spotify's.

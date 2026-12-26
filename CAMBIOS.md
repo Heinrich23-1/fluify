@@ -2,6 +2,18 @@
 
 Fluify muestra estas notas después de actualizarse. Cada versión va con su número, y cada cambio en una línea con su título en negrita.
 
+## 0.11.0
+
+- **Explorar:** una sección nueva con tarjetas de géneros y momentos. Adentro hay playlists, álbumes y canciones para descubrir.
+- **Letra palabra por palabra:** se pinta de verde a la par de lo que se canta. Si la canción no trae ese dato, Fluify lo calcula con el tiempo de cada renglón.
+- **Ajustes nuevos:** ahora son una sección entera, ordenada por partes, y se abren con la tuerca.
+- **Ecualizador:** seis bandas y siete sonidos ya armados, en el botón que está cerca del volumen. Al cambiarlo, la música baja, se corta un momento y vuelve de a poco.
+- **Ancho de las columnas:** arrastra la línea que separa Título, Álbum y Agregada para darle más lugar a la que quieras.
+- **Reducir animaciones:** una opción en Apariencia para que Fluify gaste menos.
+- **Dónde suena de verdad:** si pones música en el celular u otro dispositivo, Fluify muestra en cuál y lo maneja desde ahí.
+- **Playlists compartidas:** también puedes agregar canciones a las playlists de otras personas donde ya colaboras.
+- **Escenario más suave:** al bajar por una lista, la parte de arriba se achica de a poco.
+
 ## 0.9.0
 
 - **Ordena las canciones:** haz clic en Título, Álbum, Agregada o el reloj. El segundo clic invierte el orden y el tercero vuelve al de Spotify.

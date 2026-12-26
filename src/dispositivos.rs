@@ -32,6 +32,8 @@ pub struct Away {
     turn: u64,
     /// Canción de la que ya se pidió lo que sigue.
     queued: String,
+    /// La música ya sonaba allá: no la mandó Fluify.
+    found: bool,
 }
 
 fn icon(kind: &str) -> &'static str {
@@ -64,7 +66,12 @@ impl App {
             post(move |app| {
                 app.around_known = true;
                 match result {
-                    Ok(all) => app.around = all.into_iter().filter(|d| d.name != player::DEVICE).collect(),
+                    Ok(all) => {
+                        app.around = all.into_iter().filter(|d| d.name != player::DEVICE).collect();
+                        if app.around.iter().any(|d| d.active) {
+                            app.seek_away();
+                        }
+                    }
                     Err(e) if app.around.is_empty() => app.failed(&e),
                     Err(_) => {}
                 }
@@ -85,7 +92,7 @@ impl App {
         self.say(&tf!("Pasando la música a {}", device.name));
         self.now.volume = device.volume.unwrap_or(self.now.volume);
         let before = self.away.take().map(|a| a.device);
-        self.away = Some(Away { device, since: now, due: now + SETTLE, busy: false, turn: 0, queued: String::new() });
+        self.away = Some(Away { device, since: now, due: now + SETTLE, busy: false, turn: 0, queued: String::new(), found: false });
         if self.resting() {
             // Todavía no sonó nada acá: arranca allá con lo de la vez pasada.
             return self.resume();
@@ -137,6 +144,10 @@ impl App {
     /// Una orden simple, para donde esté sonando la música.
     pub fn order(&mut self, what: &'static str) {
         if self.away.is_none() {
+            if what == "play" && self.now.active == Some(false) {
+                // Si no, seguiría en el último dispositivo que sonó.
+                self.player.say("activate");
+            }
             return self.player.say(what);
         }
         let (method, order) = match what {
@@ -212,6 +223,13 @@ impl App {
             let left = self.now.item.as_ref().map_or(0, |i| i.ms).saturating_sub(self.now.position_ms());
             now + Duration::from_millis(left) + SETTLE
         });
+        if self.away.is_none() {
+            // Soloist también cuenta lo que suena en los otros dispositivos, pero no en cuál.
+            if self.now.active == Some(false) && self.now.playing {
+                self.seek_away();
+            }
+            return Duration::from_secs(60);
+        }
         let Some(away) = &mut self.away else { return Duration::from_secs(60) };
         // Al terminar la canción no hace falta esperar todo el turno.
         let due = ends.map_or(away.due, |e| away.due.min(e));
@@ -231,9 +249,38 @@ impl App {
         ASK
     }
 
+    /// Averigua si la música suena en otro dispositivo, y en cuál.
+    fn seek_away(&mut self) {
+        let recent = |at: Option<Instant>| at.is_some_and(|at| at.elapsed() < ASK);
+        // Lo que se acaba de poner acá tarda un momento en empezar.
+        if self.away.is_some() || self.now.active == Some(true) || self.is_own_playing() || self.expected.is_some() || recent(self.sought) || recent(self.leapt) {
+            return;
+        }
+        let Some(api) = self.api.clone() else { return };
+        let now = Instant::now();
+        self.sought = Some(now);
+        job(move || {
+            let result = api.playback();
+            post(move |app| {
+                let Ok(Some(playback)) = result else { return };
+                if app.away.is_some() || app.now.active == Some(true) || app.is_own_playing() || app.expected.is_some() || recent(app.leapt) {
+                    return;
+                }
+                if !playback.playing || playback.device.name == player::DEVICE {
+                    return;
+                }
+                let device = playback.device.clone();
+                app.rest = None;
+                app.away = Some(Away { device, since: now, due: Instant::now() + ASK, busy: false, turn: 0, queued: String::new(), found: true });
+                app.heard_away(0, Ok(Some(playback)));
+            });
+        });
+    }
+
     fn heard_away(&mut self, turn: u64, result: Result<Option<api::Playback>, api::Error>) {
         let Some(away) = &mut self.away else { return };
         away.busy = false;
+        let away_found = away.found;
         if away.turn != turn {
             return;
         }
@@ -242,7 +289,11 @@ impl App {
             // Se apagó, o hace rato que está en pausa.
             Ok(None) => {
                 let at = self.now.position_ms();
-                return self.now.place(at, false);
+                self.now.place(at, false);
+                if away_found {
+                    self.away = None;
+                }
+                return;
             }
             Err(api::Error::LoggedOut) => return self.failed(&api::Error::LoggedOut),
             Err(_) => return,
@@ -290,13 +341,14 @@ impl App {
     /// Mientras suena en otro lado, lo que cuenta el reproductor de esta PC no se muestra.
     pub fn away_holds(&mut self, now: &Now) -> bool {
         let Some(away) = &self.away else { return false };
-        if now.playing && away.since.elapsed() > Duration::from_secs(5) {
+        if now.active.unwrap_or(now.playing) && away.since.elapsed() > Duration::from_secs(5) {
             // Empezó a sonar acá: la música volvió.
             self.away = None;
+            self.player.say("get_queue");
             return false;
         }
         let before = std::mem::replace(&mut self.now.phase, now.phase.clone());
-        self.now.pid = now.pid;
+        (self.now.pid, self.now.active) = (now.pid, now.active);
         if before != self.now.phase {
             self.refresh_setup();
         }

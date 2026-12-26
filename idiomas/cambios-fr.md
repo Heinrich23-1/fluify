@@ -1,5 +1,17 @@
 # Quoi de neuf dans Fluify
 
+## 0.11.0
+
+- **Parcourir :** une nouvelle section avec des cartes de genres et d'ambiances. Tu y trouves des playlists, des albums et des chansons à découvrir.
+- **Paroles mot à mot :** elles passent au vert en même temps que le chant. Si le titre ne fournit pas cette donnée, Fluify la calcule avec le temps de chaque ligne.
+- **Nouveaux réglages :** une section entière, rangée par parties, qui s'ouvre avec l'engrenage.
+- **Égaliseur :** six bandes et sept sons déjà prêts, dans le bouton près du volume. Quand tu le changes, la musique baisse, s'arrête un instant puis revient en douceur.
+- **Largeur des colonnes :** fais glisser la ligne entre Titre, Album et Ajouté pour donner plus de place à celle que tu veux.
+- **Réduire les animations :** une option dans Apparence pour que Fluify consomme moins.
+- **Où ça joue vraiment :** si tu mets de la musique sur ton téléphone ou un autre appareil, Fluify affiche lequel et le contrôle d'ici.
+- **Playlists partagées :** tu peux aussi ajouter des titres aux playlists d'autres personnes où tu collabores déjà.
+- **Scène plus fluide :** quand tu descends dans une liste, la partie du haut se réduit en douceur.
+
 ## 0.9.0
 
 - **Trie tes titres :** clique sur le titre, l'album, la date ou l'horloge. Un deuxième clic inverse l'ordre et un troisième revient à celui de Spotify.

@@ -44,6 +44,11 @@ pub fn now() -> i64 {
 }
 
 /// Cuántos días faltan, redondeado para arriba. Cero si ya pasó.
+/// El año de hoy.
+pub fn year() -> i64 {
+    whole_date(now().div_euclid(86_400)).0
+}
+
 pub fn days_to(at: i64) -> i64 {
     ((at - now()).max(0) + DAY - 1) / DAY
 }

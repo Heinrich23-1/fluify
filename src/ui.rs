@@ -421,6 +421,11 @@ pub enum Slide {
     Size,
     /// Segundos del crossfade.
     Fade,
+    /// Una banda del ecualizador. Va de abajo hacia arriba.
+    Band(u8),
+    /// El borde entre dos columnas de una lista: cuál, desde dónde se mide, cuánto lugar hay para
+    /// todas y si está la fecha.
+    Column { nth: u8, from: f32, free: f32, dated: bool },
     Scroll(u64),
 }
 
@@ -490,6 +495,8 @@ pub struct Ui<A> {
     pub idle: bool,
     /// Sin animaciones: todo salta directo al final.
     pub still: bool,
+    /// Menos animaciones: lo que es solo adorno se queda quieto.
+    pub calm: bool,
     /// Cuánto se ven los adornos de cada fiesta.
     pub xmas: f32,
     pub new_year: f32,
@@ -569,6 +576,7 @@ impl<A: Clone> Ui<A> {
             moving: false,
             idle: false,
             still: false,
+            calm: false,
             xmas: 0.,
             new_year: 0.,
             quick: false,
@@ -741,13 +749,17 @@ impl<A: Clone> Ui<A> {
         act
     }
 
-    /// 1: botón. 2: texto para escribir. 3: desplazarse. 0: nada.
+    /// 1: botón. 2: texto para escribir. 3: desplazarse. 4: cambiar un ancho. 0: nada.
     pub fn cursor(&self) -> u8 {
         if self.roam.is_some() {
             return 3;
         }
         if self.dragging {
             return 1;
+        }
+        let wide = |s: &Option<Slide>| matches!(s, Some(Slide::Column { .. }));
+        if wide(&self.slide.map(|s| s.0)) || self.top().is_some_and(|h| wide(&h.slide)) {
+            return 4;
         }
         self.top().map_or(0, |h| if h.text { 2 } else { u8::from(h.act.is_some() || h.slide.is_some()) })
     }
@@ -894,6 +906,16 @@ impl<A: Clone> Ui<A> {
         self.ease_from(id, goal, goal, speed)
     }
 
+    /// Va hasta `goal` a paso parejo y tarda `length` segundos de 0 a 1. Para darle una curva.
+    pub fn glide(&mut self, id: u64, goal: f32, length: f32) -> f32 {
+        let step = self.dt / length;
+        let a = self.anims.entry(id).or_insert((goal, 0));
+        a.1 = self.frame;
+        a.0 = if self.still || (goal - a.0).abs() <= step { goal } else { a.0 + step.copysign(goal - a.0) };
+        self.moving |= a.0 != goal;
+        a.0
+    }
+
     /// Como `ease`, pero si quedó lejos arranca desde cerca: no cruza toda la pantalla.
     pub fn ease_near(&mut self, id: u64, goal: f32, speed: f32, most: f32) -> f32 {
         if let Some(a) = self.anims.get_mut(&id) {
@@ -998,6 +1020,10 @@ impl<A: Clone> Ui<A> {
         if clip.radius <= 0. {
             q.clip = q.clip.map(f32::round);
         }
+        if matches!(q.p[2] as i32, 2..=4) && q.p[1] > 0. {
+            let whole = self.map(rect(q.c2[0], q.c2[1], q.c2[2], q.c2[3]));
+            q.c2 = [whole.x * s, whole.y * s, whole.w * s, whole.h * s];
+        }
         q.p[0] *= s * z;
         q.p[1] *= s * z;
         if q.h[0] > 0. {
@@ -1012,7 +1038,7 @@ impl<A: Clone> Ui<A> {
                 q.c1[3] /= self.alpha.max(0.01);
                 q.g[1] = self.alpha;
             }
-        } else if q.p[2] != 8. {
+        } else if q.p[2] != 8. && !(matches!(q.p[2] as i32, 2..=4) && q.p[1] > 0.) {
             q.c2[3] *= self.alpha;
         }
         self.quads.push(q);
@@ -1038,6 +1064,11 @@ impl<A: Clone> Ui<A> {
     /// Degradado de `a` a `b`, hacia abajo o hacia la derecha.
     pub fn shade(&mut self, r: Rect, a: Color, b: Color, across: bool) {
         self.push(r, Quad { c1: a, c2: b, g: [0., 0., if across { 2. } else { 1. }, 0.], ..Quad::default() });
+    }
+
+    /// Como `shade`, de arriba a abajo y con esquinas redondas.
+    pub fn veil(&mut self, r: Rect, radius: f32, a: Color, b: Color) {
+        self.push(r, Quad { c1: a, c2: b, p: [radius, 0., 0., 0.], g: [0., 0., 1., 0.], ..Quad::default() });
     }
 
     pub fn shadow(&mut self, r: Rect, radius: f32, blur: f32, down: f32, c: Color) {
@@ -1195,6 +1226,35 @@ impl<A: Clone> Ui<A> {
         if let Some((layer, _)) = found {
             self.image(r, radius, tier, layer, light, seen, ramp);
             self.moving |= seen < 1.;
+        }
+    }
+
+    /// Una portada cortada en tiras. `shift` dice cuánto se corre cada una, en partes del alto.
+    pub fn strips(&mut self, r: Rect, radius: f32, url: &str, light: f32, shift: &[f32]) {
+        if !self.visible(r) {
+            return;
+        }
+        let Some((layer, age)) = self.covers.find(url, 1, self.frame) else { return };
+        let seen = (age / 0.35).min(1.);
+        self.moving |= seen < 1.;
+        // Lo que se ve de la portada sin correr. Sobra arriba y abajo para poder moverla.
+        let most = shift.iter().fold(0f32, |m, s| m.max(s.abs()));
+        let tall = (r.h / r.w).min(1. - 2. * most * r.h / r.w);
+        let wide = r.w / shift.len() as f32;
+        for (i, by) in shift.iter().enumerate() {
+            let from = i as f32 / shift.len() as f32;
+            // Un poco más anchas, para que entre dos no se vea el fondo.
+            let more = if i + 1 < shift.len() { 1. } else { 0. };
+            let part = rect(r.x + from * r.w, r.y, wide + more, r.h);
+            let v = (1. - tall) / 2. - by * tall;
+            self.push(part, Quad {
+                uv: [from, v, from + part.w / r.w, v + tall],
+                c1: [1., 1., 1., seen],
+                c2: [r.x, r.y, r.w, r.h],
+                p: [radius, 1., 3., layer as f32],
+                g: [0., light, 0., 0.],
+                ..Quad::default()
+            });
         }
     }
 

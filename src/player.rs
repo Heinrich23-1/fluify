@@ -23,6 +23,7 @@ const PROGRAM: &str = if cfg!(windows) { "soloist.exe" } else { "soloist" };
 const EXPIRED: i32 = 10;
 /// Segundos de crossfade con los que arranca. Cero: sin crossfade.
 static FADE: AtomicU8 = AtomicU8::new(0);
+static BANDS: std::sync::Mutex<Option<crate::fundido::Bands>> = std::sync::Mutex::new(None);
 /// Cada cuánto se alternan leer y escribir en el WebSocket.
 const TURN: Duration = Duration::from_millis(60);
 
@@ -72,6 +73,10 @@ pub struct Now {
     pub shuffle: bool,
     pub repeat: Repeat,
     pub queue: Vec<Item>,
+    /// La cuenta suena en esta PC. En falso, lo que cuenta Soloist es de otro dispositivo.
+    pub active: Option<bool>,
+    /// La playlist o el álbum de donde sale lo que suena.
+    pub context: Option<String>,
     anchor: Option<(f64, Instant, f64)>,
 }
 
@@ -181,6 +186,10 @@ impl Now {
 
     /// Aplica un aviso de Soloist. Devuelve el mensaje si era un error.
     fn apply(&mut self, v: &Value) -> Option<String> {
+        self.active = v["is_active"].as_bool().or(self.active);
+        if let Some(uri) = v["context"]["uri"].as_str().filter(|u| !u.is_empty()) {
+            self.context = Some(uri.to_owned());
+        }
         match v["type"].as_str()? {
             "auth_state" => {
                 self.phase = if v["logged_in"] == true {
@@ -274,8 +283,9 @@ impl Player {
         Self { orders }
     }
 
-    /// `fade`: segundos de crossfade. El reproductor lo lee solo al arrancar.
-    pub fn start(&self, key: String, volume: Option<u8>, fade: Option<u8>) {
+    /// `fade`: segundos de crossfade. `bands`: el ecualizador. El reproductor los lee solo al arrancar.
+    pub fn start(&self, key: String, volume: Option<u8>, fade: Option<u8>, bands: Option<crate::fundido::Bands>) {
+        *BANDS.lock().unwrap() = bands;
         FADE.store(fade.unwrap_or(0), Ordering::Relaxed);
         let _ = self.orders.send(Order::Start { key, volume });
     }
@@ -449,7 +459,7 @@ fn last_words(key: &str) -> String {
 fn launch(key: &str, volume: Option<u8>) -> io::Result<Running> {
     let data = folder().join("datos");
     fs::create_dir_all(&data)?;
-    crate::fundido::tell(&data, Some(FADE.load(Ordering::Relaxed)).filter(|s| *s > 0));
+    crate::fundido::tell(&data, Some(FADE.load(Ordering::Relaxed)).filter(|s| *s > 0), *BANDS.lock().unwrap());
     // De una ejecución anterior: harían conectar con un puerto que ya no existe.
     let _ = fs::remove_file(data.join("ws.addr"));
     let _ = fs::remove_file(data.join("ws.port"));
@@ -627,7 +637,7 @@ fn packed(path: &Path) -> bool {
 #[cfg(windows)]
 fn inside(path: &Path, ours: impl Fn(&str) -> bool) -> Option<bool> {
     let zip = zip::ZipArchive::new(File::open(path).ok()?).ok()?;
-    Some(zip.file_names().any(ours))
+    Some(zip.file_names().any(|n| n.is_ok_and(|n| ours(&n))))
 }
 
 #[cfg(windows)]
@@ -769,7 +779,15 @@ mod tests {
 
         // La misma canción con menos datos no borra lo que ya se sabía.
         now.apply(&json!({"type": "track_changed", "item": {"uri": "spotify:track:1"}}));
-        assert_eq!(now.item.unwrap(), item);
+        assert_eq!(now.item.clone().unwrap(), item);
+
+        // Otro dispositivo se llevó la música: la sigue contando, pero no suena acá.
+        assert_eq!(now.active, None);
+        now.apply(&json!({"type": "context_changed", "context": {"uri": "spotify:playlist:x"}}));
+        assert_eq!(now.context.as_deref(), Some("spotify:playlist:x"));
+        now.apply(&json!({"type": "device_changed", "is_active": false, "device_name": "Fluify"}));
+        now.apply(&json!({"type": "playback_changed", "status": "playing"}));
+        assert_eq!((now.active, now.playing), (Some(false), true));
     }
 
     /// La terminación de las descargas de Soloist en este sistema, y el nombre de otro.

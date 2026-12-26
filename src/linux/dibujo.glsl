@@ -142,6 +142,8 @@ void main() {
             else if (kind == 3) t = textureGrad(medium_, at, gx, gy);
             else t = textureGrad(large_, at, gx, gy);
             c = vec4(t.rgb * g.y, c1.a);
+            // Una tira: las esquinas son las de la tarjeta entera, que viene en c2.
+            if (p.y > 0.) in_ = saturate(.5 - edge(q, c2, p.x)) * saturate(.5 - edge(q, rect, 0.));
             a *= in_;
         }
     }
