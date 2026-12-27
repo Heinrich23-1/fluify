@@ -693,6 +693,11 @@ impl Api {
         }
     }
 
+    /// La foto de un artista, o nada si no llega.
+    pub fn photo(&self, id: &str) -> String {
+        self.kept(&format!("/artists/{id}")).map(|v| cover(&v["images"])).unwrap_or_default()
+    }
+
     /// La página de un artista. Son cinco pedidos como mucho, y quedan guardados. Lo que
     /// falle queda afuera, y si es por el límite de Spotify la página lo dice.
     fn artist(&self, uri: &str, id: &str) -> Result<Page> {

@@ -49,10 +49,35 @@ impl App {
 
     /// Pone en la página las canciones de esos días.
     pub fn fill_diary(&mut self) {
+        // Las que no llegaron se piden otra vez al volver a entrar.
+        self.photos.retain(|_, photo| !photo.is_empty());
+        self.gather_photos();
         let (from, to) = self.diary_days();
         let all = self.diary.songs(from, to);
         self.diary_times = all.iter().take(50).map(|s| s.times).collect();
         self.view.tracks = all.into_iter().take(50).map(|s| s.what.clone()).collect();
+    }
+
+    /// Busca las fotos que falten: la del artista de la semana y las de los dos resúmenes.
+    pub fn gather_photos(&mut self) {
+        let today = hora::local().0;
+        let now = hora::month_start(today);
+        let before = hora::month_start(now - 1);
+        for (from, to) in [(today - 6, today), (now, hora::month_end(now)), (before, hora::month_end(before))] {
+            let first = self.diary.artists(from, to).into_iter().next().and_then(|a| a.what.artist.clone());
+            let Some((uri, _)) = first.filter(|a| !self.photos.contains_key(&a.0)) else { continue };
+            let Some(id) = uri.strip_prefix("spotify:artist:").map(str::to_owned) else { continue };
+            let Some(api) = self.api.clone() else { return };
+            self.photos.insert(uri.clone(), String::new());
+            std::thread::spawn(move || {
+                let photo = api.photo(&id);
+                crate::app::post(move |app| {
+                    if !photo.is_empty() {
+                        app.photos.insert(uri, photo);
+                    }
+                });
+            });
+        }
     }
 
     pub fn open_recap(&mut self, day: i64) {
@@ -98,14 +123,28 @@ fn artist(t: &Track) -> String {
     t.artist.as_ref().map_or_else(|| t.artists.clone(), |a| a.1.clone())
 }
 
+/// La foto del artista, o una silueta mientras no hay. Tu música no tiene: va con la portada.
+fn face(app: &App, ui: &mut U, r: Rect, t: &Track, size: usize) {
+    let photo = match &t.artist {
+        Some((uri, _)) if uri.starts_with("spotify:artist:") => app.photos.get(uri).map_or("", String::as_str),
+        _ => &t.cover,
+    };
+    if photo.is_empty() {
+        let (th, (x, y)) = (ui.theme, r.center());
+        ui.fill(r, r.w / 2., th.s2);
+        ui.icon(crate::menu::PERSON, x, y, r.w * 0.42, 1.4, th.mu);
+    } else {
+        ui.cover(r, r.w / 2., photo, size);
+    }
+}
+
 /// Cada tarjeta entra un poco después que la anterior.
 fn enter(app: &App, ui: &mut U, nth: usize, r: Rect, f: impl FnOnce(&mut U, f32)) {
     let raw = ui.since(app.view.since, nth as f32 * 0.07, 0.6);
     let t = curve(OUT, raw);
     if ui.visible(rect(r.x, r.y, r.w, r.h + 40.)) {
         ui.group(t, (0., (1. - t) * 30.), 1., (0., 0.), |ui| {
-            let c = if ui.theme.glass { ui.theme.sf } else { ui.theme.s2 };
-            ui.card(r, 16., c);
+            ui.card(r, 16., ui.theme.sf);
             f(ui, raw);
         });
     }
@@ -153,8 +192,8 @@ pub fn page(app: &App, ui: &mut U, x: f32, top: f32, w: f32) -> f32 {
         } else { rect(x + i as f32 * (each + gap), y, each, 158.) }
     });
     enter(app, ui, 1, spots[0], |ui, t| streak_card(app, ui, spots[0], today, t));
-    enter(app, ui, 2, spots[1], |ui, _| loved_card(ui, spots[1], tr("Tu canción de la semana"), tune.as_ref(), false));
-    enter(app, ui, 3, spots[2], |ui, _| loved_card(ui, spots[2], tr("Tu artista de la semana"), singer.as_ref(), true));
+    enter(app, ui, 2, spots[1], |ui, _| loved_card(app, ui, spots[1], tr("Tu canción de la semana"), tune.as_ref(), false));
+    enter(app, ui, 3, spots[2], |ui, _| loved_card(app, ui, spots[2], tr("Tu artista de la semana"), singer.as_ref(), true));
     y = spots[2].bottom() + gap;
 
     // El mes que va y el anterior, cuando ya hay algo que contar.
@@ -287,7 +326,7 @@ fn streak_card(app: &App, ui: &mut U, r: Rect, today: i64, t: f32) {
 }
 
 /// La canción o el artista de la semana.
-fn loved_card(ui: &mut U, r: Rect, title: &str, loved: Option<&Loved<&Track>>, person: bool) {
+fn loved_card(app: &App, ui: &mut U, r: Rect, title: &str, loved: Option<&Loved<&Track>>, person: bool) {
     let th = ui.theme;
     ui.write(r.x + 22., r.y + 27., title, m(15.), th.t2, r.w - 40.);
     let Some(Loved { what: t, times: n_, seconds }) = loved else {
@@ -306,7 +345,9 @@ fn loved_card(ui: &mut U, r: Rect, title: &str, loved: Option<&Loved<&Track>>, p
     let art = rect(r.x + 22., r.y + 48., 88., 88.);
     let round = if person { 44. } else { 10. };
     ui.shadow(art, round, 18., 8., fade(th.sh, 0.4 * on));
-    ui.group(1., (0., 0.), mix(1., 1.05, on), art.center(), |ui| ui.cover(art, round, &t.cover, 1));
+    ui.group(1., (0., 0.), mix(1., 1.05, on), art.center(), |ui| {
+        if person { face(app, ui, art, t, 1) } else { ui.cover(art, round, &t.cover, 1) }
+    });
     let left = art.right() + 16.;
     let room = r.right() - left - 16.;
     let name = if person { artist(t) } else { t.name.clone() };
@@ -496,7 +537,7 @@ pub fn recap(app: &mut App, ui: &mut U) {
                     let r = art.scaled(1. + ring * 0.7);
                     ui.stroke(r, r.w / 2., 2. * k, fade(ui.theme.g, (1. - ring) * 0.5 * t));
                 }
-                ui.group(t, (0., 0.), mix(0.7, 1., t), art.center(), |ui| ui.cover(art, side / 2., &first.what.cover, 2));
+                ui.group(t, (0., 0.), mix(0.7, 1., t), art.center(), |ui| face(app, ui, art, first.what, 2));
                 say(ui, 0.9, art.bottom() + 72. * k, &artist(first.what), big(60.), white);
                 say(ui, 1.3, art.bottom() + 128. * k, &long(first.seconds), big(28.), ui.theme.g);
             }

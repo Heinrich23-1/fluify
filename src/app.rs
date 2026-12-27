@@ -704,6 +704,8 @@ pub struct App {
     /// Cuándo se pidió borrarla, para confirmar.
     diary_asked: Option<Instant>,
     pub diary_times: Vec<u32>,
+    /// La foto de cada artista de la Bitácora, por su uri. Vacía si no tiene o si no llegó.
+    pub photos: HashMap<String, String>,
     pub recap: Option<crate::diario::Recap>,
     pub gathering: bool,
     /// Artistas mirados y por mirar.
@@ -942,6 +944,7 @@ impl App {
             diary_range: 0,
             diary_asked: None,
             diary_times: Vec::new(),
+            photos: HashMap::new(),
             recap: None,
             gathering: false,
             looking: None,
@@ -3446,6 +3449,9 @@ impl App {
         let track = item.map(crate::view::as_track);
         let at = self.now.position_ms();
         self.diary.follow(track.as_ref().map(|t| (t, at)));
+        if self.view.place.source == Some(Source::Diary) {
+            self.gather_photos();
+        }
     }
 
     /// Lo que se ve es lo de la vez pasada: todavía no sonó nada.
