@@ -42,7 +42,7 @@ Después de esto ya no necesitas tener Spotify abierto.
 
 **El navegador muestra un error de "redirect URI".** La dirección del panel tiene que ser igual a la de arriba, con `127.0.0.1` y no `localhost`.
 
-**Pide un permiso al cambiar una lista, o al ver las estadísticas o tu perfil.** Toca **Dar permiso** y acéptalo en el navegador. Es una sola vez.
+**Pide un permiso al cambiar una playlist, o al ver las estadísticas o tu perfil.** Toca **Dar permiso** y acéptalo en el navegador. Es una sola vez.
 
 **No aparece un parlante o el teléfono.** Abre Spotify en ese dispositivo con tu cuenta y vuelve a tocar el ícono de dispositivos. Spotify no deja manejar algunos equipos desde otras apps.
 
