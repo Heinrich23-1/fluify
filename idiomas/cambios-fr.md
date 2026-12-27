@@ -1,5 +1,12 @@
 # Quoi de neuf dans Fluify
 
+## 0.11.1
+
+- **Journal :** une nouvelle section avec tes minutes de chaque jour, ta série, tes heures et ton titre de la semaine. Chaque mois a son résumé animé. Il compte à partir de l'installation de cette version et reste uniquement sur ton PC : on le désactive ou on l'efface dans les Réglages.
+- **Son propre égaliseur :** celui de la 0.11.0 ne changeait rien. C'est maintenant Fluify qui s'en charge : il réagit aussitôt quand tu glisses, sans couper la chanson, et marche aussi pour Votre musique.
+- **Biographie repliée :** sur la page de chaque artiste, elle tient sur une ligne et s'ouvre d'un clic, pour mieux voir les chansons.
+- **Reprend où elle en était :** changer le crossfade ne ramène plus la chanson au début.
+
 ## 0.11.0
 
 - **Parcourir :** une nouvelle section avec des cartes de genres et d'ambiances. Tu y trouves des playlists, des albums et des chansons à découvrir.

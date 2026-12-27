@@ -294,6 +294,9 @@ fn sliders(app: &App, ui: &mut U, r: Rect) {
         }
         let each = field.w / 6.;
         let gains: Vec<f32> = (0..6).map(|i| ui.ease(id(("banda", i)), f32::from(a.bands[i]) / most, 14.)).collect();
+        if crate::ecualizador::failed() {
+            ui.label(field.x + field.w / 2., y + r.h - 22., tr("El sistema no me deja cambiar este sonido"), m(14.), th.t2, ANY, Align::Center);
+        }
         // La forma del sonido, con las mismas barras finas que las ondas.
         let count = (field.w / 7.) as usize;
         let zero = top + room / 2.;
@@ -334,6 +337,7 @@ fn general(app: &App, ui: &mut U, x: f32, y: f32, w: f32, spot: &mut Option<Rect
         (PAD, tr("Modo juego"), Some((!a.game_off, Act::GameAuto)), Some((tr("Entrar"), Act::Game))),
         (WINDOW, tr("Mini reproductor"), None, Some((tr("Abrir"), Act::Mini))),
         (MOON, tr("Modo ambiente"), Some((!a.ambient_off, Act::AmbientAuto)), Some((tr("Ver"), Act::Ambient))),
+        (crate::diario::BOOK, tr("Bitácora"), Some((!a.diary_off, Act::DiaryOff)), (!app.diary.is_empty()).then(|| (if app.diary_sure() { tr("¿Borrar todo?") } else { tr("Borrar") }, Act::DiaryClear))),
         (POWER, if cfg!(windows) { tr("Iniciar con Windows") } else { tr("Iniciar con el sistema") }, Some((app.startup, Act::Startup)), None),
     ];
     let line = y + 6. + rows.len() as f32 * ROW + ROW / 2.;

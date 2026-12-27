@@ -20,7 +20,7 @@ Fluify dibuja su propia interfaz con Direct3D 11 en Windows y OpenGL en Linux, s
 - **En seis idiomas:** español, inglés, portugués, francés, italiano y alemán. Usa el del sistema, y se cambia en Ajustes.
 - **Tu música:** agrega archivos MP3, M4A, FLAC, WAV u OGG que tengas en la PC y cámbiales la carátula. Suenan aparte de Spotify, con su propia fila, porque sus reglas no permiten mezclarlos.
 - **Crossfade** entre canciones, de 1 a 12 segundos. Lo hace el reproductor de Spotify.
-- **Ecualizador:** seis bandas y siete sonidos ya armados, para lo que suena de Spotify en esta PC. Se abre con el botón que está cerca del volumen. Usa el del reproductor de Spotify.
+- **Ecualizador:** seis bandas y siete sonidos ya armados, que cambian al instante, para lo que suena en esta PC. Se abre con el botón que está cerca del volumen. En Windows hace falta Windows 11, o un Windows 10 al día. En Linux usa `pactl` y `parec`, que vienen con PulseAudio y PipeWire.
 - **Playlists a tu manera:** fija arriba las que más usas y arrástralas para cambiarles el lugar. Ese orden queda en tu PC.
 - **Buscar en una playlist** por canción, artista o álbum, sin importar los acentos.
 - **Historial del buscador**, guardado solo en tu PC, que puedes borrar.
@@ -34,6 +34,7 @@ Fluify dibuja su propia interfaz con Direct3D 11 en Windows y OpenGL en Linux, s
 - **Sin repetidas:** al agregar una canción, cada playlist muestra si ya está.
 - **Cambiar de dispositivo:** muestra dónde está sonando y pasa la música al teléfono, a un parlante o de vuelta a la PC.
 - **Explorar:** tarjetas de géneros y momentos, con playlists, álbumes y canciones que salen del buscador de Spotify.
+- **Bitácora:** tus minutos de cada día, racha, horas y lo que más escuchas, con un resumen animado de cada mes. Se guarda solo en tu PC (`bitacora.json`) y se puede apagar o borrar en Ajustes.
 - **Novedades** de los artistas que sigues, juntas en una página.
 - **Página de cada artista:** sus discos y sencillos, desde cuándo publica, lo último que sacó, sus canciones y su biografía, traída de Wikipedia.
 - **Seguir artistas y guardar álbumes** desde su página o con clic derecho.
@@ -212,7 +213,8 @@ Las copias instaladas la encuentran solas. El número de la etiqueta tiene que s
 | `src/api.rs`, `src/login.rs` | Web API de Spotify e inicio de sesión con PKCE |
 | `src/player.rs` | Conexión con Soloist |
 | `src/musica.rs`, `src/archivos.rs`, `src/tocador.rs`, `src/propias.rs` | Tu música: lista, lectura de archivos y sonido |
-| `src/fundido.rs`, `src/inicio.rs` | Transición entre canciones, ecualizador y animación de inicio |
+| `src/fundido.rs`, `src/inicio.rs` | Transición entre canciones y animación de inicio |
+| `src/ecualizador.rs`, `src/desvio.rs` | Ecualizador, y cómo llega hasta él el sonido de Soloist |
 | `src/ajustes.rs`, `src/columnas.rs` | Ajustes y columnas de las canciones |
 | `src/orden.rs`, `src/busca.rs` | Playlists fijadas, su orden, y buscar en una |
 | `src/idioma.rs`, `idiomas/` | Textos en otros idiomas. Las pruebas avisan si falta traducir alguno |
@@ -222,6 +224,7 @@ Las copias instaladas la encuentran solas. El número de la etiqueta tiene que s
 | `src/gemelas.rs` | Duración real de lo que suena, y qué copia de la canción se eligió |
 | `src/panel.rs` | Panel multimedia de Windows |
 | `src/foto.rs` | Recorte de las imágenes para las playlists |
+| `src/bitacora.rs`, `src/diario.rs` | Bitácora: lo que se escuchó, su página y el resumen del mes |
 | `src/arrastre.rs`, `src/dispositivos.rs`, `src/novedades.rs`, `src/explorar.rs` | Arrastrar canciones, cambiar de dispositivo, Novedades y Explorar |
 | `src/fila.rs`, `src/repetidas.rs` | Fila de reproducción, deshacer y canciones que ya están en una playlist |
 | `src/instalador.rs`, `src/actualizar.rs` | Instalador y versiones nuevas |
@@ -251,7 +254,7 @@ Fluify draws its own interface with Direct3D 11 on Windows and OpenGL on Linux, 
 
 - **Your own music:** add MP3, M4A, FLAC, WAV or OGG files from your PC and change their cover. They play apart from Spotify, with their own queue, because its rules do not allow mixing them.
 - **Crossfade** between songs, from 1 to 12 seconds, done by Spotify's player.
-- **Equalizer:** six bands and seven ready-made sounds, for what Spotify plays on this PC. It opens with the button near the volume. It uses the one in Spotify's player.
+- **Equalizer:** six bands and seven ready-made sounds that change instantly, for what plays on this PC. It opens with the button near the volume. Windows needs Windows 11, or an up-to-date Windows 10. Linux uses `pactl` and `parec`, which come with PulseAudio and PipeWire.
 - **Playlists your way:** pin the ones you use most and drag them to reorder. That order stays on your PC.
 - **Search in a playlist** by song, artist or album.
 - **Search history**, stored only on your PC, which you can clear.
@@ -265,6 +268,7 @@ Fluify draws its own interface with Direct3D 11 on Windows and OpenGL on Linux, 
 - **No duplicates:** when adding a song, each playlist shows whether it is already there.
 - **Switch devices:** see where the music is playing and move it to your phone, a speaker or back to the PC.
 - **Browse:** cards for genres and moods, with playlists, albums and songs that come from Spotify's search.
+- **Logbook:** your minutes for each day, streak, hours and what you play most, with an animated recap of every month. It is stored only on your PC (`bitacora.json`), and you can turn it off or clear it in Settings.
 - **New releases** from the artists you follow, on one page.
 - **Artist pages:** albums and singles, first release year, latest release, songs and their biography, from Wikipedia.
 - **Follow artists and save albums** from their page or with a right click.

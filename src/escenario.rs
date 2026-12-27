@@ -213,12 +213,13 @@ fn library(app: &mut App, ui: &mut U, r: Rect) {
         nav(ui, 1, tr("Explorar"), crate::explorar::COMPASS, Act::Explore, matches!(source, Some(Source::Explore | Source::Genre(_))));
         nav(ui, 2, tr("Me gusta"), HEART, Act::Likes, *source == Some(Source::Liked));
         nav(ui, 3, tr("Estadísticas"), CHART, Act::Stats(0), matches!(source, Some(Source::Stats(_))));
-        nav(ui, 4, tr("Novedades"), SPARK, Act::News, *source == Some(Source::News));
-        nav(ui, 5, tr("Tu música"), NOTE, Act::Own, *source == Some(Source::Own));
+        nav(ui, 4, tr("Bitácora"), crate::diario::BOOK, Act::Diary, *source == Some(Source::Diary));
+        nav(ui, 5, tr("Novedades"), SPARK, Act::News, *source == Some(Source::News));
+        nav(ui, 6, tr("Tu música"), NOTE, Act::Own, *source == Some(Source::Own));
         let all = app.library.lists.iter().chain(&app.library.albums);
-        let first = ((at / 60.) as usize).saturating_sub(6);
+        let first = ((at / 60.) as usize).saturating_sub(7);
         for (i, tile) in all.enumerate().skip(first) {
-            let row = rect(area.x, area.y + (i + 6) as f32 * 60. - at, area.w, 60.);
+            let row = rect(area.x, area.y + (i + 7) as f32 * 60. - at, area.w, 60.);
             if row.y > area.bottom() {
                 break;
             }
@@ -229,7 +230,7 @@ fn library(app: &mut App, ui: &mut U, r: Rect) {
                 crate::orden::spot(app, ui, row, i, false);
             }
         }
-        (app.library.lists.len() + app.library.albums.len() + 6) as f32 * 60. + 20.
+        (app.library.lists.len() + app.library.albums.len() + 7) as f32 * 60. + 20.
     });
     if app.library.ready && ui.near_end(SHELVES) {
         app.more_library();
@@ -293,9 +294,12 @@ fn center(app: &mut App, ui: &mut U, r: Rect) {
                 end -= 50.;
                 crate::menu::dots(app, ui, end + 22., r.y + 49.);
             }
-            let wide = ui.write(x, r.y + 37., &app.view.place.title, b(28.), th.tx, end - x - 16.);
+            let alone = matches!(app.view.place.source, Some(Source::Diary));
+            let wide = ui.write(x, r.y + if alone { 49. } else { 37. }, &app.view.place.title, b(28.), th.tx, end - x - 16.);
             title_edit(app, ui, rect(x - 4., r.y + 18., (wide + 44.).min(end - x - 8.), 38.), x + wide + 22., r.y + 37., 20.);
-            count_line(app, ui, x, r.y + 66., n(15.), th.mu, end - x - 16.);
+            if !alone {
+                count_line(app, ui, x, r.y + 66., n(15.), th.mu, end - x - 16.);
+            }
         }
         ui.scroll(key, body, |ui, at| {
             let top = body.y - at + if home_ { 14. } else { 0. };

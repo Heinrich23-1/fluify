@@ -60,25 +60,12 @@ const TIME: &str = "audio.crossfade.time_v2";
 /// lo que diga ahí. Sin ella los vuelve a pasar al arrancar.
 const MOVED: &str = "audio.crossfade_migrated_to_ps";
 
-/// El ecualizador de Spotify, que también hace Soloist: si está puesto y las seis bandas, de los
-/// graves a los agudos. Spotify no documenta estos nombres.
-const EQ_ON: &str = "audio.equalizer_v2";
-const EQ_MOVED: &str = "audio.equalizer_migrated_to_ps";
-const EQ_BANDS: [&str; 6] = [
-    "audio.equalizer.low_shelf_gain_v2",
-    "audio.equalizer.low_peak_gain_v2",
-    "audio.equalizer.low_mid_peak_gain_v2",
-    "audio.equalizer.high_mid_peak_gain_v2",
-    "audio.equalizer.high_peak_gain_v2",
-    "audio.equalizer.high_shelf_gain_v2",
-];
+/// Hasta la 0.11.0 Fluify anotaba acá un ecualizador que Soloist nunca usó: ahora es propio
+/// (`ecualizador`). Se sacan, para que no se sumen si algún día los lee.
+const OLD_EQ: &str = "audio.equalizer";
 
-/// Si está puesto, y los decibeles de cada banda.
-pub type Bands = (bool, [i8; 6]);
-
-/// Le deja anotado a Soloist cuántos segundos dura el crossfade y el ecualizador, si alguna vez
-/// se tocó. Las preferencias de cada cuenta mandan sobre las generales, así que va en todas.
-pub fn tell(data: &Path, seconds: Option<u8>, bands: Option<Bands>) {
+/// Le deja anotado a Soloist cuántos segundos dura el crossfade. Las preferencias de cada cuenta mandan sobre las generales, así que va en todas.
+pub fn tell(data: &Path, seconds: Option<u8>) {
     let settings = data.join("settings");
     let _ = std::fs::create_dir_all(&settings);
     let users = std::fs::read_dir(settings.join("Users")).into_iter().flatten().flatten().map(|u| u.path().join("prefs")).filter(|p| p.is_file());
@@ -89,10 +76,7 @@ pub fn tell(data: &Path, seconds: Option<u8>, bands: Option<Bands>) {
             // Si no se entiende no se toca: ahí hay más cosas de Soloist.
             Err(_) => continue,
         };
-        let mut new = with(&old, seconds);
-        if let Some(bands) = bands {
-            new = equal(&new, bands);
-        }
+        let new = with(&old, seconds);
         if new != old {
             let _ = crate::store::write(&path, new.as_bytes());
         }
@@ -101,42 +85,12 @@ pub fn tell(data: &Path, seconds: Option<u8>, bands: Option<Bands>) {
 
 /// Cambia esos dos renglones, saca la marca y deja los demás.
 fn with(text: &str, seconds: Option<u8>) -> String {
-    let ours = |l: &&str| matches!(l.split('=').next().map(str::trim), Some(ON | TIME | MOVED));
+    let ours = |l: &&str| matches!(l.split('=').next().map(str::trim), Some(ON | TIME | MOVED)) || l.starts_with(OLD_EQ);
     let mut lines: Vec<String> = text.lines().filter(|l| !ours(l)).map(str::to_owned).collect();
     lines.push(format!("{ON}={}", seconds.is_some()));
     // En milisegundos. Menos de un segundo lo apagaría.
     lines.extend(seconds.map(|s| format!("{TIME}={}", u32::from(s.max(1)) * 1000)));
     lines.join("\n") + "\n"
-}
-
-/// Lo mismo con los renglones del ecualizador.
-fn equal(text: &str, (on, bands): Bands) -> String {
-    let ours = |l: &&str| l.split('=').next().map(str::trim).is_some_and(|k| k == EQ_ON || k == EQ_MOVED || EQ_BANDS.contains(&k));
-    let mut lines: Vec<String> = text.lines().filter(|l| !ours(l)).map(str::to_owned).collect();
-    lines.push(format!("{EQ_ON}={on}"));
-    lines.extend(EQ_BANDS.iter().zip(bands).map(|(name, gain)| format!("{name}={gain}")));
-    lines.join("\n") + "\n"
-}
-
-/// Hasta la 0.6.2 Fluify movía el volumen de Soloist en el mezclador de Windows. Si se cerró a
-/// mitad de una bajada, quedó anotado el de verdad: se pone una vez y listo.
-#[cfg(windows)]
-pub fn mend(process: u32) {
-    use windows::Win32::Media::Audio::ISimpleAudioVolume;
-    use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
-    use windows::core::Interface;
-    let note = crate::store::data_dir().join("volumen.txt");
-    let Some(old) = std::fs::read_to_string(&note).ok().and_then(|t| t.trim().parse::<f32>().ok()) else { return };
-    std::thread::spawn(move || {
-        // SAFETY: COM se prepara en este hilo, que es el único que usa el control.
-        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-        if let Some(volume) = crate::oido::session(process).and_then(|s| s.cast::<ISimpleAudioVolume>().ok())
-            // SAFETY: ídem.
-            && unsafe { volume.SetMasterVolume(old.clamp(0., 1.), std::ptr::null()) }.is_ok()
-        {
-            let _ = std::fs::remove_file(note);
-        }
-    });
 }
 
 #[cfg(test)]
@@ -172,12 +126,8 @@ mod tests {
     }
 
     #[test]
-    fn el_ecualizador_saca_la_marca() {
-        let old = "a=1\naudio.equalizer_v2=false\naudio.equalizer.low_shelf_gain_v2=9\naudio.equalizer_migrated_to_ps=true\n";
-        let new = equal(old, (true, [6, 4, 0, -2, 0, -12]));
-        assert!(new.starts_with("a=1\naudio.equalizer_v2=true\naudio.equalizer.low_shelf_gain_v2=6\n") && new.ends_with("high_shelf_gain_v2=-12\n"));
-        assert!(!new.contains("migrated"));
-        assert_eq!(equal(&new, (true, [6, 4, 0, -2, 0, -12])), new);
+    fn saca_el_ecualizador_que_no_servia() {
+        assert_eq!(with("a=1\naudio.equalizer_v2=true\naudio.equalizer.low_shelf_gain_v2=9\n", None), "a=1\naudio.crossfade_v2=false\n");
     }
 
     #[test]
@@ -186,13 +136,9 @@ mod tests {
         let user = data.join("settings/Users/ana-user");
         std::fs::create_dir_all(&user).unwrap();
         std::fs::write(user.join("prefs"), "a=1\n").unwrap();
-        tell(&data, Some(4), None);
+        tell(&data, Some(4));
         assert!(std::fs::read_to_string(data.join("settings/prefs")).unwrap().contains("time_v2=4000"));
         assert!(std::fs::read_to_string(user.join("prefs")).unwrap().starts_with("a=1\naudio.crossfade_v2=true"));
-        // Sin haber tocado el ecualizador, no se lo nombra.
-        assert!(!std::fs::read_to_string(user.join("prefs")).unwrap().contains("equalizer"));
-        tell(&data, Some(4), Some((true, [6, 0, 0, 0, 0, -3])));
-        assert!(std::fs::read_to_string(user.join("prefs")).unwrap().contains("low_shelf_gain_v2=6\n"));
         std::fs::remove_dir_all(data).unwrap();
     }
 }

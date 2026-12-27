@@ -59,6 +59,7 @@ fn explain(app: &App, act: &Act) -> Option<String> {
         Act::Likes => tr("Me gusta"),
         Act::Stats(_) => tr("Estadísticas"),
         Act::Explore => tr("Explorar"),
+        Act::Diary => tr("Bitácora"),
         Act::News => tr("Novedades"),
         Act::Back => tr("Volver"),
         Act::Ahead => tr("Adelante"),

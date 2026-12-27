@@ -27,32 +27,32 @@ impl Meter {
 }
 
 /// El control de sonido de ese programa en el mezclador de Windows.
-pub fn session(process: u32) -> Option<IAudioSessionControl> {
+fn session(process: u32) -> Option<IAudioSessionControl> {
+    let all = sessions(process);
+    // SAFETY: llamada COM común.
+    let active = all.iter().position(|s| unsafe { s.GetState() } == Ok(AudioSessionStateActive));
+    all.into_iter().nth(active.unwrap_or(0))
+}
+
+/// Todos los suyos: puede haber uno en cada salida de audio.
+pub fn sessions(process: u32) -> Vec<IAudioSessionControl> {
+    let mut found = Vec::new();
     // SAFETY: llamadas COM comunes; cada objeto se libera solo.
     unsafe {
-        let all: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        let devices = all.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE).ok()?;
-        let mut quiet = None;
-        for d in 0..devices.GetCount().ok()? {
-            let Some(sessions) = devices
-                .Item(d)
-                .and_then(|d| d.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None))
-                .and_then(|m| m.GetSessionEnumerator())
-                .ok()
-            else {
+        let Ok(devices) = CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL).and_then(|all| all.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)) else {
+            return found;
+        };
+        for d in 0..devices.GetCount().unwrap_or(0) {
+            let Ok(sessions) = devices.Item(d).and_then(|d| d.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None)).and_then(|m| m.GetSessionEnumerator()) else {
                 continue;
             };
             for i in 0..sessions.GetCount().unwrap_or(0) {
-                let Some(session) = sessions.GetSession(i).ok() else { continue };
-                let same = session.cast::<IAudioSessionControl2>().and_then(|s| s.GetProcessId()).is_ok_and(|p| p == process);
-                if same {
-                    if session.GetState() == Ok(AudioSessionStateActive) {
-                        return Some(session);
-                    }
-                    quiet = Some(session);
+                let Ok(session) = sessions.GetSession(i) else { continue };
+                if session.cast::<IAudioSessionControl2>().and_then(|s| s.GetProcessId()).is_ok_and(|p| p == process) {
+                    found.push(session);
                 }
             }
         }
-        quiet
     }
+    found
 }

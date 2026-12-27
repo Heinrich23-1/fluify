@@ -23,7 +23,6 @@ const PROGRAM: &str = if cfg!(windows) { "soloist.exe" } else { "soloist" };
 const EXPIRED: i32 = 10;
 /// Segundos de crossfade con los que arranca. Cero: sin crossfade.
 static FADE: AtomicU8 = AtomicU8::new(0);
-static BANDS: std::sync::Mutex<Option<crate::fundido::Bands>> = std::sync::Mutex::new(None);
 /// Cada cuánto se alternan leer y escribir en el WebSocket.
 const TURN: Duration = Duration::from_millis(60);
 
@@ -283,9 +282,8 @@ impl Player {
         Self { orders }
     }
 
-    /// `fade`: segundos de crossfade. `bands`: el ecualizador. El reproductor los lee solo al arrancar.
-    pub fn start(&self, key: String, volume: Option<u8>, fade: Option<u8>, bands: Option<crate::fundido::Bands>) {
-        *BANDS.lock().unwrap() = bands;
+    /// `fade`: segundos de crossfade. El reproductor los lee solo al arrancar.
+    pub fn start(&self, key: String, volume: Option<u8>, fade: Option<u8>) {
         FADE.store(fade.unwrap_or(0), Ordering::Relaxed);
         let _ = self.orders.send(Order::Start { key, volume });
     }
@@ -459,7 +457,7 @@ fn last_words(key: &str) -> String {
 fn launch(key: &str, volume: Option<u8>) -> io::Result<Running> {
     let data = folder().join("datos");
     fs::create_dir_all(&data)?;
-    crate::fundido::tell(&data, Some(FADE.load(Ordering::Relaxed)).filter(|s| *s > 0), *BANDS.lock().unwrap());
+    crate::fundido::tell(&data, Some(FADE.load(Ordering::Relaxed)).filter(|s| *s > 0));
     // De una ejecución anterior: harían conectar con un puerto que ya no existe.
     let _ = fs::remove_file(data.join("ws.addr"));
     let _ = fs::remove_file(data.join("ws.port"));

@@ -479,8 +479,6 @@ Borrar también mi cuenta y mis datos	Apagar também a minha conta e os meus dad
 Borrar todo	Apagar tudo
 Buscando su biografía…	Procurando a biografia…
 Crossfade	Crossfade
-Leer menos	Ler menos
-Leer más	Ler mais
 Lo que buscaste antes	Buscas recentes
 Quitar del historial	Remover do histórico
 Salir de pantalla completa (F11)	Sair da tela cheia (F11)
@@ -631,3 +629,46 @@ Karaoke	Karaoke
 Géneros	Gêneros
 Momentos	Momentos
 Épocas	Épocas
+El sistema no me deja cambiar este sonido	O sistema não me deixa mudar este som
+1 vez	1 vez
+Así sonó	Assim soou
+Ayer, {}	Ontem, {}
+Bitácora	Diário
+Bitácora borrada	Diário apagado
+Borrar	Apagar
+Cuando más escuchas: a las {}:00	Quando você mais ouve: às {}:00
+Desde ahora Fluify anota lo que escuchas, solo en esta PC. Pon una canción y vuelve en un rato.	A partir de agora o Fluify anota o que você ouve, só neste PC. Coloque uma música e volte daqui a pouco.
+Desde el comienzo	Desde o começo
+Escuchaste	Você ouviu
+Esta semana, {}	Esta semana, {}
+Hace 30 días	Há 30 dias
+Hasta el resumen de {}	Até o resumo de {}
+L M X J V S D	S T Q Q S S D
+La Bitácora está apagada. Se prende en Ajustes, General.	O Diário está desligado. Ligue em Ajustes, Geral.
+La canción que más repetiste	A música que você mais repetiu
+Lo que más escuchaste	O que você mais ouviu
+Lo tuyo es la madrugada	Seu momento é a madrugada
+Lo tuyo es la mañana	Seu momento é a manhã
+Lo tuyo es la noche	Seu momento é a noite
+Lo tuyo es la tarde	Seu momento é a tarde
+Mira el resumen del mes	Veja o resumo do mês
+Quien más te acompañó	Quem mais te acompanhou
+Racha	Sequência
+Todavía nada	Nada ainda
+Todavía no hay canciones en estos días.	Ainda não há músicas nestes dias.
+Tu artista de la semana	Seu artista da semana
+Tu canción de la semana	Sua música da semana
+Tu racha más larga: un día	Sua maior sequência: um dia
+Tu racha más larga: {} días	Sua maior sequência: {} dias
+Tu {}	Seu {}
+Tus canciones del mes	Suas músicas do mês
+Tus horas	Suas horas
+día	dia
+días seguidos	dias seguidos
+en un solo día	em um só dia
+en {} días distintos	em {} dias diferentes
+minutos	minutos
+minutos de música	minutos de música
+tu {}	seu {}
+{} veces	{} vezes
+¿Borrar todo?	Apagar tudo?

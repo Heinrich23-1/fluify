@@ -181,7 +181,7 @@ impl Win {
         self.ui.settle(self.app.settled);
         self.ui.clear = 0.5 + self.app.account.glass as f32 / 100.;
         // La música propia suena desde Fluify, y la de Spotify desde Soloist.
-        let from = if self.app.is_own_playing() { std::process::id() } else { self.app.now.pid };
+        let from = if self.app.is_own_playing() || crate::ecualizador::working() { std::process::id() } else { self.app.now.pid };
         medidor::follow(from, self.app.now.playing && self.app.away.is_none() && !self.app.account.waves_off && !self.app.account.calm && !self.app.game.on);
         if self.app.game.on {
             juego::draw(&self.app, &mut self.ui);

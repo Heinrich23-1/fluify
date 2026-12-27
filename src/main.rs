@@ -9,12 +9,15 @@ mod archivos;
 mod arrastre;
 mod ayudas;
 mod biografia;
+mod bitacora;
 mod bloques;
 mod busca;
 mod cambios;
 mod columnas;
 mod covers;
+mod diario;
 mod dispositivos;
+mod ecualizador;
 mod escenario;
 mod explorar;
 mod fiestas;
@@ -58,6 +61,8 @@ mod partida;
 // Lo que cambia con cada sistema: en Windows está acá mismo, y en Linux, en `linux/`.
 #[cfg_attr(not(windows), path = "linux/caida.rs")]
 mod caida;
+#[cfg_attr(not(windows), path = "linux/desvio.rs")]
+mod desvio;
 #[cfg_attr(not(windows), path = "linux/gpu.rs")]
 mod gpu;
 #[cfg_attr(not(windows), path = "linux/instalador.rs")]

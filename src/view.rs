@@ -26,6 +26,7 @@ pub const LENS: &str = "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.500 4.500";
 pub const BACK: &str = "M15 5l-7 7 7 7";
 pub const NEXT_PAGE: &str = "M9 5l7 7-7 7";
 pub const DOWN: &str = "M5 9l7 7 7-7";
+const UP: &str = "M5 15l7-7 7 7";
 /// Una tuerca: los ajustes.
 pub const GEAR: &str = "M10.084 5.580L10.427 2.834L13.573 2.834L13.916 5.580L15.185 6.105L17.369 4.406L19.594 6.631L17.895 8.815L18.420 10.084L21.166 10.427L21.166 13.573L18.420 13.916L17.895 15.185L19.594 17.369L17.369 19.594L15.185 17.895L13.916 18.420L13.573 21.166L10.427 21.166L10.084 18.420L8.815 17.895L6.631 19.594L4.406 17.369L6.105 15.185L5.580 13.916L2.834 13.573L2.834 10.427L5.580 10.084L6.105 8.815L4.406 6.631L6.631 4.406L8.815 6.105zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
 pub const GROW: &str = "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7";
@@ -81,6 +82,10 @@ pub const ANY: f32 = f32::INFINITY;
 pub fn draw(app: &mut App, ui: &mut U) {
     fiestas::dress(app, ui);
     window(app, ui);
+    if app.recap.is_some() {
+        crate::diario::recap(app, ui);
+        caption(app, ui);
+    }
     if app.toast.is_some() || app.toast_due() {
         fiestas::toast(app, ui);
         caption(app, ui);
@@ -1004,6 +1009,7 @@ pub fn emblem(app: &App) -> Option<(&'static str, f32)> {
         Some(Source::Stats(_)) => Some((CHART, 2.6)),
         Some(Source::Explore) => Some((crate::explorar::COMPASS, 1.4)),
         Some(Source::Genre(_)) if app.view.place.cover.is_empty() => Some((crate::explorar::COMPASS, 1.4)),
+        Some(Source::Diary) => Some((crate::diario::BOOK, 1.4)),
         Some(Source::News) => Some((SPARK, 1.6)),
         Some(Source::Own) => Some((NOTE, 1.4)),
         Some(Source::Profile) if app.view.place.cover.is_empty() => Some((crate::menu::PERSON, 1.4)),
@@ -1047,7 +1053,7 @@ pub fn playable(app: &App) -> bool {
     let v = &app.view;
     let bare = app.shown_list().is_some() && v.next.is_none() && !v.loading && v.problem.is_empty();
     let empty = v.tracks.is_empty() && (bare || matches!(v.place.source, Some(Source::Stats(_) | Source::Own | Source::Genre(_))));
-    !empty && !(is_artist(app) && v.tracks.is_empty()) && !matches!(v.place.source, Some(Source::Profile | Source::News | Source::Explore)) && !matches!(app.view.place.source, Some(Source::Search(_)))
+    !empty && !(is_artist(app) && v.tracks.is_empty()) && !matches!(v.place.source, Some(Source::Profile | Source::News | Source::Explore | Source::Diary)) && !matches!(app.view.place.source, Some(Source::Search(_)))
 }
 
 /// Una lista, un álbum, un artista, Me gusta o los resultados de una búsqueda.
@@ -1059,7 +1065,7 @@ pub fn page(app: &App, ui: &mut U, x: f32, top: f32, w: f32, body: Rect, head: H
     let searching = matches!(place.source, Some(Source::Search(_)));
     let own = place.source == Some(Source::Profile);
     if head == Head::None {
-    } else if searching || place.source == Some(Source::Explore) {
+    } else if searching || matches!(place.source, Some(Source::Explore | Source::Diary)) {
         ui.write(x, y + 25., &place.title, Style { track: -0.035, ..b(34.) }, th.tx, w);
         y += 70.;
     } else {
@@ -1142,6 +1148,9 @@ pub fn page(app: &App, ui: &mut U, x: f32, top: f32, w: f32, body: Rect, head: H
     }
     if place.source == Some(Source::Explore) {
         return crate::explorar::cards(app, ui, x, y, w);
+    }
+    if place.source == Some(Source::Diary) {
+        return crate::diario::page(app, ui, x, y, w);
     }
     if matches!(place.source, Some(Source::News | Source::Genre(_))) {
         for (name, tiles) in &v.groups {
@@ -1308,66 +1317,68 @@ pub fn mix_button(ui: &mut U, x: f32, y: f32) -> f32 {
     54.
 }
 
-/// La biografía, corta o entera. Devuelve hasta dónde llega.
+/// La biografía, plegada en un renglón hasta que se toca. Devuelve hasta dónde llega.
 fn biography(app: &App, ui: &mut U, x: f32, top: f32, w: f32) -> f32 {
+    const ROW: f32 = 54.;
     let th = ui.theme;
     let Some(Source::Item(uri)) = &app.view.place.source else { return top };
     let Some(life) = app.lives.get(uri) else { return top };
+    let open = ui.glide(id(("biografía", uri.as_str())), f32::from(u8::from(app.life_open)), 0.4);
     let st = n(15.);
     let room = w - 48.;
     let mut lines: Vec<(f32, String)> = Vec::new();
-    let mut longer = false;
     let mut tall = 0.;
-    match life {
-        None => lines.push((0., tr("Buscando su biografía…").into())),
-        Some(None) => lines.push((0., tr("Wikipedia no tiene una biografía de este artista.").into())),
-        Some(Some(life)) if app.life_open => {
-            longer = true;
-            for part in life.text.lines() {
-                for l in ui.wrap(part, st, room, usize::MAX) {
-                    lines.push((tall, l));
-                    tall += 23.;
-                }
-                tall += 10.;
-            }
-            tall -= 33.;
+    let text = match life {
+        _ if open <= 0. => "",
+        None => tr("Buscando su biografía…"),
+        Some(None) => tr("Wikipedia no tiene una biografía de este artista."),
+        Some(Some(life)) => life.text.as_str(),
+    };
+    for part in text.lines() {
+        for l in ui.wrap(part, st, room, usize::MAX) {
+            lines.push((tall, l));
+            tall += 23.;
         }
-        Some(Some(life)) => {
-            // Alcanza con mirar el comienzo: lo demás no entra en cuatro renglones.
-            let start: String = life.text.chars().take(1500).collect();
-            let all = ui.wrap(&start, st, room, 5);
-            longer = all.len() > 4;
-            for (i, l) in all.into_iter().take(4).enumerate() {
-                tall = i as f32 * 23.;
-                lines.push((tall, if longer && i == 3 { format!("{l}…") } else { l }));
-            }
-        }
+        tall += 10.;
     }
     let found = matches!(life, Some(Some(_)));
-    let h = tall + if found { 122. } else { 86. };
-    let r = rect(x, top, w, h);
+    let inside = tall + if found { 48. } else { 10. };
+    let r = rect(x, top, w, ROW + inside * open);
     ui.card(r, 14., if th.glass { th.sf } else { th.s2 });
-    ui.write(x + 24., top + 28., tr("Biografía"), b(17.), th.tx, ANY);
-    for (at, l) in &lines {
-        let y = top + 58. + at;
-        if ui.visible(rect(x, y - 12., w, 24.)) {
-            ui.write(x + 24., y, l, st, if found { th.t2 } else { th.mu }, room + 12.);
+    let row = rect(x, top, w, ROW);
+    let key = id("abrir biografía");
+    let hot = ui.hit(key, row, Act::Life);
+    let on = ui.ease(key, f32::from(u8::from(hot)), 16.);
+    ui.fill(row, 14., fade(th.ov, on));
+    ui.write(x + 24., row.center().1, tr("Biografía"), b(17.), th.tx, ANY);
+    // La flecha pasa de apuntar abajo a apuntar arriba.
+    let (cx, cy) = (r.right() - 32., row.center().1);
+    for (icon, seen, slip) in [(DOWN, 1. - open, open * 8.), (UP, open, (open - 1.) * 8.)] {
+        if seen > 0. {
+            ui.icon(icon, cx, cy + slip, 16., 2., fade(blend(th.t2, th.g, open), seen));
         }
     }
-    if let Some(Some(life)) = life {
-        let y = r.bottom() - 26.;
-        if longer {
-            let text = if app.life_open { tr("Leer menos") } else { tr("Leer más") };
-            let wide = ui.measure(text, m(15.));
-            let hot = ui.hit(id("leer más"), rect(x + 14., y - 16., wide + 20., 32.), Act::Life);
-            ui.write(x + 24., y, text, m(15.), if hot { th.tx } else { th.g }, ANY);
-        }
-        // La licencia de Wikipedia pide nombrarla y enlazar el artículo.
-        let credit = "Wikipedia · CC BY-SA 4.0";
-        let wide = ui.measure(credit, n(13.));
-        let hot = ui.hit(id("fuente"), rect(r.right() - 34. - wide, y - 16., wide + 20., 32.), Act::Web(life.page.clone()));
-        ui.label(r.right() - 24., y, credit, n(13.), if hot { th.tx } else { th.mu }, ANY, Align::Right);
+    if open <= 0. {
+        return r.bottom();
     }
+    ui.clipped(rect(x, top + ROW, w, inside * open), 0., |ui| {
+        ui.group(open, (0., (open - 1.) * 14.), 1., (0., 0.), |ui| {
+            for (at, l) in &lines {
+                let y = top + ROW + 18. + at;
+                if ui.visible(rect(x, y - 12., w, 24.)) {
+                    ui.write(x + 24., y, l, st, if found { th.t2 } else { th.mu }, room + 12.);
+                }
+            }
+            if let Some(Some(life)) = life {
+                let y = top + ROW + inside - 24.;
+                // La licencia de Wikipedia pide nombrarla y enlazar el artículo.
+                let credit = "Wikipedia · CC BY-SA 4.0";
+                let wide = ui.measure(credit, n(13.));
+                let hot = ui.hit(id("fuente"), rect(r.right() - 34. - wide, y - 16., wide + 20., 32.), Act::Web(life.page.clone()));
+                ui.label(r.right() - 24., y, credit, n(13.), if hot { th.tx } else { th.mu }, ANY, Align::Right);
+            }
+        });
+    });
     r.bottom()
 }
 
@@ -1637,6 +1648,7 @@ pub fn rail(app: &mut App, ui: &mut U) {
             (tr("Explorar"), crate::explorar::COMPASS, Act::Explore, matches!(source, Some(Source::Explore | Source::Genre(_)))),
             (tr("Me gusta"), HEART, Act::Likes, *source == Some(Source::Liked)),
             (tr("Estadísticas"), CHART, Act::Stats(0), matches!(source, Some(Source::Stats(_)))),
+            (tr("Bitácora"), crate::diario::BOOK, Act::Diary, *source == Some(Source::Diary)),
             (tr("Novedades"), SPARK, Act::News, *source == Some(Source::News)),
             (tr("Tu música"), NOTE, Act::Own, *source == Some(Source::Own)),
         ];
@@ -1655,8 +1667,8 @@ pub fn rail(app: &mut App, ui: &mut U) {
                 ui.write(77., r.y + 25., name, m(15.), c, ANY);
             });
         }
-        ui.line(rect(16., 394., area.w - 32., 1.), th.ln);
-        let r = rect(16., 400., area.w - 32., 50.);
+        ui.line(rect(16., 444., area.w - 32., 1.), th.ln);
+        let r = rect(16., 450., area.w - 32., 50.);
         let hot = ui.hit(id("lista nueva"), r, Act::Ask(Ask::New(Vec::new())));
         if words <= 0. {
             ui.named(id("lista nueva"));
@@ -1664,14 +1676,14 @@ pub fn rail(app: &mut App, ui: &mut U) {
         let on = ui.ease(id("lista nueva"), f32::from(u8::from(hot)), 16.);
         ui.fill(r, 12., fade(th.ov, on));
         let c = blend(th.mu, th.tx, on);
-        ui.icon(crate::menu::PLUS, 44., 425., 22., 1.8, c);
+        ui.icon(crate::menu::PLUS, 44., 475., 22., 1.8, c);
         ui.group(words, (slip, 0.), 1., (0., 0.), |ui| {
-            ui.write(77., 425., tr("Nueva playlist"), m(15.), c, ANY);
+            ui.write(77., 475., tr("Nueva playlist"), m(15.), c, ANY);
             if words > 0. {
-                crate::orden::button_at(app, ui, RAIL_OPEN - 38., 425.);
+                crate::orden::button_at(app, ui, RAIL_OPEN - 38., 475.);
             }
         });
-        let body = rect(0., 455., area.w, area.h - 455.);
+        let body = rect(0., 505., area.w, area.h - 505.);
         let playing = app.now.item.as_ref().map(|i| i.album.clone()).unwrap_or_default();
         let here = match source {
             Some(Source::Item(uri)) => uri.clone(),

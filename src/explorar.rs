@@ -112,8 +112,8 @@ const PAUSE: Duration = Duration::from_millis(350);
 /// Playlists que se muestran de lo que no es un género.
 const LISTS: usize = 40;
 /// En cuántas tiras se corta la portada de una tarjeta.
-const STRIPS: usize = 6;
-const EASE: [f32; 4] = [0.4, 0., 0.2, 1.];
+pub const STRIPS: usize = 6;
+pub const EASE: [f32; 4] = [0.4, 0., 0.2, 1.];
 
 fn year(text: &str) -> String {
     text.replace("{}", &hora::year().to_string())

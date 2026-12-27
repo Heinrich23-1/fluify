@@ -479,8 +479,6 @@ Borrar también mi cuenta y mis datos	Supprimer aussi mon compte et mes données
 Borrar todo	Tout effacer
 Buscando su biografía…	Recherche de sa biographie…
 Crossfade	Fondu
-Leer menos	Lire moins
-Leer más	Lire la suite
 Lo que buscaste antes	Recherches récentes
 Quitar del historial	Retirer de l'historique
 Salir de pantalla completa (F11)	Quitter le plein écran (F11)
@@ -631,3 +629,46 @@ Karaoke	Karaoke
 Géneros	Genres
 Momentos	Ambiances
 Épocas	Époques
+El sistema no me deja cambiar este sonido	Le système ne me laisse pas modifier ce son
+1 vez	1 fois
+Así sonó	Voici
+Ayer, {}	Hier, {}
+Bitácora	Journal
+Bitácora borrada	Journal effacé
+Borrar	Effacer
+Cuando más escuchas: a las {}:00	Vous écoutez surtout à {}:00
+Desde ahora Fluify anota lo que escuchas, solo en esta PC. Pon una canción y vuelve en un rato.	Fluify note désormais ce que vous écoutez, uniquement sur ce PC. Lancez un titre et revenez dans un moment.
+Desde el comienzo	Depuis le début
+Escuchaste	Vous avez écouté
+Esta semana, {}	Cette semaine, {}
+Hace 30 días	Il y a 30 jours
+Hasta el resumen de {}	À bientôt pour le résumé : {}
+L M X J V S D	L M M J V S D
+La Bitácora está apagada. Se prende en Ajustes, General.	Le Journal est désactivé. Activez-le dans Réglages, Général.
+La canción que más repetiste	Le titre que vous avez le plus réécouté
+Lo que más escuchaste	Ce que vous avez le plus écouté
+Lo tuyo es la madrugada	Vous êtes du petit matin
+Lo tuyo es la mañana	Votre moment, c'est le matin
+Lo tuyo es la noche	Votre moment, c'est le soir
+Lo tuyo es la tarde	Votre moment, c'est l'après-midi
+Mira el resumen del mes	Voir le résumé du mois
+Quien más te acompañó	Qui vous a le plus accompagné
+Racha	Série
+Todavía nada	Rien pour l'instant
+Todavía no hay canciones en estos días.	Aucun titre sur ces jours pour l'instant.
+Tu artista de la semana	Votre artiste de la semaine
+Tu canción de la semana	Votre titre de la semaine
+Tu racha más larga: un día	Votre plus longue série : un jour
+Tu racha más larga: {} días	Votre plus longue série : {} jours
+Tu {}	Résumé : {}
+Tus canciones del mes	Vos titres du mois
+Tus horas	Vos heures
+día	jour
+días seguidos	jours d'affilée
+en un solo día	en une seule journée
+en {} días distintos	sur {} jours différents
+minutos	minutes
+minutos de música	minutes de musique
+tu {}	{}
+{} veces	{} fois
+¿Borrar todo?	Tout effacer ?

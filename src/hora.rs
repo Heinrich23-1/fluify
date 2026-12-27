@@ -43,12 +43,12 @@ pub fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
-/// Cuántos días faltan, redondeado para arriba. Cero si ya pasó.
 /// El año de hoy.
 pub fn year() -> i64 {
-    whole_date(now().div_euclid(86_400)).0
+    whole_date(now().div_euclid(DAY)).2
 }
 
+/// Cuántos días faltan, redondeado para arriba. Cero si ya pasó.
 pub fn days_to(at: i64) -> i64 {
     ((at - now()).max(0) + DAY - 1) / DAY
 }
@@ -59,12 +59,16 @@ pub fn short(iso: &str) -> String {
     tf!("{}/{}", part(8..10), part(5..7))
 }
 
-/// "3 de marzo de 2026", de una fecha como la da Spotify. A veces solo trae el año.
-pub fn long(iso: &str) -> String {
-    let months = [
+fn months() -> [&'static str; 12] {
+    [
         tr("enero"), tr("febrero"), tr("marzo"), tr("abril"), tr("mayo"), tr("junio"),
         tr("julio"), tr("agosto"), tr("septiembre"), tr("octubre"), tr("noviembre"), tr("diciembre"),
-    ];
+    ]
+}
+
+/// "3 de marzo de 2026", de una fecha como la da Spotify. A veces solo trae el año.
+pub fn long(iso: &str) -> String {
+    let months = months();
     let part = |at: std::ops::Range<usize>| iso.get(at).and_then(|s| s.parse::<usize>().ok());
     let year = iso.get(..4).unwrap_or_default();
     match (part(5..7).and_then(|m| months.get(m.wrapping_sub(1))), part(8..10)) {
@@ -107,6 +111,37 @@ pub fn today(at: i64) -> bool {
 
 fn same_day(a: i64, b: i64, offset: i64) -> bool {
     (a + offset).div_euclid(DAY) == (b + offset).div_euclid(DAY)
+}
+
+/// El día, contado desde 1970, y la hora en esta PC.
+pub fn local() -> (i64, usize) {
+    let at = now() + crate::sys::utc_offset();
+    (at.div_euclid(DAY), (at.rem_euclid(DAY) / 3600) as usize)
+}
+
+/// El primer día del mes de ese día.
+pub fn month_start(day: i64) -> i64 {
+    day - whole_date(day).0 + 1
+}
+
+/// Y el último.
+pub fn month_end(day: i64) -> i64 {
+    month_start(month_start(day) + 31) - 1
+}
+
+pub fn month_name(day: i64) -> &'static str {
+    months()[(whole_date(day).1 - 1) as usize]
+}
+
+/// La inicial de ese día de la semana.
+pub fn weekday(day: i64) -> &'static str {
+    let all = tr("L M X J V S D");
+    all.split(' ').nth((day + 3).rem_euclid(7) as usize).unwrap_or("")
+}
+
+/// Un día contado desde 1970: "Hoy", "Ayer" o "24/12/2026".
+pub fn day_name(day: i64, today: i64) -> String {
+    dated(day * DAY, today * DAY, 0)
 }
 
 /// La hora de esta PC: "14:32", y a la medianoche "00:05".

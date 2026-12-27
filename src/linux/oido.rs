@@ -25,7 +25,7 @@ impl Meter {
         ask.args(["list", "sink-inputs"]).env("LC_ALL", "C").stdin(Stdio::null()).stderr(Stdio::null());
         crate::sys::clean(&mut ask);
         let said = ask.output().ok()?;
-        let stream = stream(&String::from_utf8_lossy(&said.stdout), process)?;
+        let stream = streams(&String::from_utf8_lossy(&said.stdout), process).into_iter().next()?;
         let mut listen = Command::new("parec");
         listen
             .arg(format!("--monitor-stream={stream}"))
@@ -65,10 +65,10 @@ impl Drop for Meter {
     }
 }
 
-/// El número con el que `pactl` nombra lo que suena de ese programa.
-fn stream(list: &str, process: u32) -> Option<u32> {
+/// Los números con los que `pactl` nombra lo que suena de ese programa.
+pub fn streams(list: &str, process: u32) -> Vec<u32> {
     let wanted = format!("application.process.id = \"{process}\"");
-    list.split("Sink Input #").skip(1).find(|part| part.contains(&wanted))?.lines().next()?.trim().parse().ok()
+    list.split("Sink Input #").skip(1).filter(|part| part.contains(&wanted)).filter_map(|part| part.lines().next()?.trim().parse().ok()).collect()
 }
 
 #[cfg(test)]
@@ -76,8 +76,8 @@ mod tests {
     #[test]
     fn encuentra_lo_que_suena_de_un_programa() {
         let list = "Sink Input #41\n\tDriver: x\n\t\tapplication.process.id = \"12\"\n\nSink Input #57\n\t\tapplication.process.id = \"123\"\n";
-        assert_eq!(super::stream(list, 123), Some(57));
-        assert_eq!(super::stream(list, 12), Some(41));
-        assert_eq!(super::stream(list, 1), None);
+        assert_eq!(super::streams(list, 123), [57]);
+        assert_eq!(super::streams(list, 12), [41]);
+        assert!(super::streams(list, 1).is_empty());
     }
 }

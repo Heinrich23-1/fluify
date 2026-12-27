@@ -2,6 +2,7 @@
 //! Soloist, y nunca suenan los dos juntos.
 
 use crate::archivos::Tape;
+use crate::ecualizador::Tone;
 use crate::salida::{Output, Ready};
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -87,6 +88,7 @@ fn run(inbox: &Receiver<Order>, tell: &dyn Fn(News)) {
     let (mut song, mut output): (Option<Song>, Option<(u32, Output)>) = (None, None);
     let (mut still, mut volume, mut blend) = (false, 1f32, None);
     let mut lost = 0;
+    let mut tone = Tone::new(crate::ecualizador::RATE);
     loop {
         // Sin nada que hacer se duerme hasta la próxima orden.
         let order = if song.is_none() || still {
@@ -141,7 +143,7 @@ fn run(inbox: &Receiver<Order>, tell: &dyn Fn(News)) {
         if output.as_ref().is_none_or(|o| o.0 != rate) {
             drop(output.take());
             match Output::open(rate) {
-                Ok(o) => (output, lost) = (Some((rate, o)), 0),
+                Ok(o) => (output, lost, tone) = (Some((rate, o)), 0, Tone::new(rate)),
                 Err(_) => {
                     // Puede ser un cambio de auriculares: se insiste un rato.
                     lost += 1;
@@ -170,7 +172,7 @@ fn run(inbox: &Receiver<Order>, tell: &dyn Fn(News)) {
         let count = want.min(s.ready.len()) / 2 * 2;
         if count > 0 {
             let all = s.tape.ms * u64::from(rate) / 1000;
-            let sound: Vec<f32> = s
+            let mut sound: Vec<f32> = s
                 .ready
                 .drain(..count)
                 .enumerate()
@@ -182,6 +184,7 @@ fn run(inbox: &Receiver<Order>, tell: &dyn Fn(News)) {
                     v * volume * volume * k
                 })
                 .collect();
+            tone.apply(&mut sound);
             if o.give(&sound).is_err() {
                 output = None;
                 continue;

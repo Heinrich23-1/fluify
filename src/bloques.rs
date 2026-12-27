@@ -48,7 +48,7 @@ pub fn draw(app: &mut App, ui: &mut U) {
         if app.library.ready && ui.near_end(key) {
             app.more_library();
         }
-    } else if app.view.place.source == Some(Source::Explore) {
+    } else if matches!(app.view.place.source, Some(Source::Explore | Source::Diary)) {
         // Las tarjetas ocupan todo el ancho.
         ui.scroll(key, body, |ui, at| page(app, ui, x, body.y - at + 6., w, body, Head::Full) - body.y + at + 124.);
     } else {
@@ -90,16 +90,23 @@ fn header(app: &App, ui: &mut U) {
     let tabs = [(tr("Inicio"), Act::Home, source.is_none()), (tr("Explorar"), Act::Explore, matches!(source, Some(Source::Explore | Source::Genre(_)))),
         (tr("Me gusta"), Act::Likes, *source == Some(Source::Liked)),
         (tr("Estadísticas"), Act::Stats(0), matches!(source, Some(Source::Stats(_)))),
+        (tr("Bitácora"), Act::Diary, *source == Some(Source::Diary)),
         (tr("Novedades"), Act::News, *source == Some(Source::News)),
         (tr("Tu música"), Act::Own, *source == Some(Source::Own)),
     ];
-    let words: f32 = tabs.iter().map(|t| ui.measure(t.0, m(15.))).sum();
     let count = tabs.len() as f32;
     let left = 24. + logo + 74. + STEP;
+    // Si ni juntas entran, la letra se achica un poco.
+    let mut size = 15.;
+    let mut words: f32 = tabs.iter().map(|t| ui.measure(t.0, m(size))).sum();
+    while size > 11. && ui.w - 184. - left - 8. - 16. * count < words {
+        size -= 0.5;
+        words = tabs.iter().map(|t| ui.measure(t.0, m(size))).sum();
+    }
     // En una ventana angosta las pestañas ocupan el lugar del buscador, que queda como un botón,
     // y si hace falta se juntan un poco.
     let gap = ((ui.w - 184. - left - 8. - 4. * count - words) / count).clamp(12., 40.);
-    let widths: Vec<f32> = tabs.iter().map(|t| ui.measure(t.0, m(15.)) + gap).collect();
+    let widths: Vec<f32> = tabs.iter().map(|t| ui.measure(t.0, m(size)) + gap).collect();
     let total: f32 = widths.iter().sum::<f32>() + 4. * count + 4.;
     let search = if ui.w < 1500. { 150. } else { 230. };
     let tight = (ui.w - total) / 2. < (left + 10.).max(search + 150.);
@@ -112,7 +119,7 @@ fn header(app: &App, ui: &mut U) {
         let hot = ui.hit(key, r, act);
         let on = ui.ease(key, if here { 1. } else if hot { 0.6 } else { 0. }, 14.);
         ui.fill(r, 22., fade(th.ov, on));
-        ui.label(r.center().0, y, name, m(15.), blend(th.mu, th.tx, on), ANY, Align::Center);
+        ui.label(r.center().0, y, name, m(size), blend(th.mu, th.tx, on), ANY, Align::Center);
         x += w + 4.;
     }
     if tight {

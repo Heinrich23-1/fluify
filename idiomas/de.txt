@@ -479,8 +479,6 @@ Borrar también mi cuenta y mis datos	Auch mein Konto und meine Daten löschen
 Borrar todo	Alles löschen
 Buscando su biografía…	Biografie wird gesucht…
 Crossfade	Crossfade
-Leer menos	Weniger lesen
-Leer más	Mehr lesen
 Lo que buscaste antes	Letzte Suchen
 Quitar del historial	Aus dem Verlauf entfernen
 Salir de pantalla completa (F11)	Vollbild beenden (F11)
@@ -631,3 +629,46 @@ Karaoke	Karaoke
 Géneros	Genres
 Momentos	Stimmungen
 Épocas	Epochen
+El sistema no me deja cambiar este sonido	Das System lässt mich diesen Klang nicht ändern
+1 vez	1-mal
+Así sonó	So klang
+Ayer, {}	Gestern, {}
+Bitácora	Logbuch
+Bitácora borrada	Logbuch gelöscht
+Borrar	Löschen
+Cuando más escuchas: a las {}:00	Du hörst am meisten um {}:00
+Desde ahora Fluify anota lo que escuchas, solo en esta PC. Pon una canción y vuelve en un rato.	Ab jetzt notiert Fluify, was du hörst, nur auf diesem PC. Spiel einen Song und schau später wieder vorbei.
+Desde el comienzo	Seit Beginn
+Escuchaste	Du hast gehört
+Esta semana, {}	Diese Woche, {}
+Hace 30 días	Vor 30 Tagen
+Hasta el resumen de {}	Bis zum Rückblick im {}
+L M X J V S D	M D M D F S S
+La Bitácora está apagada. Se prende en Ajustes, General.	Das Logbuch ist aus. Du kannst es unter Einstellungen, Allgemein einschalten.
+La canción que más repetiste	Dein meistgespielter Song
+Lo que más escuchaste	Was du am meisten gehört hast
+Lo tuyo es la madrugada	Deine Zeit ist tief in der Nacht
+Lo tuyo es la mañana	Deine Zeit ist der Morgen
+Lo tuyo es la noche	Deine Zeit ist der Abend
+Lo tuyo es la tarde	Deine Zeit ist der Nachmittag
+Mira el resumen del mes	Rückblick auf den Monat ansehen
+Quien más te acompañó	Dein treuester Begleiter
+Racha	Serie
+Todavía nada	Noch nichts
+Todavía no hay canciones en estos días.	In diesen Tagen gibt es noch keine Songs.
+Tu artista de la semana	Dein Artist der Woche
+Tu canción de la semana	Dein Song der Woche
+Tu racha más larga: un día	Deine längste Serie: ein Tag
+Tu racha más larga: {} días	Deine längste Serie: {} Tage
+Tu {}	Dein {}
+Tus canciones del mes	Deine Songs des Monats
+Tus horas	Deine Stunden
+día	Tag
+días seguidos	Tage in Folge
+en un solo día	an einem einzigen Tag
+en {} días distintos	an {} verschiedenen Tagen
+minutos	Minuten
+minutos de música	Minuten Musik
+tu {}	dein {}
+{} veces	{}-mal
+¿Borrar todo?	Alles löschen?

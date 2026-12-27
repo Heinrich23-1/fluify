@@ -34,6 +34,8 @@ const BATCH: usize = 100;
 /// Pasado este rato, al volver a algo ya cargado se pide de nuevo por atrás.
 const STALE: Duration = Duration::from_secs(600);
 /// Lo que se espera desde el último cambio del crossfade para pasárselo al reproductor.
+/// Diferencia de lugar en la canción que ya se nota, en milésimos.
+const LATE: u64 = 2500;
 const FADE_CALM: Duration = Duration::from_millis(1500);
 /// Sin tocar nada este rato, con música, empieza el modo ambiente.
 const QUIET: Duration = Duration::from_secs(120);
@@ -154,6 +156,17 @@ pub enum Act {
     BringBack,
     News,
     Explore,
+    Diary,
+    /// La semana, el mes o todo.
+    DiaryRange(u8),
+    /// Hace sonar la canción de la semana.
+    DiaryPlay,
+    DiaryOff,
+    DiaryClear,
+    /// El resumen del mes de ese día.
+    Recap(i64),
+    RecapStep(bool),
+    RecapEnd,
     Genre(usize),
     /// Renovar el reproductor antes de que venza.
     Renew,
@@ -422,7 +435,7 @@ pub struct View {
 impl View {
     fn new(place: Place, ticket: u64) -> Self {
         // El inicio, las novedades y la música propia no se piden como una lista.
-        let local = matches!(place.source, None | Some(Source::News | Source::Own | Source::Explore));
+        let local = matches!(place.source, None | Some(Source::News | Source::Own | Source::Explore | Source::Diary));
         Self {
             place,
             tiles: Vec::new(),
@@ -658,6 +671,8 @@ pub struct App {
     clicked_play: u64,
     /// Canción recién elegida, hasta que el reproductor la confirme.
     pub expected: Option<(String, Instant, u64)>,
+    /// La canción que se pidió desde la mitad, y desde dónde.
+    aim: Option<(String, Instant, u64)>,
     volume_sent: Instant,
     slow: Option<Instant>,
     /// Filas elegidas de la lista que se está viendo, y desde cuál se extiende con Mayús.
@@ -683,6 +698,13 @@ pub struct App {
     pub news: News,
     /// Las portadas de Explorar, y si se están buscando.
     pub genres: crate::explorar::Covers,
+    pub diary: crate::bitacora::Diary,
+    /// La semana, el mes o todo, y las veces de cada canción que se muestra.
+    pub diary_range: u8,
+    /// Cuándo se pidió borrarla, para confirmar.
+    diary_asked: Option<Instant>,
+    pub diary_times: Vec<u32>,
+    pub recap: Option<crate::diario::Recap>,
     pub gathering: bool,
     /// Artistas mirados y por mirar.
     pub looking: Option<(usize, usize)>,
@@ -900,6 +922,7 @@ impl App {
             device: None,
             clicked_play: 0,
             expected: None,
+            aim: None,
             volume_sent: Instant::now(),
             slow: None,
             picks: Default::default(),
@@ -915,6 +938,11 @@ impl App {
             around_known: false,
             news: News::load(),
             genres: crate::explorar::Covers::load(),
+            diary: crate::bitacora::Diary::load(),
+            diary_range: 0,
+            diary_asked: None,
+            diary_times: Vec::new(),
+            recap: None,
             gathering: false,
             looking: None,
             unseen: 0,
@@ -998,6 +1026,7 @@ impl App {
             let (list, _) = self.leaving.remove(i);
             self.forget_list(&list);
         }
+        self.note_heard();
         if self.finder.as_ref().and_then(|f| f.due).is_some_and(|d| d <= now) {
             self.find();
         }
@@ -1029,7 +1058,7 @@ impl App {
                 self.start_player();
             }
         }
-        let calm = self.step == 0 && self.rail_menu.is_none() && self.order_menu.is_none() && self.looks.is_none() && self.finder.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none() && self.picker.is_none() && self.tuner.is_none() && self.drag.is_none() && self.changes.is_none() && self.toast.is_none();
+        let calm = self.step == 0 && self.rail_menu.is_none() && self.order_menu.is_none() && self.looks.is_none() && self.finder.is_none() && self.menu.is_none() && self.denied.is_none() && self.list_menu.is_none() && self.ask.is_none() && self.picker.is_none() && self.tuner.is_none() && self.drag.is_none() && self.changes.is_none() && self.toast.is_none() && self.recap.is_none();
         let midnight = self.follow_season();
         let away = self.follow_away().min(self.tick_line());
         self.maybe_update(calm);
@@ -1142,6 +1171,7 @@ impl App {
 
     pub fn close(mut self) {
         self.keep();
+        self.diary.save(true);
         // Silenciada no se recuerda: la próxima vez arranca con el volumen de antes.
         let volume = self.muted.filter(|_| self.now.volume == 0).unwrap_or(self.now.volume);
         if self.now.phase == Phase::Ready && self.account.volume != Some(volume) {
@@ -1149,6 +1179,7 @@ impl App {
             let _ = self.account.save();
         }
         self.update_on_close();
+        crate::ecualizador::close();
         // Al soltar el reproductor se cierra también Soloist.
         drop(self);
         std::thread::sleep(Duration::from_millis(150));
@@ -1394,6 +1425,45 @@ impl App {
                 self.show(Self::explore_place());
                 self.gather_genres();
             }
+            Act::Diary => self.show(Self::diary_place()),
+            Act::DiaryRange(i) => {
+                self.diary_range = i;
+                self.picks.clear();
+                self.fill_diary();
+            }
+            Act::DiaryPlay => {
+                let today = hora::local().0;
+                let all: Vec<Track> = self.diary.songs(today - 6, today).into_iter().take(50).map(|s| s.what.clone()).collect();
+                let own = all.first().is_some_and(|t| !t.uri.starts_with("spotify:"));
+                let all: Vec<Track> = all.into_iter().filter(|t| t.uri.starts_with("spotify:") != own).collect();
+                if own {
+                    self.play_own(all, 0);
+                } else if let Some(first) = all.first().cloned() {
+                    self.play(Play::Tracks(all.into_iter().map(|t| t.uri).collect()), Some(first));
+                }
+            }
+            Act::DiaryOff => {
+                self.account.diary_off = !self.account.diary_off;
+                self.diary.save(true);
+                self.save();
+            }
+            Act::DiaryClear => {
+                // El primer clic pregunta; no hay cómo recuperarla.
+                if !self.diary_sure() {
+                    self.diary_asked = Some(Instant::now());
+                    return;
+                }
+                self.diary_asked = None;
+                self.diary = Default::default();
+                crate::bitacora::Diary::forget();
+                if self.view.place.source == Some(Source::Diary) {
+                    self.fill_diary();
+                }
+                self.say(tr("Bitácora borrada"));
+            }
+            Act::Recap(day) => self.open_recap(day),
+            Act::RecapStep(ahead) => self.recap_step(ahead),
+            Act::RecapEnd => self.close_recap(),
             Act::Genre(nth) => self.show(self.genre_place(nth)),
             Act::News => self.show(Place { source: Some(Source::News), title: tr("Novedades").into(), note: tr("Lo último de los artistas que sigues").into(), ..Place::home() }),
             Act::Renew => {
@@ -1718,10 +1788,8 @@ impl App {
         if player::installed() && !self.account.soloist_key.is_empty() {
             self.now.phase = Phase::Starting;
             let a = &self.account;
-            // Si nunca se tocó, queda el que tenga la cuenta.
-            let bands = (a.eq || a.bands != [0; 6]).then_some((a.eq, a.bands));
             let volume = if self.hush.is_some() { Some(0) } else { a.volume };
-            self.player.start(a.soloist_key.clone(), volume, (!a.fade_off).then_some(a.fade), bands);
+            self.player.start(a.soloist_key.clone(), volume, (!a.fade_off).then_some(a.fade));
         }
     }
 
@@ -2056,6 +2124,9 @@ impl App {
             None => View::new(place, ticket),
         };
         let old = std::mem::replace(&mut self.view, new);
+        if self.view.place.source == Some(Source::Diary) {
+            self.fill_diary();
+        }
         if old.worth() && old.place.source != self.view.place.source {
             self.seen.push(old);
             // Con canciones sueltas ocupa poco, pero no hace falta guardar todo.
@@ -3106,6 +3177,7 @@ impl App {
     }
 
     pub fn skip(&mut self, ahead: bool) {
+        self.aim = None;
         if self.is_own_playing() {
             return self.skip_own(ahead);
         }
@@ -3124,6 +3196,7 @@ impl App {
     }
 
     pub fn seek(&mut self, at: f32) {
+        self.aim = None;
         let ms = self.now.item.as_ref().map_or(0, |i| i.ms);
         if ms > 0 && self.is_own_playing() {
             let to = (f64::from(at.clamp(0., 0.999)) * ms as f64) as u64;
@@ -3206,10 +3279,15 @@ impl App {
     }
 
     fn equal_changed(&mut self, save: bool) {
-        self.fade_changed = Some(Instant::now());
+        self.tune();
         if save {
             self.save();
         }
+    }
+
+    /// Le pasa al ecualizador lo elegido y de dónde sale el sonido.
+    fn tune(&self) {
+        crate::ecualizador::set(self.account.eq, self.account.bands, self.now.pid);
     }
 
     /// Hasta que llegue esa canción se ignoran los avisos de otras.
@@ -3357,6 +3435,19 @@ impl App {
         self.play_from(what, first, 0);
     }
 
+    /// Si ya se tocó Borrar hace un momento.
+    pub fn diary_sure(&self) -> bool {
+        self.diary_asked.is_some_and(|a| a.elapsed().as_secs() < 5)
+    }
+
+    /// Anota en la Bitácora lo que está sonando en esta PC.
+    fn note_heard(&mut self) {
+        let item = self.now.item.as_ref().filter(|_| self.now.playing && self.away.is_none() && self.expected.is_none() && self.rest.is_none() && !self.account.diary_off);
+        let track = item.map(crate::view::as_track);
+        let at = self.now.position_ms();
+        self.diary.follow(track.as_ref().map(|t| (t, at)));
+    }
+
     /// Lo que se ve es lo de la vez pasada: todavía no sonó nada.
     pub fn resting(&self) -> bool {
         self.rest.is_some()
@@ -3405,6 +3496,7 @@ impl App {
         }
         self.ahead = true;
         self.expected = first.as_ref().map(|t| (t.uri.clone(), Instant::now(), from));
+        self.aim = self.expected.clone().filter(|_| from > LATE);
         self.rest = None;
         self.source = Some(what.clone());
         self.choose_songs(&what);
@@ -3477,7 +3569,11 @@ impl App {
         if let Some(h) = self.hush {
             self.now.volume = h.volume;
         }
+        if before.pid != self.now.pid || before.phase != self.now.phase {
+            self.tune();
+        }
         let uri = item.as_ref().map_or("", |i| i.uri.as_str());
+        self.reach(uri);
         // Un aviso de lo anterior no debe pisar lo que se acaba de elegir.
         let stale = self.expected.as_ref().is_some_and(|e| e.0 != uri && e.1.elapsed() < Duration::from_secs(5));
         self.now.item = before.item.clone();
@@ -3512,13 +3608,25 @@ impl App {
                 self.setup_hidden = false;
                 self.setup_problem.clear();
                 self.player.say("get_queue");
-                #[cfg(windows)]
-                crate::fundido::mend(self.now.pid);
                 if self.expires.is_none() {
                     self.learn_expiry();
                 }
             }
             self.refresh_setup();
+        }
+    }
+
+    /// Soloist, recién abierto, puede arrancar desde el principio una canción que se pidió por la
+    /// mitad: en ese caso se la lleva a donde iba.
+    fn reach(&mut self, uri: &str) {
+        let Some((wanted, since, from)) = &self.aim else { return };
+        if since.elapsed() > Duration::from_secs(8) || self.away.is_some() {
+            self.aim = None;
+        } else if self.now.playing && wanted == uri && self.now.position_ms() + LATE < *from {
+            let to = from + since.elapsed().as_millis().min(1500) as u64 / 2;
+            self.aim = None;
+            self.player.set("seek", "position_ms", to);
+            self.now.jump(to);
         }
     }
 
@@ -3604,6 +3712,8 @@ impl App {
     pub fn escape(&mut self) {
         if self.toast.is_some() {
             self.end_toast();
+        } else if self.recap.is_some() {
+            self.close_recap();
         } else if self.drag.is_some() {
             self.drag = None;
         } else if self.order_menu.is_some() {

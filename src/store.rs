@@ -24,6 +24,8 @@ pub struct Account {
     pub glass: i32,
     pub size: i32,
     pub ambient_off: bool,
+    /// No anotar lo que se escucha.
+    pub diary_off: bool,
     pub waves_off: bool,
     /// Sin los adornos de Navidad, y sin los de Año Nuevo.
     pub xmas_off: bool,
@@ -120,6 +122,7 @@ impl Account {
             glass: v["glass"].as_i64().unwrap_or(0).clamp(-50, 50) as i32,
             size: v["size"].as_i64().unwrap_or(0).clamp(-20, 40) as i32,
             ambient_off: v["ambient_off"].as_bool().unwrap_or(false),
+            diary_off: v["diary_off"].as_bool().unwrap_or(false),
             waves_off: v["waves_off"].as_bool().unwrap_or(false),
             xmas_off: v["xmas_off"].as_bool().unwrap_or(false),
             new_year_off: v["new_year_off"].as_bool().unwrap_or(false),
@@ -162,6 +165,7 @@ impl Account {
             "glass": self.glass,
             "size": self.size,
             "ambient_off": self.ambient_off,
+            "diary_off": self.diary_off,
             "waves_off": self.waves_off,
             "xmas_off": self.xmas_off,
             "new_year_off": self.new_year_off,
@@ -234,6 +238,7 @@ mod tests {
             glass: -20,
             size: 15,
             ambient_off: true,
+            diary_off: true,
             waves_off: false,
             xmas_off: true,
             new_year_off: true,

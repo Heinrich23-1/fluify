@@ -2,6 +2,13 @@
 
 Fluify muestra estas notas después de actualizarse. Cada versión va con su número, y cada cambio en una línea con su título en negrita.
 
+## 0.11.1
+
+- **Bitácora:** una sección nueva con tus minutos de cada día, tu racha, tus horas y tu canción de la semana. Cada mes tiene su resumen animado. Cuenta desde que instalas esta versión y queda solo en tu PC: se apaga o se borra en Ajustes.
+- **Ecualizador propio:** el de la 0.11.0 no se oía. Ahora lo hace Fluify: cambia al instante mientras arrastras, sin cortar la canción, y también sirve para Tu música.
+- **Biografía plegada:** en la página de cada artista ocupa un renglón y se abre con un clic, así las canciones quedan más a la vista.
+- **Sigue donde iba:** al cambiar el crossfade, la canción ya no vuelve al principio.
+
 ## 0.11.0
 
 - **Explorar:** una sección nueva con tarjetas de géneros y momentos. Adentro hay playlists, álbumes y canciones para descubrir.

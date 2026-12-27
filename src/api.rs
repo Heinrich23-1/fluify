@@ -112,6 +112,8 @@ pub enum Source {
     News,
     /// Las tarjetas de géneros.
     Explore,
+    /// Lo que se escuchó en Fluify.
+    Diary,
     /// Lo que hay adentro de una.
     Genre(usize),
     /// La música propia, que está en esta PC.
@@ -571,7 +573,7 @@ impl Api {
                     ..Page::default()
                 })
             }
-            Source::News | Source::Own | Source::Explore => Ok(Page::default()),
+            Source::News | Source::Own | Source::Explore | Source::Diary => Ok(Page::default()),
             Source::Genre(nth) => crate::explorar::page(self, *nth, offset),
             Source::Stats(3) => {
                 let v = get("/me/player/recently-played?limit=50".into())?;

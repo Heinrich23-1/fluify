@@ -1,5 +1,12 @@
 # O que mudou no Fluify
 
+## 0.11.1
+
+- **Diário:** uma nova seção com seus minutos de cada dia, sua sequência, suas horas e sua música da semana. Cada mês tem seu resumo animado. Conta desde que você instala esta versão e fica só no seu PC: desligue ou apague em Ajustes.
+- **Equalizador próprio:** o da 0.11.0 não fazia efeito. Agora é o Fluify que faz: muda na hora enquanto você arrasta, sem cortar a música, e também vale para Sua música.
+- **Biografia recolhida:** na página de cada artista ocupa uma linha e abre com um clique, e as músicas ficam mais à vista.
+- **Continua de onde estava:** ao mudar o crossfade, a música não volta mais ao começo.
+
 ## 0.11.0
 
 - **Explorar:** uma nova seção com cartões de gêneros e momentos. Dentro há playlists, álbuns e músicas para descobrir.

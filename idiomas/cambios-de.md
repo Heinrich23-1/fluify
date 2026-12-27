@@ -1,5 +1,12 @@
 # Neu in Fluify
 
+## 0.11.1
+
+- **Logbuch:** ein neuer Bereich mit deinen Minuten für jeden Tag, deiner Serie, deinen Stunden und deinem Song der Woche. Jeder Monat hat seinen animierten Rückblick. Es zählt ab der Installation dieser Version und bleibt nur auf deinem PC: In den Einstellungen kannst du es ausschalten oder löschen.
+- **Eigener Equalizer:** Der aus 0.11.0 hatte keine Wirkung. Jetzt macht Fluify das selbst: Er reagiert sofort beim Ziehen, ohne den Song zu unterbrechen, und gilt auch für Deine Musik.
+- **Eingeklappte Biografie:** Auf der Künstlerseite braucht sie eine Zeile und öffnet sich mit einem Klick, so siehst du mehr Songs.
+- **Weiter, wo es war:** Beim Ändern des Crossfades springt der Song nicht mehr an den Anfang.
+
 ## 0.11.0
 
 - **Entdecken:** ein neuer Bereich mit Karten für Genres und Stimmungen. Darin gibt es Playlists, Alben und Songs zum Entdecken.

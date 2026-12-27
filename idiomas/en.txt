@@ -479,8 +479,6 @@ Borrar también mi cuenta y mis datos	Also delete my account and my data
 Borrar todo	Clear all
 Buscando su biografía…	Looking for their biography…
 Crossfade	Crossfade
-Leer menos	Read less
-Leer más	Read more
 Lo que buscaste antes	Recent searches
 Quitar del historial	Remove from history
 Salir de pantalla completa (F11)	Exit full screen (F11)
@@ -631,3 +629,46 @@ Karaoke	Karaoke
 Géneros	Genres
 Momentos	Moods
 Épocas	Decades
+El sistema no me deja cambiar este sonido	The system isn't letting me change this sound
+1 vez	Once
+Así sonó	This was
+Ayer, {}	Yesterday, {}
+Bitácora	Logbook
+Bitácora borrada	Logbook cleared
+Borrar	Clear
+Cuando más escuchas: a las {}:00	You listen most at {}:00
+Desde ahora Fluify anota lo que escuchas, solo en esta PC. Pon una canción y vuelve en un rato.	From now on Fluify notes what you listen to, only on this PC. Play a song and come back in a while.
+Desde el comienzo	Since the beginning
+Escuchaste	You listened to
+Esta semana, {}	This week, {}
+Hace 30 días	30 days ago
+Hasta el resumen de {}	See you in the {} recap
+L M X J V S D	M T W T F S S
+La Bitácora está apagada. Se prende en Ajustes, General.	The Logbook is off. Turn it on in Settings, General.
+La canción que más repetiste	The song you repeated most
+Lo que más escuchaste	What you listened to most
+Lo tuyo es la madrugada	You're a late-night listener
+Lo tuyo es la mañana	You're a morning listener
+Lo tuyo es la noche	You're an evening listener
+Lo tuyo es la tarde	You're an afternoon listener
+Mira el resumen del mes	Watch the month's recap
+Quien más te acompañó	Who kept you company most
+Racha	Streak
+Todavía nada	Nothing yet
+Todavía no hay canciones en estos días.	No songs in these days yet.
+Tu artista de la semana	Your artist of the week
+Tu canción de la semana	Your song of the week
+Tu racha más larga: un día	Your longest streak: one day
+Tu racha más larga: {} días	Your longest streak: {} days
+Tu {}	Your {}
+Tus canciones del mes	Your songs of the month
+Tus horas	Your hours
+día	day
+días seguidos	days in a row
+en un solo día	in a single day
+en {} días distintos	across {} different days
+minutos	minutes
+minutos de música	minutes of music
+tu {}	your {}
+{} veces	{} times
+¿Borrar todo?	Clear everything?

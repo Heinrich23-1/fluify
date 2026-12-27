@@ -1,5 +1,12 @@
 # What's new in Fluify
 
+## 0.11.1
+
+- **Logbook:** a new section with your minutes for each day, your streak, your hours and your song of the week. Every month has its own animated recap. It counts from when you install this version and stays only on your PC: turn it off or clear it in Settings.
+- **Its own equalizer:** the one in 0.11.0 made no difference. Fluify now does it itself: it changes instantly as you drag, without interrupting the song, and works for Your music too.
+- **Folded biography:** on each artist's page it takes one line and opens with a click, so the songs are easier to see.
+- **Picks up where it was:** changing the crossfade no longer sends the song back to the start.
+
 ## 0.11.0
 
 - **Browse:** a new section with cards for genres and moods. Inside there are playlists, albums and songs to discover.
