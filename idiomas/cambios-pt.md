@@ -1,5 +1,11 @@
 # O que mudou no Fluify
 
+## 0.11.2
+
+- **Crossfade sem cortes:** ao ativá-lo, a música não é cortada e sua fila continua. Ele começa quando a música termina. Se continuar depois de desativado, o Fluify avisa: está ativado na sua conta e se desativa no app do Spotify.
+- **Sua playlist continua:** se o Spotify demora para reconhecer o player, seguem as músicas da sua lista, e não as recomendadas.
+- **Resumo fluido:** o resumo do mês agora se move sem travar.
+
 ## 0.11.1
 
 - **Diário:** uma nova seção com seus minutos de cada dia, sua sequência, suas horas e sua música da semana. Cada mês tem seu resumo animado. Conta desde que você instala esta versão e fica só no seu PC: desligue ou apague em Ajustes.

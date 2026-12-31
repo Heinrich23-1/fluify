@@ -1,5 +1,11 @@
 # Quoi de neuf dans Fluify
 
+## 0.11.2
+
+- **Crossfade sans coupure :** quand tu l'actives, le titre n'est pas coupé et ta file continue. Il commence à la fin du titre. S'il reste après l'avoir désactivé, Fluify te prévient : il est activé sur ton compte et se désactive dans l'appli Spotify.
+- **Ta playlist continue :** si Spotify tarde à reconnaître le lecteur, ce sont les titres de ta liste qui suivent, pas des recommandations.
+- **Résumé fluide :** le résumé du mois bouge maintenant sans saccades.
+
 ## 0.11.1
 
 - **Journal :** une nouvelle section avec tes minutes de chaque jour, ta série, tes heures et ton titre de la semaine. Chaque mois a son résumé animé. Il compte à partir de l'installation de cette version et reste uniquement sur ton PC : on le désactive ou on l'efface dans les Réglages.

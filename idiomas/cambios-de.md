@@ -1,5 +1,11 @@
 # Neu in Fluify
 
+## 0.11.2
+
+- **Crossfade ohne Unterbrechung:** Beim Einschalten wird der Song nicht abgebrochen und deine Warteschlange läuft weiter. Er beginnt, wenn der Song endet. Bleibt er nach dem Ausschalten, sagt Fluify Bescheid: Er ist in deinem Konto an und wird in der Spotify-App ausgeschaltet.
+- **Deine Playlist läuft weiter:** Wenn Spotify den Player erst spät erkennt, folgen die Songs deiner Liste und keine Empfehlungen.
+- **Flüssiger Rückblick:** Der Monatsrückblick läuft jetzt ohne Ruckeln.
+
 ## 0.11.1
 
 - **Logbuch:** ein neuer Bereich mit deinen Minuten für jeden Tag, deiner Serie, deinen Stunden und deinem Song der Woche. Jeder Monat hat seinen animierten Rückblick. Es zählt ab der Installation dieser Version und bleibt nur auf deinem PC: In den Einstellungen kannst du es ausschalten oder löschen.

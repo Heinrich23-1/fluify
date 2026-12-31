@@ -1,5 +1,11 @@
 # Cosa è cambiato in Fluify
 
+## 0.11.2
+
+- **Crossfade senza interruzioni:** quando lo attivi, il brano non si interrompe e la tua coda continua. Parte quando finisce il brano. Se resta anche dopo averlo disattivato, Fluify ti avvisa: è attivo nel tuo account e si disattiva nell'app di Spotify.
+- **La tua playlist continua:** se Spotify tarda a riconoscere il lettore, seguono i brani della tua lista e non quelli consigliati.
+- **Riepilogo fluido:** il riepilogo del mese ora si muove senza scatti.
+
 ## 0.11.1
 
 - **Diario:** una nuova sezione con i tuoi minuti di ogni giorno, la tua serie, le tue ore e il tuo brano della settimana. Ogni mese ha il suo riepilogo animato. Conta da quando installi questa versione e resta solo sul tuo PC: si disattiva o si cancella nelle Impostazioni.

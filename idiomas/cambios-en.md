@@ -1,5 +1,11 @@
 # What's new in Fluify
 
+## 0.11.2
+
+- **Crossfade without interruptions:** when you turn it on, the song isn't cut off and your queue continues. It starts when the song ends. If it's still there after you turn it off, Fluify tells you: it's on in your account, and you turn it off in the Spotify app.
+- **Your playlist goes on:** if Spotify is slow to recognize the player, the songs from your list come next, not recommended ones.
+- **Smooth recap:** the Logbook's monthly recap now moves without stuttering.
+
 ## 0.11.1
 
 - **Logbook:** a new section with your minutes for each day, your streak, your hours and your song of the week. Every month has its own animated recap. It counts from when you install this version and stays only on your PC: turn it off or clear it in Settings.

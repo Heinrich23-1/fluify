@@ -516,7 +516,6 @@ Dejaste de seguir a {}	You unfollowed {}
 Guardaste {} en tu biblioteca	You saved {} to your library
 Para seguir artistas desde Fluify, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	To follow artists from Fluify, Spotify asks you to accept it once in the browser. Then Fluify finishes what you chose on its own.
 El nombre de la canción se manda a LRCLIB	The song's name is sent to LRCLIB
-Al cambiarlo, la música se corta un momento	Changing it stops the music for a moment
 Más canciones	More songs
 Reproducir o pausar	Play or pause
 Subir el volumen	Volume up
@@ -672,3 +671,7 @@ minutos de música	minutes of music
 tu {}	your {}
 {} veces	{} times
 ¿Borrar todo?	Clear everything?
+Si el crossfade sigue, apágalo en la app de Spotify: Ajustes, Reproducción, Crossfade.	If the crossfade is still on, turn it off in the Spotify app: Settings, Playback, Crossfade.
+Sigue encendido en tu cuenta. Apágalo en la app de Spotify: Ajustes, Reproducción, Crossfade.	Still on in your account. Turn it off in the Spotify app: Settings, Playback, Crossfade.
+Tu cuenta usa {} s. Se cambia en la app de Spotify: Ajustes, Reproducción, Crossfade.	Your account uses {} s. Change it in the Spotify app: Settings, Playback, Crossfade.
+El cambio empieza cuando termine esta canción.	The change starts when this song ends.

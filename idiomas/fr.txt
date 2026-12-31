@@ -516,7 +516,6 @@ Dejaste de seguir a {}	Tu ne suis plus {}
 Guardaste {} en tu biblioteca	Tu as enregistré {} dans ta bibliothèque
 Para seguir artistas desde Fluify, Spotify te pide aceptarlo una vez en el navegador. Después Fluify termina solo lo que elegiste.	Pour suivre des artistes depuis Fluify, Spotify te demande d'accepter une fois dans le navigateur. Ensuite, Fluify termine tout seul ce que tu as choisi.
 El nombre de la canción se manda a LRCLIB	Le nom de la chanson est envoyé à LRCLIB
-Al cambiarlo, la música se corta un momento	Le changer coupe la musique un instant
 Más canciones	Plus de chansons
 Reproducir o pausar	Lire ou mettre en pause
 Subir el volumen	Augmenter le volume
@@ -672,3 +671,7 @@ minutos de música	minutes de musique
 tu {}	{}
 {} veces	{} fois
 ¿Borrar todo?	Tout effacer ?
+Si el crossfade sigue, apágalo en la app de Spotify: Ajustes, Reproducción, Crossfade.	Si le crossfade continue, désactivez-le dans l'appli Spotify : Paramètres, Lecture, Crossfade.
+Sigue encendido en tu cuenta. Apágalo en la app de Spotify: Ajustes, Reproducción, Crossfade.	Toujours activé sur votre compte. Désactivez-le dans l'appli Spotify : Paramètres, Lecture, Crossfade.
+Tu cuenta usa {} s. Se cambia en la app de Spotify: Ajustes, Reproducción, Crossfade.	Votre compte utilise {} s. Cela se change dans l'appli Spotify : Paramètres, Lecture, Crossfade.
+El cambio empieza cuando termine esta canción.	Le changement commence à la fin de ce titre.
