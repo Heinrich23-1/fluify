@@ -19,7 +19,7 @@ Fluify dibuja su propia interfaz con Direct3D 11 en Windows y OpenGL en Linux, s
 
 - **En seis idiomas:** español, inglés, portugués, francés, italiano y alemán. Usa el del sistema, y se cambia en Ajustes.
 - **Tu música:** agrega archivos MP3, M4A, FLAC, WAV u OGG que tengas en la PC y cámbiales la carátula. Suenan aparte de Spotify, con su propia fila, porque sus reglas no permiten mezclarlos.
-- **Crossfade** entre canciones, de 1 a 12 segundos. Lo hace el reproductor de Spotify.
+- **Crossfade** entre canciones, hecho por el reproductor de Spotify. Se activa desde Fluify; si al desactivarlo sigue, se apaga en la app de Spotify.
 - **Ecualizador:** seis bandas y siete sonidos ya armados, que cambian al instante, para lo que suena en esta PC. Se abre con el botón que está cerca del volumen. En Windows hace falta Windows 11, o un Windows 10 al día. En Linux usa `pactl` y `parec`, que vienen con PulseAudio y PipeWire.
 - **Playlists a tu manera:** fija arriba las que más usas y arrástralas para cambiarles el lugar. Ese orden queda en tu PC.
 - **Buscar en una playlist** por canción, artista o álbum, sin importar los acentos.
@@ -253,7 +253,7 @@ Fluify draws its own interface with Direct3D 11 on Windows and OpenGL on Linux, 
 ### Features
 
 - **Your own music:** add MP3, M4A, FLAC, WAV or OGG files from your PC and change their cover. They play apart from Spotify, with their own queue, because its rules do not allow mixing them.
-- **Crossfade** between songs, from 1 to 12 seconds, done by Spotify's player.
+- **Crossfade** between songs, done by Spotify's player. You turn it on from Fluify; if it stays on after you turn it off, turn it off in the Spotify app.
 - **Equalizer:** six bands and seven ready-made sounds that change instantly, for what plays on this PC. It opens with the button near the volume. Windows needs Windows 11, or an up-to-date Windows 10. Linux uses `pactl` and `parec`, which come with PulseAudio and PipeWire.
 - **Playlists your way:** pin the ones you use most and drag them to reorder. That order stays on your PC.
 - **Search in a playlist** by song, artist or album.

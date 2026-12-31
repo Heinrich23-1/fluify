@@ -2,6 +2,12 @@
 
 Fluify muestra estas notas después de actualizarse. Cada versión va con su número, y cada cambio en una línea con su título en negrita.
 
+## 0.11.2
+
+- **Crossfade sin cortes:** al activarlo, la canción no se corta y sigue tu fila. Empieza cuando termina la canción. Si al desactivarlo sigue sonando, Fluify te avisa: está encendido en tu cuenta y se apaga en la app de Spotify.
+- **Sigue tu playlist:** si Spotify tarda en reconocer el reproductor, siguen las canciones de tu lista y no las recomendadas.
+- **Resumen fluido:** el resumen del mes de Bitácora ahora se mueve sin saltos.
+
 ## 0.11.1
 
 - **Bitácora:** una sección nueva con tus minutos de cada día, tu racha, tus horas y tu canción de la semana. Cada mes tiene su resumen animado. Cuenta desde que instalas esta versión y queda solo en tu PC: se apaga o se borra en Ajustes.
