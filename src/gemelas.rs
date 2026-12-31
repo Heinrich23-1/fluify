@@ -107,6 +107,11 @@ impl Twins {
         self.alike.get(uri).and_then(|same| self.loved.get(same)).into_iter().flatten().map(String::as_str).filter(move |u| still(u))
     }
 
+    /// Se sabe cuánto dura de verdad.
+    pub fn knows(&self, uri: &str) -> bool {
+        self.known.contains_key(uri)
+    }
+
     /// Cuánto dura de verdad. Con crossfade, el reproductor la informa más corta.
     pub fn length(&self, uri: &str, told: u64) -> u64 {
         match self.known.get(uri) {

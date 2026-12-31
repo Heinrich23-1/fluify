@@ -5,6 +5,7 @@ use crate::idioma::tr;
 use crate::tf;
 use crate::store::data_dir;
 use serde_json::{Value, json};
+use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io;
 use std::net::{IpAddr, SocketAddr, TcpStream};
@@ -23,6 +24,8 @@ const PROGRAM: &str = if cfg!(windows) { "soloist.exe" } else { "soloist" };
 const EXPIRED: i32 = 10;
 /// Segundos de crossfade con los que arranca. Cero: sin crossfade.
 static FADE: AtomicU8 = AtomicU8::new(0);
+/// Los que tiene la cuenta, que son los que valen. Más de cien: no se sabe.
+static ACCOUNT_FADE: AtomicU8 = AtomicU8::new(u8::MAX);
 /// Cada cuánto se alternan leer y escribir en el WebSocket.
 const TURN: Duration = Duration::from_millis(60);
 
@@ -72,6 +75,10 @@ pub struct Now {
     pub shuffle: bool,
     pub repeat: Repeat,
     pub queue: Vec<Item>,
+    /// De la fila, las que recomienda Spotify cuando se termina la lista.
+    pub auto: HashSet<String>,
+    /// De la fila, las que se sumaron a mano.
+    pub added: HashSet<String>,
     /// La cuenta suena en esta PC. En falso, lo que cuenta Soloist es de otro dispositivo.
     pub active: Option<bool>,
     /// La playlist o el álbum de donde sale lo que suena.
@@ -210,6 +217,11 @@ impl Now {
             "volume_changed" => self.set_volume(&v["volume"]),
             "options_changed" => self.set_options(&v["options"]),
             "queue_changed" => {
+                let of = |source: &str| {
+                    let all = v["upcoming"].as_array().into_iter().flatten().filter(|q| q["source"] == source);
+                    all.filter_map(|q| q["item"]["uri"].as_str().map(str::to_owned)).collect()
+                };
+                (self.auto, self.added) = (of("autoplay"), of("queue"));
                 self.queue = v["upcoming"]
                     .as_array()
                     .into_iter()
@@ -312,9 +324,23 @@ impl Player {
     }
 }
 
+/// Los segundos con los que arrancó.
+pub fn started_fade() -> u8 {
+    FADE.load(Ordering::Relaxed)
+}
+
+pub fn set_account_fade(seconds: u8) {
+    ACCOUNT_FADE.store(seconds, Ordering::Relaxed);
+}
+
+/// Los segundos de la cuenta, si ya se saben.
+pub fn account_fade() -> Option<u8> {
+    Some(ACCOUNT_FADE.load(Ordering::Relaxed)).filter(|s| *s < 100)
+}
+
 /// Lo que el reproductor le puede estar restando a cada canción, en milisegundos.
 pub fn fade_ms() -> u32 {
-    u32::from(FADE.load(Ordering::Relaxed)) * 1000
+    u32::from(account_fade().unwrap_or_else(started_fade)) * 1000
 }
 
 fn folder() -> PathBuf {
@@ -440,6 +466,11 @@ impl Drop for Running {
     }
 }
 
+/// Dónde guarda Soloist lo suyo.
+pub fn data() -> PathBuf {
+    folder().join("datos")
+}
+
 fn log_file() -> PathBuf {
     folder().join("registro.txt")
 }
@@ -455,7 +486,7 @@ fn last_words(key: &str) -> String {
 }
 
 fn launch(key: &str, volume: Option<u8>) -> io::Result<Running> {
-    let data = folder().join("datos");
+    let data = data();
     fs::create_dir_all(&data)?;
     crate::fundido::tell(&data, Some(FADE.load(Ordering::Relaxed)).filter(|s| *s > 0));
     // De una ejecución anterior: harían conectar con un puerto que ya no existe.

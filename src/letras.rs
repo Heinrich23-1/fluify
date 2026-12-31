@@ -458,7 +458,7 @@ impl App {
             return far;
         }
         let item = item.clone();
-        let fade = self.account.fading().map_or(0, |s| (s * 1000.) as u64);
+        let fade = u64::from(crate::player::fade_ms());
         self.words = Some(Words { uri: item.uri.clone(), state: State::Asking });
         std::thread::spawn(move || {
             let found = find(&item, fade);

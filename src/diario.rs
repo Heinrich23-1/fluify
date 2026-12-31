@@ -447,7 +447,8 @@ pub fn recap(app: &mut App, ui: &mut U) {
     let Some(r) = &app.recap else { return };
     let out = r.closing.map_or(1., |c| 1. - curve(EASE, (c.elapsed().as_secs_f32() / 0.35).min(1.)));
     let come = curve(OUT, (r.opened.elapsed().as_secs_f32() / 0.5).min(1.)) * out;
-    ui.idle = true;
+    // Todo se mueve todo el tiempo: va a la velocidad de la pantalla.
+    ui.moving = true;
     let app = &*app;
     let d = &app.diary;
     let songs = d.songs(from, to);

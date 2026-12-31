@@ -97,7 +97,6 @@ fn explain(app: &App, act: &Act) -> Option<String> {
         },
         Act::Waves if !app.account.waves_off && app.now.playing && crate::medidor::levels().is_none() => if cfg!(windows) { tr("Windows no me está pasando el volumen") } else { tr("El sistema no me está pasando el volumen") },
         Act::WordsOff => tr("El nombre de la canción se manda a LRCLIB"),
-        Act::Fade => tr("Al cambiarlo, la música se corta un momento"),
         Act::Web(_) => tr("Abrir en Spotify"),
         Act::Profile => tr("Tu perfil"),
         Act::Devices => tr("Elegir dónde suena"),

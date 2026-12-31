@@ -50,6 +50,7 @@ mod trazo;
 mod ui;
 mod ultimo;
 mod view;
+mod vuelta;
 
 #[cfg(not(windows))]
 #[path = "linux/atajos.rs"]

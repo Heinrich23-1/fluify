@@ -1,9 +1,11 @@
-//! Transición entre canciones. La de Spotify la hace su propio reproductor: Soloist lee al
-//! arrancar las mismas preferencias que la app de escritorio, y ahí se le dice cuánto dura.
-//! Fluify no mezcla canciones de Spotify; solo las que son archivos de esta PC.
+//! Transición entre canciones. La de Spotify la hace su propio reproductor, con el ajuste que
+//! está guardado en la cuenta. Lo que Fluify escribe en las preferencias de Soloist lo enciende
+//! en la cuenta, pero no lo apaga: si sigue, hay que apagarlo en la app de Spotify, y se avisa.
+//! Fluify solo mezcla los archivos de esta PC.
 
-use std::path::Path;
-use std::time::Instant;
+use crate::app::App;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant, SystemTime};
 
 /// Parte del volumen que corresponde, con lo que falta y lo que pasó en segundos.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -93,6 +95,98 @@ fn with(text: &str, seconds: Option<u8>) -> String {
     lines.join("\n") + "\n"
 }
 
+/// Lo que Soloist guarda de los ajustes de la cuenta que se usó último.
+fn settings(data: &Path) -> Option<(PathBuf, SystemTime)> {
+    let users = std::fs::read_dir(data.join("cache/Users")).ok()?.flatten().map(|u| u.path().join("user_settings"));
+    users.filter_map(|p| Some((p.metadata().ok()?.modified().ok()?, p))).max().map(|(when, p)| (p, when))
+}
+
+/// Los números que Spotify les puso a esos dos ajustes.
+const CROSSFADE: u64 = 10;
+const LENGTH: u64 = 11;
+
+/// Los segundos de crossfade de la cuenta. Cero: apagado. Nada: no se entiende el archivo.
+fn seconds(mut all: &[u8]) -> Option<u8> {
+    let (mut on, mut long) = (false, 0);
+    while !all.is_empty() {
+        let (1, Value::Bytes(mut one)) = field(&mut all)? else { continue };
+        let (mut which, mut value) = (0, 0);
+        while !one.is_empty() {
+            match field(&mut one)? {
+                (2, Value::Number(n)) => which = n,
+                (3, Value::Bytes(mut inside)) => {
+                    while !inside.is_empty() {
+                        if let (_, Value::Number(n)) = field(&mut inside)? {
+                            value = n;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        match which {
+            CROSSFADE => on = value == 1,
+            LENGTH => long = value,
+            _ => {}
+        }
+    }
+    // Sin duración vale la de fábrica de Spotify.
+    let long = if long == 0 { 5000 } else { long };
+    Some(if on { (long.min(12_000) as f32 / 1000.).round() as u8 } else { 0 })
+}
+
+enum Value<'a> {
+    Number(u64),
+    Bytes(&'a [u8]),
+    Other,
+}
+
+/// El próximo dato de un mensaje de protobuf.
+fn field<'a>(from: &mut &'a [u8]) -> Option<(u64, Value<'a>)> {
+    fn number(from: &mut &[u8]) -> Option<u64> {
+        let mut n = 0;
+        for shift in (0..64).step_by(7) {
+            let (byte, rest) = from.split_first()?;
+            *from = rest;
+            n |= u64::from(byte & 127) << shift;
+            if *byte < 128 {
+                return Some(n);
+            }
+        }
+        None
+    }
+    let key = number(from)?;
+    let long = match key & 7 {
+        0 => return Some((key >> 3, Value::Number(number(from)?))),
+        1 => 8,
+        2 => usize::try_from(number(from)?).ok()?,
+        5 => 4,
+        _ => return None,
+    };
+    let (bytes, rest) = from.split_at_checked(long)?;
+    *from = rest;
+    Some((key >> 3, if key & 7 == 2 { Value::Bytes(bytes) } else { Value::Other }))
+}
+
+impl App {
+    /// Mira cuánto crossfade tiene la cuenta. Devuelve cuándo mirar de nuevo.
+    pub fn follow_fade(&mut self) -> Duration {
+        const EACH: Duration = Duration::from_secs(3);
+        if let Some(left) = self.fade_seen.0.and_then(|at| EACH.checked_sub(at.elapsed())) {
+            return left;
+        }
+        self.fade_seen.0 = Some(Instant::now());
+        let Some((path, when)) = settings(&crate::player::data()) else { return EACH };
+        if self.fade_seen.1 != Some(when)
+            && let Some(long) = std::fs::read(path).ok().and_then(|all| seconds(&all))
+        {
+            self.fade_seen.1 = Some(when);
+            crate::player::set_account_fade(long);
+        }
+        EACH
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -140,5 +234,25 @@ mod tests {
         assert!(std::fs::read_to_string(data.join("settings/prefs")).unwrap().contains("time_v2=4000"));
         assert!(std::fs::read_to_string(user.join("prefs")).unwrap().starts_with("a=1\naudio.crossfade_v2=true"));
         std::fs::remove_dir_all(data).unwrap();
+    }
+
+    /// Un ajuste como los guarda Soloist: cuál, y su valor.
+    fn one(which: u8, value: &[u8]) -> Vec<u8> {
+        let mut inside = vec![10, 2, 10, 0, 16, which, 26, value.len() as u8];
+        inside.extend(value);
+        inside.extend([32, 216, 178, 147, 233, 172, 52]);
+        [vec![10, inside.len() as u8], inside].concat()
+    }
+
+    #[test]
+    fn lee_el_crossfade_de_la_cuenta() {
+        let long = one(11, &[24, 224, 93]);
+        assert_eq!(seconds(&[one(9, &[16, 1]), one(10, &[16, 1]), long.clone()].concat()), Some(12));
+        assert_eq!(seconds(&[one(10, &[16, 0]), long.clone()].concat()), Some(0));
+        assert_eq!(seconds(&one(10, &[16, 1])), Some(5));
+        // Nunca se tocó.
+        assert_eq!((seconds(&long), seconds(&[])), (Some(0), Some(0)));
+        assert_eq!(seconds(&long[..9]), None);
+        assert_eq!(seconds(b"cualquier cosa"), None);
     }
 }

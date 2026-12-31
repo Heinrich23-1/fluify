@@ -36,7 +36,6 @@ const STALE: Duration = Duration::from_secs(600);
 /// Lo que se espera desde el último cambio del crossfade para pasárselo al reproductor.
 /// Diferencia de lugar en la canción que ya se nota, en milésimos.
 const LATE: u64 = 2500;
-const FADE_CALM: Duration = Duration::from_millis(1500);
 /// Sin tocar nada este rato, con música, empieza el modo ambiente.
 const QUIET: Duration = Duration::from_secs(120);
 
@@ -575,13 +574,20 @@ pub struct App {
     /// Archivos leídos y por leer.
     pub reading_own: Option<(usize, usize)>,
     /// Cuándo cambió el crossfade, hasta que el reproductor lo sepa.
-    fade_changed: Option<Instant>,
-    /// Al volver el reproductor hay que seguir sonando.
-    back_to_play: bool,
+    pub fade_changed: Option<Instant>,
+    /// Cuándo se miró el crossfade de la cuenta, y de cuándo era.
+    pub fade_seen: (Option<Instant>, Option<std::time::SystemTime>),
+    /// Con qué seguir cuando vuelva el reproductor.
+    pub comeback: Option<crate::vuelta::Comeback>,
+    /// Cuánto dura lo que suena según el reproductor.
+    pub told_ms: u64,
+    /// Si de verdad suena algo, aunque lo que se ve ya se haya adelantado.
+    pub told_play: bool,
+    pub told_repeat: player::Repeat,
     /// Mientras el reproductor se reinicia por un ajuste.
-    hush: Option<Hush>,
+    pub hush: Option<Hush>,
     /// El último volumen que se le mandó en ese rato.
-    lowered: Option<u8>,
+    pub lowered: Option<u8>,
     /// Cambios en listas que Spotify todavía no confirmó.
     editing: usize,
     pub library: Library,
@@ -644,7 +650,7 @@ pub struct App {
     pub settled: Option<Instant>,
     pub game: Game,
     /// Lo que empezó a sonar desde que se abrió, y cuándo.
-    heard: HashMap<String, i64>,
+    pub heard: HashMap<String, i64>,
     mixing: bool,
     pub setup_hidden: bool,
     pub intro: Option<Intro>,
@@ -668,11 +674,11 @@ pub struct App {
     /// Punto del último clic.
     pub click: (f32, f32),
     device: Option<String>,
-    clicked_play: u64,
+    pub clicked_play: u64,
     /// Canción recién elegida, hasta que el reproductor la confirme.
     pub expected: Option<(String, Instant, u64)>,
     /// La canción que se pidió desde la mitad, y desde dónde.
-    aim: Option<(String, Instant, u64)>,
+    pub aim: Option<(String, Instant, u64)>,
     volume_sent: Instant,
     slow: Option<Instant>,
     /// Filas elegidas de la lista que se está viendo, y desde cuál se extiende con Mayús.
@@ -857,7 +863,11 @@ impl App {
             deck: None,
             reading_own: None,
             fade_changed: None,
-            back_to_play: false,
+            fade_seen: (None, None),
+            comeback: None,
+            told_ms: 0,
+            told_play: false,
+            told_repeat: player::Repeat::default(),
             hush: None,
             lowered: None,
             editing: 0,
@@ -1072,7 +1082,7 @@ impl App {
         }
         let mut wait = if self.step == 2 || self.looks.is_some() || self.picker.is_some() || self.update.is_some() { 3000 } else { 60_000 };
         wait = wait.min(midnight.as_millis() as u64);
-        wait = wait.min(away.as_millis() as u64 + 1).min(self.follow_words().as_millis() as u64 + 1).min(self.renew_fade().as_millis() as u64 + 1);
+        wait = wait.min(away.as_millis() as u64 + 1).min(self.follow_words().as_millis() as u64 + 1).min(self.renew_fade().min(self.follow_fade()).as_millis() as u64 + 1);
         if let Some(since) = self.updating {
             wait = wait.min(UPDATING.saturating_sub(since.elapsed()).as_millis() as u64 + 1);
         }
@@ -1094,56 +1104,8 @@ impl App {
         Duration::from_millis(wait)
     }
 
-    /// El reproductor lee el crossfade al arrancar: si cambió, arranca de nuevo y sigue en el
-    /// mismo punto. Espera a que se deje de mover la barra. Devuelve cuánto falta.
-    fn renew_fade(&mut self) -> Duration {
-        if self.back_to_play && self.now.phase == Phase::Ready {
-            self.back_to_play = false;
-            self.resume();
-        }
-        let quiet = self.follow_hush();
-        let Some(since) = self.fade_changed else { return quiet };
-        // Un cambio nuevo espera a que vuelva la música del anterior.
-        if self.hush.is_some_and(|h| h.step != Step::Down) {
-            return quiet;
-        }
-        if self.away.is_some() || self.is_own_playing() || self.now.phase != Phase::Ready || self.line.is_some() || self.expected.is_some() {
-            return Duration::from_millis(500);
-        }
-        if since.elapsed() < FADE_CALM {
-            return FADE_CALM - since.elapsed();
-        }
-        if self.now.playing {
-            match self.hush {
-                None => {
-                    self.hush = Some(Hush::new(self.now.volume, Step::Down));
-                    return Duration::from_millis(1);
-                }
-                Some(h) if !h.at(h.since.elapsed().as_secs_f32()).1 => return quiet,
-                Some(_) => {}
-            }
-        }
-        self.fade_changed = None;
-        self.keep();
-        // Arranca con el volumen de ahora, no con el de la vez pasada.
-        self.account.volume = Some(self.hush.map_or(self.now.volume, |h| h.volume));
-        if self.rest.is_none()
-            && let Some(item) = &self.now.item
-        {
-            self.back_to_play = self.now.playing;
-            let what = self.origin(&item.uri).starting(&item.uri);
-            self.rest = Some(Last { track: crate::view::as_track(item), ms: self.now.position_ms(), what });
-        }
-        if let Some(h) = self.hush {
-            self.lowered = Some(0);
-            self.hush = self.back_to_play.then(|| Hush::new(h.volume, Step::Wait));
-        }
-        self.start_player();
-        Duration::from_millis(100)
-    }
-
     /// Lleva el volumen mientras el reproductor se reinicia. Devuelve cuándo mirar de nuevo.
-    fn follow_hush(&mut self) -> Duration {
+    pub fn follow_hush(&mut self) -> Duration {
         /// Si la canción no vuelve, el volumen sí.
         const LONGEST: Duration = Duration::from_secs(10);
         let Some(h) = self.hush else { return Duration::from_secs(60) };
@@ -1153,7 +1115,7 @@ impl App {
         let (volume, done) = h.at(h.since.elapsed().as_secs_f32());
         match h.step {
             Step::Wait => {
-                if self.now.playing && self.expected.is_none() || h.since.elapsed() > LONGEST {
+                if self.told_play || h.since.elapsed() > LONGEST {
                     self.hush = Some(Hush::new(h.volume, Step::Up));
                 }
             }
@@ -1503,7 +1465,7 @@ impl App {
             }
             Act::Fade => {
                 self.account.fade_off = !self.account.fade_off;
-                self.fade_changed = Some(Instant::now());
+                self.fade_chosen();
                 self.blend_own();
                 self.save();
             }
@@ -1787,7 +1749,7 @@ impl App {
         });
     }
 
-    fn start_player(&mut self) {
+    pub fn start_player(&mut self) {
         if player::installed() && !self.account.soloist_key.is_empty() {
             self.now.phase = Phase::Starting;
             let a = &self.account;
@@ -3167,6 +3129,12 @@ impl App {
         if self.is_own_playing() {
             return self.toggle_own();
         }
+        if let Some(c) = &self.comeback
+            && c.pending()
+            && self.away.is_none()
+        {
+            return self.toggle_comeback();
+        }
         if self.now.item.is_some() && self.ready() {
             if self.rest.is_some() {
                 return self.resume();
@@ -3186,6 +3154,9 @@ impl App {
         }
         if self.now.phase == Phase::Ready || self.away.is_some() {
             self.ahead = ahead;
+            if self.skip_comeback(ahead) {
+                return;
+            }
             if let Some(rest) = &mut self.rest {
                 rest.ms = 0;
                 self.skip_after = ahead;
@@ -3262,6 +3233,7 @@ impl App {
         self.account.fade = (1. + at.clamp(0., 1.) * 11.).round() as u8;
         self.fade_changed = Some(Instant::now());
         if last {
+            self.fade_chosen();
             self.blend_own();
             self.save();
         }
@@ -3434,6 +3406,7 @@ impl App {
         self.leapt = Some(Instant::now());
         self.landing = None;
         self.line = None;
+        self.comeback = None;
         self.tail.clear();
         self.play_from(what, first, 0);
     }
@@ -3459,16 +3432,8 @@ impl App {
         self.rest.is_some()
     }
 
-    /// Sigue con lo de la vez pasada.
-    pub fn resume(&mut self) {
-        if let Some(last) = self.rest.take() {
-            self.heard.insert(last.track.uri.clone(), hora::now());
-            self.play_from(last.what, Some(last.track), last.ms);
-        }
-    }
-
     /// De dónde sale lo que suena, para retomarlo.
-    fn origin(&self, uri: &str) -> Play {
+    pub fn origin(&self, uri: &str) -> Play {
         crate::ultimo::origin(self.source.as_ref(), self.now.context.as_deref(), uri)
     }
 
@@ -3522,12 +3487,16 @@ impl App {
         }
         self.player.say("activate");
         self.clicked_play += 1;
+        crate::vuelta::TURN.store(self.clicked_play, std::sync::atomic::Ordering::Relaxed);
         let (turn, known) = (self.clicked_play, self.device.clone());
         job(move || {
-            let result = play_on_device(&api, known, &what, from);
+            let result = crate::vuelta::play_on_device(&api, known, &what, from, turn);
             post(move |app| match result {
                 Ok(device) => {
                     app.device = Some(device);
+                    if app.clicked_play == turn {
+                        app.comeback_told(true);
+                    }
                     if app.clicked_play == turn && std::mem::take(&mut app.skip_after) {
                         app.expected = None;
                         app.player.say("skip_next");
@@ -3539,9 +3508,9 @@ impl App {
                     app.device = None;
                     if matches!(e, api::Error::LoggedOut) {
                         app.failed(&e);
-                    } else if let Some(uri) = what.fallback() {
+                    } else if !app.comeback_told(false) {
                         // La Web API falló, pero Soloist puede empezar por su cuenta.
-                        app.player.set("play", "uri", uri);
+                        app.play_by_hand(&what, Vec::new());
                     }
                 }
             });
@@ -3571,6 +3540,8 @@ impl App {
             return;
         }
         let item = now.item.clone();
+        (self.told_play, self.told_repeat) = (now.playing, now.repeat);
+        self.told_ms = item.as_ref().map_or(0, |i| i.ms);
         let before = std::mem::replace(&mut self.now, now);
         if let Some(h) = self.hush {
             self.now.volume = h.volume;
@@ -3603,10 +3574,12 @@ impl App {
         }
         if let Some(rest) = &self.landing {
             self.now.queue.clone_from(rest);
-        } else {
+        } else if !self.hold_queue() {
             self.whole_line(before.queue);
             self.hold_line();
         }
+        // El botón muestra lo que va a pasar.
+        self.now.playing |= self.coming();
         self.complete_line();
         if before.phase != self.now.phase {
             self.unlinked = (self.now.phase == Phase::Pairing).then(Instant::now);
@@ -3822,23 +3795,6 @@ const DIG: usize = 4;
 const UPDATING: Duration = Duration::from_millis(1600);
 /// Con cuántos días de anticipación se avisa que vence el reproductor.
 const EARLY: i64 = 7;
-
-fn play_on_device(api: &Api, known: Option<String>, what: &Play, from: u64) -> Result<String, api::Error> {
-    if let Some(id) = known
-        && api.play(&id, what, from).is_ok()
-    {
-        return Ok(id);
-    }
-    // Recién activado puede tardar un momento en figurar en la cuenta.
-    for wait in [0, 400, 900] {
-        std::thread::sleep(Duration::from_millis(wait));
-        if let Some(id) = api.device(player::DEVICE)? {
-            api.play(&id, what, from)?;
-            return Ok(id);
-        }
-    }
-    Err(api::Error::Other(tr("Spotify no ve el reproductor.").into()))
-}
 
 /// Los discos de unas canciones, sin repetir.
 fn albums_of(tracks: &[Track]) -> Vec<Tile> {

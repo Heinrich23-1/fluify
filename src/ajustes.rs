@@ -203,8 +203,17 @@ fn sound(app: &App, ui: &mut U, x: f32, y: f32, w: f32) -> f32 {
         (WORDS_ICON, tr("Letras"), Some((!a.words_off, Act::WordsOff)), None),
         (FADES, tr("Crossfade"), Some((!a.fade_off, Act::Fade)), None),
     ];
+    // Lo que vale es lo de la cuenta de Spotify: si no coincide, se dice.
+    let note = match crate::player::account_fade() {
+        Some(s) if s > 0 && a.fade_off => Some(tr("Sigue encendido en tu cuenta. Apágalo en la app de Spotify: Ajustes, Reproducción, Crossfade.").to_owned()),
+        Some(s) if s > 0 && s != a.fade => Some(tf!("Tu cuenta usa {} s. Se cambia en la app de Spotify: Ajustes, Reproducción, Crossfade.", s)),
+        _ => None,
+    };
     let top = y + 6. + rows.len() as f32 * ROW;
-    let end = options(ui, x, y, w, rows, 36.);
+    let end = options(ui, x, y, w, rows, if note.is_some() { 66. } else { 36. });
+    if let Some(note) = note {
+        ui.write(x + 66., top + 36., &note, n(14.), th.t2, w - 88.);
+    }
     ui.group(if a.fade_off { 0.4 } else { 1. }, (0., 0.), 1., (0., 0.), |ui| {
         track_bar(ui, rect(x + 66., top - 4., w - 152., 24.), f32::from(a.fade - 1) / 11., Slide::Fade, 5., true);
         ui.label(x + w - 22., top + 8., &tf!("{} s", a.fade), n(15.), th.t2, ANY, Align::Right);

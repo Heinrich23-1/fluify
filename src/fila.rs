@@ -20,7 +20,7 @@ const CALM: Duration = Duration::from_millis(1300);
 /// Lo que se espera a que el reproductor confirme la fila nueva.
 const PATIENCE: Duration = Duration::from_secs(6);
 /// Lo más que se le pasa de una vez.
-const MOST: usize = 100;
+pub const MOST: usize = 100;
 /// Soloist solo cuenta estas cuando avisa que la fila cambió.
 const TOLD: usize = 10;
 /// Cuánto queda a la vista un aviso que se puede deshacer.
@@ -48,7 +48,7 @@ pub enum Undo {
     Again { tracks: Vec<Track>, list: String, name: String },
 }
 
-fn same(a: &[Item], b: &[Item]) -> bool {
+pub fn same(a: &[Item], b: &[Item]) -> bool {
     let most = a.len().min(b.len()).min(TOLD);
     a.is_empty() == b.is_empty() && a[..most].iter().zip(&b[..most]).all(|(a, b)| a.uri == b.uri)
 }
